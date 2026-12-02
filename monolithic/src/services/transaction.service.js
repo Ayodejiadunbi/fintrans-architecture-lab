@@ -1038,6 +1038,30 @@ export const transferMoney = async (transferData) => {
             );
         }
 
+
+        /**
+ * TEMPORARY ATOMICITY TEST
+ *
+ * Simulates an application failure after the source
+ * account has been debited but before the destination
+ * account receives the money.
+ *
+ * This code must be removed after testing.
+ */
+if (transactionDescription === 'ATOMIC_ROLLBACK_TEST_V2') {
+
+    // Display the uncommitted source account balance.
+    console.log(
+        'Rollback test - uncommitted source balance:',
+        updatedSourceAccount.balance
+    );
+
+    // Deliberately interrupt the financial transaction.
+    throw new Error(
+        'Simulated failure after source account debit'
+    );
+}
+
         // Add the same amount to the destination account.
         const updatedDestinationAccount = await creditAccount(
             client,

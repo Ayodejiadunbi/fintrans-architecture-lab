@@ -1,0 +1,189 @@
+
+-- ============================================================
+-- PROJECT: FinTrans Architecture Lab
+-- MODULE: Central Database Verification Runner
+--
+-- PURPOSE:
+-- Execute all 62 automated financial tests and assertions,
+-- followed by customer and system reconciliation reports.
+--
+-- SAFETY:
+-- Restrict execution to authorised isolated test databases.
+-- ============================================================
+
+
+-- Stop execution immediately if any verification fails.
+
+\set ON_ERROR_STOP on
+
+
+-- Disable interactive output pagination.
+
+\pset pager off
+
+
+-- ============================================================
+-- SECTION 1: DATABASE SAFETY VERIFICATION
+-- ============================================================
+
+-- Confirm that the connected database is an authorised
+-- isolated financial testing environment.
+
+SELECT current_database() IN (
+
+    'fintrans_restore_test',
+
+    'fintrans_migration_test'
+
+) AS correct_database
+
+\gset
+
+
+-- Prevent accidental execution against the main database.
+
+\if :correct_database
+
+    \echo 'Authorised isolated testing database verified.'
+
+\else
+
+    DO $$
+    BEGIN
+
+        RAISE EXCEPTION
+            'Verification requires an authorised test database.';
+
+    END;
+    $$;
+
+\endif
+
+
+\echo '================================================'
+\echo 'FINTRANS DATABASE VERIFICATION STARTED'
+\echo '================================================'
+
+
+-- ============================================================
+-- SUITE 1: LEDGER IMMUTABILITY
+-- ============================================================
+
+-- Verify protection against modification and deletion
+-- of existing financial records.
+
+\echo 'SUITE 1: Ledger immutability - 6 tests'
+
+\ir verify_ledger_immutability.sql
+
+
+-- ============================================================
+-- SUITE 2: JOURNAL INTEGRITY
+-- ============================================================
+
+-- Verify mandatory journals and balanced financial postings.
+
+\echo 'SUITE 2: Journal integrity - 7 tests'
+
+\ir verify_journal_integrity.sql
+
+
+-- ============================================================
+-- SUITE 3: MULTI-CURRENCY INTEGRITY
+-- ============================================================
+
+-- Verify currency relationships and monetary precision.
+
+\echo 'SUITE 3: Currency integrity - 12 tests'
+
+\ir verify_currency_integrity.sql
+
+
+-- ============================================================
+-- SUITE 4: APPLICATION DATABASE SECURITY
+-- ============================================================
+
+-- Verify application-role permissions and financial
+-- record protection.
+
+\echo 'SUITE 4: Application security - 15 tests'
+
+\ir verify_application_security.sql
+
+
+-- ============================================================
+-- SUITE 5: LEDGER POSTING CURRENCY INTEGRITY
+-- ============================================================
+
+-- Verify monetary values, posting currencies and
+-- currency-specific decimal precision.
+
+\echo 'SUITE 5: Posting currency integrity - 10 tests'
+
+\ir verify_posting_currency.sql
+
+
+-- ============================================================
+-- SUITE 6: LEDGER BALANCE ASSERTIONS
+-- ============================================================
+
+-- Verify existing journal completeness, accounting balance
+-- and transaction consistency.
+
+\echo 'SUITE 6: Ledger balance verification - 6 assertions'
+
+\ir verify_ledger_balance.sql
+
+
+-- ============================================================
+-- SUITE 7: SYSTEM RECONCILIATION ASSERTIONS
+-- ============================================================
+
+-- Verify system clearing balances against transactions,
+-- operational customer balances and ledger liabilities.
+
+\echo 'SUITE 7: System reconciliation - 6 assertions'
+
+\ir verify_system_reconciliation.sql
+
+
+-- ============================================================
+-- SUITE 8: CUSTOMER ACCOUNT RECONCILIATION
+-- ============================================================
+
+-- Verify and display individual customer account balances.
+
+\echo 'SUITE 8: Customer account reconciliation'
+
+\ir reconcile_customer_accounts.sql
+
+
+-- ============================================================
+-- SUITE 9: SYSTEM ACCOUNT RECONCILIATION REPORT
+-- ============================================================
+
+-- Display financial reconciliation for every currency.
+
+\echo 'SUITE 9: System account reconciliation report'
+
+\ir reconcile_system_accounts.sql
+
+
+-- ============================================================
+-- FINAL VERIFICATION STATUS
+-- ============================================================
+
+-- This section is reached only when the preceding scripts
+-- complete without raising an unhandled error.
+
+\echo '================================================'
+\echo 'FINTRANS DATABASE VERIFICATION COMPLETED'
+\echo 'ALL 62 AUTOMATED TESTS AND ASSERTIONS PASSED'
+\echo 'CUSTOMER RECONCILIATION COMPLETED'
+\echo 'SYSTEM RECONCILIATION COMPLETED'
+\echo '================================================'
+
+
+-- ============================================================
+-- END OF CENTRAL DATABASE VERIFICATION RUNNER
+-- ============================================================

@@ -1,0 +1,6 @@
+# Exclude database backups containing sensitive records.
+**/database/backups/
+*.dump
+*.backup
+*.bak
+*.sql.gz

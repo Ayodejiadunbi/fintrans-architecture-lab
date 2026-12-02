@@ -10,10 +10,15 @@
 
 // Import the deposit business logic from
 // the transaction service layer.
+
+
+// Import financial transaction services.
 import {
     depositMoney,
     withdrawMoney,
-     transferMoney
+    transferMoney,
+    getTransactionHistory,
+    getTransactionDetails
 } from '../services/transaction.service.js';
 
 /**
@@ -410,6 +415,80 @@ export const transfer = async (req, res) => {
 
         // Use our existing transaction error handler
         // to return the appropriate HTTP status code.
+        return handleTransactionError(res, error);
+    }
+};
+
+
+/**
+ * Handles HTTP requests for customer transaction history.
+ *
+ * @param {Object} req - Express HTTP request object.
+ * @param {Object} res - Express HTTP response object.
+ * @returns {Object} JSON response containing transaction records.
+ */
+export const getTransactions = async (req, res) => {
+
+    try {
+
+        // Extract the authenticated customer's UUID
+        // from the verified JWT payload.
+        const userId = req.user.sub;
+
+        // Retrieve the customer's financial transactions
+        // through the transaction service layer.
+        const result = await getTransactionHistory(userId);
+
+        // Return the transaction records with HTTP 200,
+        // indicating that the request was successful.
+        return res.status(200).json({
+            message: 'Transactions retrieved successfully',
+            count: result.count,
+            transactions: result.transactions
+        });
+
+    } catch (error) {
+
+        // Pass unexpected or controlled errors to our
+        // existing transaction error handler.
+        return handleTransactionError(res, error);
+    }
+};
+
+/**
+ * Retrieves the details of a specific financial transaction.
+ *
+ * @param {Object} req - Express HTTP request object.
+ * @param {Object} res - Express HTTP response object.
+ * @returns {Object} JSON response containing transaction details.
+ */
+export const getTransaction = async (req, res) => {
+
+    try {
+
+        // Extract the transaction ID from the URL parameter.
+        const transactionId = req.params.id;
+
+        // Extract the authenticated customer's ID
+        // from the verified JWT payload.
+        const userId = req.user.sub;
+
+        // Retrieve the transaction while enforcing
+        // customer ownership through the service layer.
+        const transaction = await getTransactionDetails(
+            transactionId,
+            userId
+        );
+
+        // Return the authorised transaction details.
+        return res.status(200).json({
+            message: 'Transaction retrieved successfully',
+            transaction
+        });
+
+    } catch (error) {
+
+        // Handle validation, authorisation and database errors.
         return handleTransactionError(res, error);
     }
 };

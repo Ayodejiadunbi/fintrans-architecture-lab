@@ -17,14 +17,18 @@ import pool from '../config/database.js';
 
 // Import reusable database operations.
 // Import database operations required for financial transactions.
+// Import database operations required for financial transactions.
+// Import database operations for financial transactions.
 import {
     lockAccount,
-    lockTransferAccounts,
     findTransactionByIdempotencyKey,
     createTransaction,
     creditAccount,
+    completeTransaction,
     debitAccount,
-    completeTransaction
+    lockTransferAccounts,
+    findTransactionsByUserId,
+    findTransactionById
 } from '../models/transaction.model.js';
 
 
@@ -689,23 +693,23 @@ export const withdrawMoney = async (withdrawalData) => {
  *
  * Remove this code after completing the test.
  */
-if (
-    process.env.NODE_ENV === 'development' &&
-    transactionDescription === 'ATOMIC_ROLLBACK_TEST'
-) {
+// if (
+//     process.env.NODE_ENV === 'development' &&
 
-    // Confirm that the debit occurred inside
-    // the uncommitted database transaction.
-    console.log(
-        'Rollback test - uncommitted source balance:',
-        updatedSourceAccount.balance
-    );
+// ) {
 
-    // Deliberately interrupt the transfer operation.
-    throw new Error(
-        'Simulated failure after source account debit'
-    );
-}
+//     // Confirm that the debit occurred inside
+//     // the uncommitted database transaction.
+//     console.log(
+//         'Rollback test - uncommitted source balance:',
+//         updatedSourceAccount.balance
+//     );
+
+//     // Deliberately interrupt the transfer operation.
+//     throw new Error(
+//         'Simulated failure after source account debit'
+//     );
+// }
 
         // Mark the withdrawal transaction as completed.
         const completedTransaction =
@@ -1039,28 +1043,10 @@ export const transferMoney = async (transferData) => {
         }
 
 
-        /**
- * TEMPORARY ATOMICITY TEST
- *
- * Simulates an application failure after the source
- * account has been debited but before the destination
- * account receives the money.
- *
- * This code must be removed after testing.
- */
-if (transactionDescription === 'ATOMIC_ROLLBACK_TEST_V2') {
 
-    // Display the uncommitted source account balance.
-    console.log(
-        'Rollback test - uncommitted source balance:',
-        updatedSourceAccount.balance
-    );
 
-    // Deliberately interrupt the financial transaction.
-    throw new Error(
-        'Simulated failure after source account debit'
-    );
-}
+
+
 
         // Add the same amount to the destination account.
         const updatedDestinationAccount = await creditAccount(
@@ -1140,4 +1126,78 @@ if (transactionDescription === 'ATOMIC_ROLLBACK_TEST_V2') {
         // Discard the connection if rollback failed.
         client.release(connectionError);
     }
+};
+
+/**
+ * Retrieves the financial transaction history of
+ * an authenticated customer.
+ *
+ * @param {string} userId - The authenticated customer's UUID.
+ * @returns {Promise<Object>} Customer transaction history.
+ */
+export const getTransactionHistory = async (userId) => {
+
+    // Validate the customer's UUID before querying the database.
+    if (!isValidUUID(userId)) {
+        throw createServiceError('Invalid user ID', 400);
+    }
+
+    // Retrieve transactions associated with the customer's accounts.
+    const transactions = await findTransactionsByUserId(userId);
+
+    // Return a structured response containing the transaction
+    // records and the number of records retrieved.
+    return {
+        count: transactions.length,
+        transactions
+    };
+};
+
+
+/**
+ * Retrieves a specific financial transaction securely.
+ *
+ * @param {string} transactionId - Requested transaction UUID.
+ * @param {string} userId - Authenticated customer's UUID.
+ * @returns {Promise<Object>} Authorised transaction details.
+ */
+export const getTransactionDetails = async (
+    transactionId,
+    userId
+) => {
+
+    // Validate the transaction identifier.
+    if (!isValidUUID(transactionId)) {
+        throw createServiceError(
+            'Invalid transaction ID',
+            400
+        );
+    }
+
+    // Validate the authenticated customer's identifier.
+    if (!isValidUUID(userId)) {
+        throw createServiceError(
+            'Invalid user ID',
+            400
+        );
+    }
+
+    // Retrieve the transaction while enforcing
+    // customer ownership at the database level.
+    const transaction = await findTransactionById(
+        transactionId,
+        userId
+    );
+
+    // Reject nonexistent or unauthorised transactions
+    // without revealing whether the transaction exists.
+    if (!transaction) {
+        throw createServiceError(
+            'Transaction not found',
+            404
+        );
+    }
+
+    // Return the authorised transaction details.
+    return transaction;
 };

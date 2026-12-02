@@ -19,11 +19,13 @@
  * Retrieves and locks a customer's account
  * before performing a financial operation.
  *
+ *
  * @param {object} client - PostgreSQL client.
  * @param {string} accountId - Account UUID.
  * @param {string} userId - Customer UUID.
  * @returns {object|undefined} Account record.
  */
+import pool from '../config/database.js';
 export const lockAccount = async (
     client,
     accountId,
@@ -346,4 +348,106 @@ export const lockTransferAccounts = async (
     // Return the account records to the service layer.
     // The service will validate ownership and account status.
     return result.rows;
+};
+
+
+/**
+ * Retrieves transactions belonging to an authenticated customer.
+ *
+ * @param {string} userId - The authenticated customer's UUID.
+ * @returns {Promise<Array>} The customer's transaction records.
+ */
+export const findTransactionsByUserId = async (userId) => {
+
+    // Execute a parameterised SQL query to retrieve
+    // transactions associated with the customer's accounts.
+    const result = await pool.query(
+        `
+        SELECT
+            t.id,
+            t.reference,
+            t.transaction_type,
+            t.source_account_id,
+            t.destination_account_id,
+            t.amount,
+            t.currency,
+            t.status,
+            t.description,
+            t.created_at,
+            t.completed_at
+
+        FROM transactions t
+
+        WHERE EXISTS (
+            SELECT 1
+            FROM accounts a
+            WHERE a.user_id = $1
+            AND (
+                a.id = t.source_account_id
+                OR a.id = t.destination_account_id
+            )
+        )
+
+        ORDER BY t.created_at DESC, t.id DESC
+
+        LIMIT 100
+        `,
+        [userId]
+    );
+
+    // Return the transaction records retrieved from PostgreSQL.
+    return result.rows;
+};
+
+
+/**
+ * Retrieves a specific transaction belonging to
+ * an authenticated customer.
+ *
+ * @param {string} transactionId - Unique transaction UUID.
+ * @param {string} userId - Authenticated customer's UUID.
+ * @returns {Promise<Object|undefined>} Matching transaction.
+ */
+export const findTransactionById = async (
+    transactionId,
+    userId
+) => {
+
+    // Execute a parameterised SQL query to retrieve
+    // the requested transaction securely.
+    const result = await pool.query(
+        `
+        SELECT
+            t.id,
+            t.reference,
+            t.transaction_type,
+            t.source_account_id,
+            t.destination_account_id,
+            t.amount,
+            t.currency,
+            t.status,
+            t.description,
+            t.created_at,
+            t.completed_at
+
+        FROM transactions t
+
+        WHERE t.id = $1
+
+        AND EXISTS (
+            SELECT 1
+            FROM accounts a
+            WHERE a.user_id = $2
+            AND (
+                a.id = t.source_account_id
+                OR a.id = t.destination_account_id
+            )
+        )
+        `,
+        [transactionId, userId]
+    );
+
+    // Return the matching transaction or undefined
+    // if the customer does not own the transaction.
+    return result.rows[0];
 };

@@ -33,7 +33,8 @@ SELECT current_database() IN (
 
     'fintrans_restore_test',
 
-    'fintrans_migration_test'
+    'fintrans_migration_test',
+    'fintrans_migration_replay_test'
 
 ) AS correct_database
 

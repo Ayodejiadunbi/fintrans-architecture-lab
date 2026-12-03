@@ -31,6 +31,11 @@ import {
     findTransactionById
 } from '../models/transaction.model.js';
 
+// Import the accounting service responsible for creating
+// balanced journals and double-entry ledger postings.
+import {
+    recordFinancialTransaction
+} from './ledger.service.js';
 
 // Import the transaction reference generator.
 import {
@@ -398,11 +403,15 @@ export const depositMoney = async (depositData) => {
         }
 
 
-        // Permanently commit all database changes.
-        // The balance and transaction record
-        // become committed together.
-        await client.query('COMMIT');
+        // Create balanced accounting entries for the deposit.
+        await recordFinancialTransaction(
+            client,
+            completedTransaction
+        );
 
+        // Commit account balances, transaction records,
+        // accounting journals and ledger postings atomically.
+        await client.query('COMMIT');
 
         // Return the successful deposit result.
         return {
@@ -726,8 +735,14 @@ export const withdrawMoney = async (withdrawalData) => {
             );
         }
 
-        // Permanently save both the balance deduction
-        // and completed transaction record.
+        // Create balanced accounting entries for the withdrawal.
+        await recordFinancialTransaction(
+            client,
+            completedTransaction
+        );
+
+        // Commit account balances, transaction records,
+        // accounting journals and ledger postings atomically.
         await client.query('COMMIT');
 
         // Return the successful withdrawal details.
@@ -1079,8 +1094,14 @@ export const transferMoney = async (transferData) => {
             );
         }
 
-        // Permanently save both balance changes
-        // and the completed transaction record.
+        // Create balanced accounting entries for the transfer.
+        await recordFinancialTransaction(
+            client,
+            completedTransaction
+        );
+
+        // Commit account balances, transaction records,
+        // accounting journals and ledger postings atomically.
         await client.query('COMMIT');
 
         // Return the successful transfer information.

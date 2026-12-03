@@ -34,10 +34,13 @@
 DO $$
 BEGIN
 
-    IF current_database() <> 'fintrans_migration_test' THEN
+    IF current_database() NOT IN (
+        'fintrans_migration_test',
+        'fintrans_migration_replay_test'
+    ) THEN
 
         RAISE EXCEPTION
-            'Migration requires fintrans_migration_test.';
+            'Migration requires an authorised migration testing database.';
 
     END IF;
 
@@ -185,6 +188,16 @@ $$;
 -- balanced double-entry accounting records.
 
 \ir 002_migrate_historical_transactions.sql
+
+
+
+-- ============================================================
+-- SECTION 8: CURRENCY VALIDATION SECURITY CORRECTION
+-- ============================================================
+
+-- Correct currency validation execution permissions.
+
+\ir 003_fix_currency_validation_permissions.sql
 
 
 \echo 'FINTRANS MIGRATION STATEMENTS COMPLETED'

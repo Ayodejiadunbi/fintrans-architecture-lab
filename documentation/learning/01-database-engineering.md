@@ -79,3 +79,78 @@ of a privileged administrator in a production environment.
 
 These results demonstrate academic prototype correctness
 for the tested scenarios, not production banking readiness.
+
+---
+
+## Case Study 002: Atomic Account and Ledger Creation
+
+Date: 3 December 2026
+
+### Engineering problem
+
+Every customer bank account must have a corresponding
+liability ledger account.
+
+Creating these records independently could leave an
+incomplete account if the second operation fails.
+
+### Implemented solution
+
+- PostgreSQL transactions using BEGIN, COMMIT and ROLLBACK.
+- Shared database client across model functions.
+- Automatic customer liability ledger creation.
+- Deferred constraint trigger through migration 004.
+- Account number collision handling.
+- Restricted application database permissions.
+
+### Technical challenge: PostgreSQL error 42P08
+
+PostgreSQL could not consistently infer the parameter type
+when the same parameter was used as UUID and text.
+
+Explicit UUID and TEXT casts resolved the ambiguity.
+
+### Important concepts to revise
+
+- Atomicity and ACID properties.
+- Database connection pooling.
+- Deferred constraint triggers.
+- PostgreSQL parameter type inference.
+- Explicit type casting.
+- Foreign keys and referential integrity.
+- Database rollback and fault injection.
+- Customer liability accounting.
+- Regression testing and migration reproducibility.
+
+### Verified results
+
+- 65 of 65 automated database tests passed.
+- Complete migration replay from the original backup.
+- 16 historical transactions successfully migrated.
+- 16 accounting journals verified.
+- 32 double-entry postings verified.
+- Eight currencies reconciled.
+- Zero financial discrepancies.
+- Zero orphan customer accounts.
+- Node.js account creation verified under fintrans_app.
+- Simulated ledger creation failure successfully rolled back.
+
+### Viva and interview questions
+
+1. Why must account and ledger creation be atomic?
+2. What is a deferred constraint trigger?
+3. Why do both model functions share a database client?
+4. What happens when ledger creation fails?
+5. Why did PostgreSQL return error 42P08?
+6. How does regression testing protect existing functionality?
+7. Why are database constraints necessary alongside application validation?
+8. How does migration replay demonstrate reproducibility?
+
+### Remaining limitations
+
+These results demonstrate controlled database and application
+service testing, not production banking certification.
+
+HTTP integration, inter-customer transfers, additional
+concurrency testing and broader security assessments remain
+outstanding.

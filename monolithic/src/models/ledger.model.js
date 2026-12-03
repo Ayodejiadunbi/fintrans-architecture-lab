@@ -206,3 +206,68 @@ export const createLedgerPostings = async (
     // Return the debit and credit entries.
     return result.rows;
 };
+
+/**
+ * FUNCTION: createCustomerLedgerAccount
+ *
+ * PURPOSE:
+ * Creates a corresponding liability ledger account
+ * for a newly opened customer bank account.
+ *
+ * Uses the existing transaction client to ensure
+ * atomicity between bank and ledger account creation.
+ *
+ * @param {Object} client - PostgreSQL transaction client.
+ * @param {Object} account - Newly created bank account.
+ * @returns {Promise<Object>} Created ledger account.
+ */
+export const createCustomerLedgerAccount = async (
+    client,
+    account
+) => {
+
+    // Insert the corresponding customer liability account.
+    // Parameterised values protect against SQL injection.
+    const result = await client.query(
+        `
+        INSERT INTO public.ledger_accounts (
+            account_id,
+            account_code,
+            account_name,
+            account_category,
+            account_scope,
+            normal_balance,
+            currency,
+            system_account_type
+        )
+        VALUES (
+    $1::UUID,
+    'CUSTOMER_' || ($1::UUID)::TEXT,
+    INITCAP($2::TEXT) ||
+        ' Customer Liability Account - ' ||
+        TRIM(($3::CHAR(3))::TEXT),
+    'liability',
+    'customer',
+    'credit',
+    $3::CHAR(3),
+    NULL
+)
+        RETURNING *
+        `,
+        [
+            account.id,
+            account.account_type,
+            account.currency
+        ]
+    );
+
+    // Ensure exactly one ledger account was created.
+    if (result.rowCount !== 1) {
+        throw new Error(
+            'Customer ledger account creation failed'
+        );
+    }
+
+    // Return the newly created ledger account.
+    return result.rows[0];
+};

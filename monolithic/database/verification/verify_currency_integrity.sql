@@ -488,8 +488,32 @@ BEGIN
         'JPY'
 
     )
-
     RETURNING id INTO v_jpy_account_id;
+
+    -- Create the corresponding customer liability ledger account.
+    -- Ensure the JPY account satisfies the mandatory
+    -- ledger account constraint when deferred checks execute.
+
+    INSERT INTO public.ledger_accounts (
+        account_id,
+        account_code,
+        account_name,
+        account_category,
+        account_scope,
+        normal_balance,
+        currency,
+        system_account_type
+    )
+    VALUES (
+        v_jpy_account_id,
+        'CUSTOMER_' || v_jpy_account_id::TEXT,
+        'Current Customer Liability Account - JPY',
+        'liability',
+        'customer',
+        'credit',
+        'JPY',
+        NULL
+    );
 
     v_passed_tests := v_passed_tests + 1;
 
@@ -497,9 +521,11 @@ BEGIN
         'TEST 9 PASSED: Valid JPY account created.';
 
 
-    -- ========================================================
+
+
+
     -- TEST 10: Accept a valid JPY transaction amount.
-    -- ========================================================
+
 
     INSERT INTO public.transactions (
 

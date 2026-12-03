@@ -4,7 +4,7 @@
 -- MODULE: Central Database Verification Runner
 --
 -- PURPOSE:
--- Execute all 62 automated financial tests and assertions,
+-- Execute all 65 automated financial tests and assertions,
 -- followed by customer and system reconciliation reports.
 --
 -- SAFETY:
@@ -31,10 +31,10 @@
 
 SELECT current_database() IN (
 
-    'fintrans_restore_test',
 
     'fintrans_migration_test',
-    'fintrans_migration_replay_test'
+    'fintrans_migration_replay_test',
+    'fintrans_migration_004_replay_test'
 
 ) AS correct_database
 
@@ -170,6 +170,18 @@ SELECT current_database() IN (
 \ir reconcile_system_accounts.sql
 
 
+
+-- ============================================================
+-- SUITE 10: MANDATORY CUSTOMER LEDGER VERIFICATION
+-- ============================================================
+
+-- Verify mandatory ledger creation and detect orphan accounts.
+
+\echo 'SUITE 10: Mandatory customer ledger - 3 tests'
+
+\ir verify_mandatory_customer_ledger.sql
+
+
 -- ============================================================
 -- FINAL VERIFICATION STATUS
 -- ============================================================
@@ -179,7 +191,7 @@ SELECT current_database() IN (
 
 \echo '================================================'
 \echo 'FINTRANS DATABASE VERIFICATION COMPLETED'
-\echo 'ALL 62 AUTOMATED TESTS AND ASSERTIONS PASSED'
+\echo 'ALL 65 AUTOMATED TESTS AND ASSERTIONS PASSED'
 \echo 'CUSTOMER RECONCILIATION COMPLETED'
 \echo 'SYSTEM RECONCILIATION COMPLETED'
 \echo '================================================'

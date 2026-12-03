@@ -36,7 +36,8 @@ BEGIN
 
     IF current_database() NOT IN (
         'fintrans_migration_test',
-        'fintrans_migration_replay_test'
+        'fintrans_migration_replay_test',
+        'fintrans_migration_004_replay_test'
     ) THEN
 
         RAISE EXCEPTION
@@ -198,6 +199,16 @@ $$;
 -- Correct currency validation execution permissions.
 
 \ir 003_fix_currency_validation_permissions.sql
+
+
+
+-- ============================================================
+-- SECTION 9: MANDATORY CUSTOMER LEDGER ACCOUNT
+-- ============================================================
+
+-- Require every customer account to have a valid ledger.
+
+\ir 004_enforce_mandatory_customer_ledger_account.sql
 
 
 \echo 'FINTRANS MIGRATION STATEMENTS COMPLETED'

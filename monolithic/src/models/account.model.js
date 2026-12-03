@@ -29,23 +29,31 @@ import pool from '../config/database.js';
  * PURPOSE:
  * Creates a new bank account for a registered customer.
  *
+/**
+ * FUNCTION: createAccount
+ *
+ * PURPOSE:
+ * Creates a new bank account for a registered customer
+ * within a shared PostgreSQL transaction.
+ *
+ * @param {Object} client - PostgreSQL transaction client.
  * @param {string} userId - Customer's unique UUID.
  * @param {string} accountNumber - Generated account number.
  * @param {string} accountType - Current or savings.
  * @returns {Promise<Object>} Newly created account.
  */
 export const createAccount = async (
+    client,
     userId,
     accountNumber,
     accountType
 ) => {
-
     // Insert a new account into the accounts table.
     // Every new account starts with a zero balance,
     // GBP currency and an active status.
     //
     // Parameterised queries protect against SQL injection.
-    const result = await pool.query(
+    const result = await client.query(
         `
         INSERT INTO accounts (
             user_id,

@@ -21,12 +21,23 @@
 
 // Import database operations from the account model.
 // These functions communicate directly with PostgreSQL.
+
+// Import the PostgreSQL connection pool to manage
+// atomic account creation transactions.
+import pool from '../config/database.js';
+
+// Import the ledger model function responsible for
+// creating corresponding customer liability accounts.
+import {
+    createCustomerLedgerAccount
+} from '../models/ledger.model.js';
 import {
     createAccount,
     findAccountsByUserId,
     findAccountById,
     getAccountBalance
 } from '../models/account.model.js';
+
 
 
 // Import the account number generator.
@@ -49,92 +60,118 @@ const MAX_ACCOUNT_NUMBER_ATTEMPTS = 5;
  * FUNCTION: openAccount
  *
  * PURPOSE:
- * Creates a new bank account for an authenticated
- * customer after validating the account type.
+ * Creates a customer bank account and its corresponding
+ * liability ledger account within one atomic transaction.
  *
  * @param {string} userId - Authenticated customer UUID.
  * @param {string} accountType - Current or savings.
- * @returns {Promise<Object>} Newly created account.
+ * @returns {Promise<Object>} Newly created bank account.
  */
 export const openAccount = async (userId, accountType) => {
 
-    // Check whether the requested account type
-    // is supported by FinTrans.
+    // Reject unsupported account types.
     if (!ALLOWED_ACCOUNT_TYPES.includes(accountType)) {
-
-        // Create an error for the controller to handle.
         const error = new Error(
             'Account type must be current or savings'
         );
 
-        // HTTP 400 indicates an invalid client request.
         error.statusCode = 400;
-
         throw error;
     }
 
-    // Attempt account creation up to five times.
-    // Retrying protects against random account number
-    // collisions without creating an infinite loop.
+    // Retry account creation if an account number collision occurs.
     for (
         let attempt = 1;
         attempt <= MAX_ACCOUNT_NUMBER_ATTEMPTS;
         attempt++
     ) {
 
-        // Generate a new random 10-digit account number.
+        // Generate a unique candidate account number.
         const accountNumber = generateAccountNumber();
+
+        // Acquire a dedicated PostgreSQL connection.
+        const client = await pool.connect();
+
+        // Track connection errors that require discarding the client.
+        let connectionError;
 
         try {
 
-            // Send the customer ID, generated account
-            // number and account type to the database model.
+            // Start an atomic database transaction.
+            await client.query('BEGIN');
+
+            // Create the operational bank account.
             const account = await createAccount(
+                client,
                 userId,
                 accountNumber,
                 accountType
             );
 
-            // Return the newly created account.
-            // Returning also terminates the retry loop.
+            // Create the corresponding customer liability account
+            // using the same database connection.
+            await createCustomerLedgerAccount(
+                client,
+                account
+            );
+
+            // Permanently save both records together.
+            await client.query('COMMIT');
+
+            // Return the newly created bank account.
             return account;
 
         } catch (error) {
 
-            // PostgreSQL error code 23505 indicates
-            // a unique constraint violation.
-            //
-            // Check the constraint name to ensure that
-            // only account number collisions are retried.
+            try {
+
+                // Undo all changes if either operation fails.
+                await client.query('ROLLBACK');
+
+            } catch (rollbackError) {
+
+                // Mark the connection as unsafe for reuse.
+                connectionError = rollbackError;
+
+                // Report the rollback failure.
+                console.error(
+                    'Account creation rollback failed:',
+                    rollbackError
+                );
+
+                throw rollbackError;
+            }
+
+            // Identify account number uniqueness violations.
             const isAccountNumberCollision =
                 error.code === '23505' &&
-                error.constraint === 'accounts_account_number_key';
+                error.constraint ===
+                    'accounts_account_number_key';
 
+            // Retry with another account number.
             if (isAccountNumberCollision) {
-
-                // Generate another number on the next
-                // iteration of the loop.
                 continue;
             }
 
-            // Forward unexpected database errors
-            // instead of incorrectly retrying them.
+            // Forward unexpected errors to the controller.
             throw error;
+
+        } finally {
+
+            // Always release the database connection.
+            // Discard it if rollback failed.
+            client.release(connectionError);
         }
     }
 
-    // If every attempt fails, report that account
-    // creation is temporarily unavailable.
+    // Report failure after exhausting all retry attempts.
     const error = new Error(
         'Unable to generate a unique account number'
     );
 
-    // HTTP 503 indicates temporary unavailability.
     error.statusCode = 503;
-
     throw error;
 };
-
 
 /**
  * FUNCTION: getCustomerAccounts

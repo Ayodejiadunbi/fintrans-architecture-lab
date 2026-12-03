@@ -1,6 +1,6 @@
-
 /**
-
+ * FILE: transaction.service.js
+ *
  * PURPOSE:
  * Coordinates financial transactions using
  * PostgreSQL ACID transaction principles.
@@ -15,10 +15,7 @@
 import pool from '../config/database.js';
 
 
-// Import reusable database operations.
-// Import database operations required for financial transactions.
-// Import database operations required for financial transactions.
-// Import database operations for financial transactions.
+// Import reusable database operations for financial transactions.
 import {
     lockAccount,
     findTransactionByIdempotencyKey,
@@ -409,8 +406,7 @@ export const depositMoney = async (depositData) => {
             completedTransaction
         );
 
-        // Commit account balances, transaction records,
-        // accounting journals and ledger postings atomically.
+        // Commit balances, transaction, journal and postings together.
         await client.query('COMMIT');
 
         // Return the successful deposit result.
@@ -444,7 +440,7 @@ export const depositMoney = async (depositData) => {
 
         // Handle PostgreSQL numeric overflow.
         // This can occur if the resulting balance
-        // exceeds the NUMERIC(18,2) limit.
+        // exceeds the database numeric range.
         if (error.code === '22003') {
 
             throw createServiceError(
@@ -466,7 +462,9 @@ export const depositMoney = async (depositData) => {
         client.release(connectionError);
     }
 
-};/**
+};
+
+/**
  * Verifies whether an existing withdrawal matches
  * the details of a repeated withdrawal request.
  *
@@ -693,33 +691,6 @@ export const withdrawMoney = async (withdrawalData) => {
             );
         }
 
-        /**
- * TEMPORARY FAULT INJECTION TEST
- *
- * Simulates a system failure after debiting
- * the source account but before crediting
- * the destination account.
- *
- * Remove this code after completing the test.
- */
-// if (
-//     process.env.NODE_ENV === 'development' &&
-
-// ) {
-
-//     // Confirm that the debit occurred inside
-//     // the uncommitted database transaction.
-//     console.log(
-//         'Rollback test - uncommitted source balance:',
-//         updatedSourceAccount.balance
-//     );
-
-//     // Deliberately interrupt the transfer operation.
-//     throw new Error(
-//         'Simulated failure after source account debit'
-//     );
-// }
-
         // Mark the withdrawal transaction as completed.
         const completedTransaction =
             await completeTransaction(
@@ -741,8 +712,7 @@ export const withdrawMoney = async (withdrawalData) => {
             completedTransaction
         );
 
-        // Commit account balances, transaction records,
-        // accounting journals and ledger postings atomically.
+        // Commit balances, transaction, journal and postings together.
         await client.query('COMMIT');
 
         // Return the successful withdrawal details.
@@ -1100,8 +1070,7 @@ export const transferMoney = async (transferData) => {
             completedTransaction
         );
 
-        // Commit account balances, transaction records,
-        // accounting journals and ledger postings atomically.
+        // Commit balances, transaction, journal and postings together.
         await client.query('COMMIT');
 
         // Return the successful transfer information.

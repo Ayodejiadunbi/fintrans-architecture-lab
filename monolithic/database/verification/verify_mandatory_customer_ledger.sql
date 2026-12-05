@@ -12,7 +12,9 @@ BEGIN
     IF current_database() NOT IN (
         'fintrans_migration_test',
         'fintrans_migration_replay_test',
-        'fintrans_migration_004_replay_test'
+        'fintrans_migration_004_replay_test',
+        'fintrans_integration_test',
+        'fintrans_rollback_test'
     ) THEN
         RAISE EXCEPTION
             'Mandatory ledger verification requires a test database.';

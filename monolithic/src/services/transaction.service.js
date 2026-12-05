@@ -906,15 +906,15 @@ export const transferMoney = async (transferData) => {
             account => account.id === destinationId
         );
 
-        // Verify that both accounts exist, are active
-        // and belong to the authenticated customer.
+        // Verify that both accounts exist and are active.
+        // Only the source account must belong to the sender.
+        // The destination may belong to another customer.
         if (
             !sourceAccount ||
             !destinationAccount ||
             !sourceAccount.is_active ||
             !destinationAccount.is_active ||
-            sourceAccount.user_id !== userId.toLowerCase() ||
-            destinationAccount.user_id !== userId.toLowerCase()
+            sourceAccount.user_id !== userId.toLowerCase()
         ) {
             throw createServiceError(
                 'Active account not found',
@@ -1033,11 +1033,13 @@ export const transferMoney = async (transferData) => {
 
 
 
-        // Add the same amount to the destination account.
+        // Credit the recipient using the actual account owner's ID.
+        // Obtain this ID from the locked database record,
+        // never from customer-supplied request data.
         const updatedDestinationAccount = await creditAccount(
             client,
             destinationId,
-            userId,
+            destinationAccount.user_id,
             validatedAmount
         );
 
@@ -1078,7 +1080,12 @@ export const transferMoney = async (transferData) => {
             replayed: false,
             transaction: completedTransaction,
             sourceAccount: updatedSourceAccount,
-            destinationAccount: updatedDestinationAccount
+            // Only disclose the destination balance when the
+            // authenticated sender also owns that account.
+            destinationAccount:
+                destinationAccount.user_id === userId.toLowerCase()
+                    ? updatedDestinationAccount
+                    : undefined
         };
 
     } catch (error) {

@@ -154,3 +154,57 @@ service testing, not production banking certification.
 HTTP integration, inter-customer transfers, additional
 concurrency testing and broader security assessments remain
 outstanding.
+
+## Case Study 003: Financial Transaction Atomicity and Concurrency
+
+### Engineering implementation
+
+- Enabled secure transfers between different customers.
+- Enforced source account ownership.
+- Protected recipient account balances from unauthorised disclosure.
+- Used PostgreSQL row-level locking to prevent concurrent overspending.
+- Used consistent account locking order to reduce deadlock risks.
+- Implemented idempotency to prevent duplicate financial transactions.
+- Maintained atomic balance updates and double-entry ledger postings.
+- Created reusable SQL fault-injection and cleanup fixtures.
+- Restricted automated testing to isolated test databases.
+
+### Verified testing results
+
+- Standard integration suite: 11 passed, 1 intentionally skipped.
+- Fault-injection integration suite: 12 passed, 0 failed.
+- Database verification suite: 65 checks passed in both test databases.
+- Concurrent duplicate requests produced one financial transaction.
+- Concurrent transfers prevented double spending.
+- Simulated ledger failure preserved balances and prevented incomplete financial records.
+- Temporary failure trigger and function were removed successfully.
+
+### Important concepts to master
+
+- ACID transaction properties.
+- PostgreSQL SELECT FOR UPDATE.
+- READ COMMITTED isolation.
+- Race conditions and deadlock prevention.
+- Financial transaction idempotency.
+- Atomic rollback and fault-injection testing.
+- Database isolation and least-privilege access.
+- HTTP integration testing using Node.js.
+- Graceful HTTP server and database connection cleanup.
+
+### Viva and technical interview questions
+
+1. How does FinTrans prevent double spending?
+2. Why must account updates and ledger postings share one transaction?
+3. How does idempotency prevent duplicate payments?
+4. Why are accounts locked in a consistent order?
+5. How did you demonstrate financial transaction atomicity?
+6. Why should fault injection use an isolated database?
+7. How does FinTrans protect recipient account information?
+8. What is the difference between integration and fault-injection testing?
+
+### Current limitations
+
+- Testing uses synthetic financial data.
+- Concurrent HTTP requests do not guarantee simultaneous database execution.
+- Passing these tests does not establish production banking readiness.
+- Additional security and distributed-system testing remain necessary.

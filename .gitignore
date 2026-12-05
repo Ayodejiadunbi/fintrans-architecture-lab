@@ -4,3 +4,4 @@
 *.backup
 *.bak
 *.sql.gz
+/documentation/planning/fintrans-global-roadmap.md

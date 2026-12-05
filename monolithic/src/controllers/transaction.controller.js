@@ -18,7 +18,10 @@ import {
     withdrawMoney,
     transferMoney,
     getTransactionHistory,
-    getTransactionDetails
+    getTransactionDetails,
+
+    // Import the authorised financial reversal service.
+    reverseTransaction
 } from '../services/transaction.service.js';
 
 /**
@@ -489,6 +492,74 @@ export const getTransaction = async (req, res) => {
     } catch (error) {
 
         // Handle validation, authorisation and database errors.
+        return handleTransactionError(res, error);
+    }
+};
+
+
+/**
+ * FUNCTION: reverse
+ *
+ * PURPOSE:
+ * Handles authenticated administrator requests
+ * to reverse completed financial transactions.
+ *
+ * ENDPOINT:
+ * POST /api/transactions/:transactionId/reverse
+ *
+ * @param {Object} req - Express request object.
+ * @param {Object} res - Express response object.
+ * @returns {Object} HTTP response.
+ */
+export const reverse = async (req, res) => {
+
+    try {
+
+        // Retrieve the authenticated identity from
+        // the verified JWT, never from the request body.
+        const userId = req.user?.sub;
+
+        // Reject requests without authentication.
+        if (!userId) {
+            return res.status(401).json({
+                message: 'Authentication required'
+            });
+        }
+
+        // Retrieve the original transaction UUID
+        // from the URL parameters.
+        const transactionId = req.params.transactionId;
+
+        // Retrieve the unique idempotency key.
+        const idempotencyKey = req.get('Idempotency-Key');
+
+        // Extract the administrator's reversal reason.
+        const { reason } = req.body ?? {};
+
+        // Execute the atomic reversal service.
+        // The service independently verifies current
+        // administrator privileges in PostgreSQL.
+        const result = await reverseTransaction({
+            userId,
+            transactionId,
+            idempotencyKey,
+            reason
+        });
+
+        // Return 200 for a successful replay or
+        // 201 for a newly created reversal.
+        return res.status(result.replayed ? 200 : 201).json({
+            message: result.replayed
+                ? 'Transaction reversal already completed'
+                : 'Transaction reversed successfully',
+
+            transaction: result.transaction,
+            replayed: result.replayed
+        });
+
+    } catch (error) {
+
+        // Reuse the existing secure error handler.
         return handleTransactionError(res, error);
     }
 };

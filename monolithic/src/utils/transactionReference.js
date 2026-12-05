@@ -24,6 +24,7 @@ import { randomUUID } from 'node:crypto';
  * FTX-DEP-UUID (Deposit)
  * FTX-WDR-UUID (Withdrawal)
  * FTX-TRF-UUID (Transfer)
+ * FTX-REV-UUID (Reversal)
  *
  * @param {string} transactionType - Type of transaction.
  * @returns {string} Generated transaction reference.
@@ -38,7 +39,10 @@ export const generateTransactionReference = (
     const prefixes = {
         deposit: 'DEP',
         withdrawal: 'WDR',
-        transfer: 'TRF'
+        transfer: 'TRF',
+
+        // Identify compensating financial transactions.
+        reversal: 'REV'
     };
 
     // Verify that the supplied transaction type

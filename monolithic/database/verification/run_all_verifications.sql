@@ -4,7 +4,7 @@
 -- MODULE: Central Database Verification Runner
 --
 -- PURPOSE:
--- Execute all 65 automated financial tests and assertions,
+-- Execute all 72 automated financial tests and assertions,
 -- followed by customer and system reconciliation reports.
 --
 -- SAFETY:
@@ -32,9 +32,7 @@
 SELECT current_database() IN (
 
 
-    'fintrans_migration_test',
-    'fintrans_migration_replay_test',
-    'fintrans_migration_004_replay_test',
+    'fintrans_migration_005_replay_test',
     'fintrans_integration_test',
     'fintrans_rollback_test'
 
@@ -185,6 +183,18 @@ SELECT current_database() IN (
 
 
 -- ============================================================
+-- SUITE 11: TRANSACTION REVERSAL INTEGRITY
+-- ============================================================
+
+-- Verify reversal relationships, monetary compensation,
+-- transaction uniqueness and administrator audit records.
+
+\echo 'SUITE 11: Transaction reversal integrity - 7 assertions'
+
+\ir verify_transaction_reversals.sql
+
+
+-- ============================================================
 -- FINAL VERIFICATION STATUS
 -- ============================================================
 
@@ -193,7 +203,7 @@ SELECT current_database() IN (
 
 \echo '================================================'
 \echo 'FINTRANS DATABASE VERIFICATION COMPLETED'
-\echo 'ALL 65 AUTOMATED TESTS AND ASSERTIONS PASSED'
+\echo 'ALL 72 AUTOMATED TESTS AND ASSERTIONS PASSED'
 \echo 'CUSTOMER RECONCILIATION COMPLETED'
 \echo 'SYSTEM RECONCILIATION COMPLETED'
 \echo '================================================'

@@ -26,7 +26,21 @@ BEGIN
         JOIN public.transactions t
             ON t.id = j.transaction_id
         WHERE j.id = NEW.journal_id
-          AND t.description = 'FINTRANS_ROLLBACK_TEST'
+          AND (
+              -- Simulate failure during an ordinary transaction.
+              t.description = 'FINTRANS_ROLLBACK_TEST'
+
+              OR
+
+              -- Simulate failure during a marked transaction reversal.
+              EXISTS (
+                  SELECT 1
+                  FROM public.transactions original
+                  WHERE original.id = t.reversal_of_transaction_id
+                    AND original.description =
+                        'FINTRANS_REVERSAL_ROLLBACK_TEST'
+              )
+          )
     ) THEN
         -- Simulate an unexpected financial ledger failure.
         RAISE EXCEPTION 'Simulated ledger posting failure'

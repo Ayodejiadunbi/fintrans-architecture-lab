@@ -35,9 +35,7 @@ DO $$
 BEGIN
 
     IF current_database() NOT IN (
-        'fintrans_migration_test',
-        'fintrans_migration_replay_test',
-        'fintrans_migration_004_replay_test'
+        'fintrans_migration_005_replay_test'
     ) THEN
 
         RAISE EXCEPTION
@@ -188,7 +186,13 @@ $$;
 -- Convert existing completed transactions into
 -- balanced double-entry accounting records.
 
+-- Start an atomic historical transaction migration.
+BEGIN;
+
 \ir 002_migrate_historical_transactions.sql
+
+-- Commit only after all migration statements succeed.
+COMMIT;
 
 
 
@@ -208,7 +212,22 @@ $$;
 
 -- Require every customer account to have a valid ledger.
 
+-- Start an atomic customer ledger migration.
+BEGIN;
+
 \ir 004_enforce_mandatory_customer_ledger_account.sql
+
+-- Commit only after successful constraint creation.
+COMMIT;
+
+
+-- ============================================================
+-- SECTION 10: TRANSACTION REVERSAL SUPPORT
+-- ============================================================
+
+-- Enable financial compensation while preserving original records.
+
+\ir 005_support_transaction_reversals.sql
 
 
 \echo 'FINTRANS MIGRATION STATEMENTS COMPLETED'

@@ -208,3 +208,174 @@ outstanding.
 - Concurrent HTTP requests do not guarantee simultaneous database execution.
 - Passing these tests does not establish production banking readiness.
 - Additional security and distributed-system testing remain necessary.
+
+## Case Study 004: Migration Transaction Boundaries and Concurrency Protection
+
+### Engineering problem
+
+The migration manifest failed when migrations 002 and 004
+attempted to execute LOCK TABLE outside an explicit SQL
+transaction.
+
+PostgreSQL returned:
+
+LOCK TABLE can only be used in transaction blocks.
+
+### Root cause
+
+- PostgreSQL requires explicit transaction boundaries for LOCK TABLE.
+- A PL/pgSQL BEGIN block is not an SQL transaction boundary.
+- Earlier migration statements had already committed.
+- The migration manifest permitted outdated testing databases.
+
+### Engineering solution
+
+- Added explicit BEGIN and COMMIT around migration 002.
+- Added explicit BEGIN and COMMIT around migration 004.
+- Preserved migration 005's existing transaction boundaries.
+- Restored the original database backup into an isolated database.
+- Successfully replayed the complete migration sequence.
+- Restricted the manifest to the latest authorised replay database.
+
+### Verified results
+
+- Complete migration replay succeeded.
+- All 72 database checks passed.
+- 16 historical accounting journals verified.
+- 32 historical financial postings verified.
+- Eight currencies reconciled.
+- Zero financial discrepancies.
+
+### Important concepts to master
+
+- SQL transaction boundaries.
+- PL/pgSQL procedural blocks.
+- PostgreSQL table-level locking.
+- Autocommit behaviour.
+- Migration dependency ordering.
+- Database backup and restoration.
+- Migration reproducibility.
+- Fail-fast database execution.
+
+### Viva and technical interview questions
+
+1. Why does LOCK TABLE require a transaction?
+2. What is the difference between SQL BEGIN and PL/pgSQL BEGIN?
+3. When are PostgreSQL transaction locks released?
+4. Why did earlier migrations remain committed?
+5. How does restoring a backup improve migration testing?
+6. Why must migration safety checks remain consistent?
+7. What are the advantages of versioned database migrations?
+
+### Current limitations
+
+- The complete migration manifest is not globally atomic.
+- Migration history and checksum tracking are not yet implemented.
+- The corrected database allowlist has been inspected but
+  requires execution-based verification.
+- The original development database remains unmigrated.
+
+
+## Case Study 005: Financial Transaction Reversals
+
+### Engineering objective
+
+Correct completed financial transactions without modifying
+or deleting their original accounting records.
+
+### Engineering implementation
+
+- Introduced compensating financial transactions.
+- Linked reversals to their original transactions.
+- Preserved original transaction immutability.
+- Implemented administrator-only reversal authorisation.
+- Verified current administrator privileges against the database.
+- Prevented duplicate reversals using a partial unique index.
+- Implemented reversal idempotency.
+- Prevented reversals of reversal transactions.
+- Validated original transaction amount and currency.
+- Enforced inverse transaction types and account directions.
+- Prevented reversals that would cause insufficient funds.
+- Recorded compensating double-entry ledger postings.
+- Recorded successful reversal audit events.
+- Maintained atomic financial and audit operations.
+- Exposed reversal references securely in transaction history.
+
+### Verified integration testing results
+
+Standard integration environment:
+
+- Total tests: 23.
+- Passed: 20.
+- Failed: 0.
+- Intentionally skipped: 3 fault-injection tests.
+- Execution duration: approximately 28.57 seconds.
+
+Earlier dedicated fault-injection environment:
+
+- Total tests: 22.
+- Passed: 22.
+- Failed: 0.
+- Simulated ordinary ledger failure successfully rolled back.
+- Simulated reversal ledger failure successfully rolled back.
+- Simulated reversal audit failure successfully rolled back.
+
+### Latest database verification results
+
+- All 72 automated database checks passed.
+- 231 customer accounts reconciled.
+- 292 accounting journals verified.
+- 584 double-entry financial postings verified.
+- 37 completed reversals examined.
+- All seven reversal integrity assertions passed.
+- Eight supported currencies reconciled.
+- GBP clearing debits: 17370.00.
+- GBP clearing credits: 4880.00.
+- GBP customer liabilities: 12490.00.
+- Financial discrepancy: 0.00.
+- Orphan customer accounts: zero.
+
+All monetary values represent synthetic testing data.
+
+### Important concepts to master
+
+- Compensating transactions.
+- Immutable financial records.
+- Partial unique indexes.
+- Self-referencing foreign keys.
+- Database constraint triggers.
+- Role-based access control.
+- Stale JWT authorisation claims.
+- Idempotent financial operations.
+- Concurrent reversal protection.
+- Audit accountability.
+- Transaction rollback.
+- Financial reconciliation.
+- Customer transaction history privacy.
+
+### Viva and technical interview questions
+
+1. Why should completed financial transactions remain immutable?
+2. How does a compensating transaction correct an original payment?
+3. How does FinTrans prevent duplicate reversals?
+4. What is a partial unique index?
+5. Why must administrator privileges be checked against the database?
+6. What happens when a reversal has insufficient funds?
+7. Why must audit recording share the financial transaction boundary?
+8. How did fault-injection testing demonstrate atomicity?
+9. How does FinTrans protect reversal history from unauthorised users?
+10. How do compensating postings preserve double-entry accounting?
+11. What is the difference between rollback and financial reversal?
+
+### Current limitations
+
+- Only full transaction reversals are currently supported.
+- Partial reversals require additional financial rules.
+- Application database privileges require further restriction.
+- Database integrity constraints do not replace API authorisation.
+- Administrator provisioning requires stronger privilege separation.
+- The latest history test has not been rerun in the fault-injection
+  environment.
+- Distributed transaction compensation remains future work.
+- These results do not establish production banking readiness
+  or regulatory compliance.

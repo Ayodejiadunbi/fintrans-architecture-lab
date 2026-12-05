@@ -117,7 +117,10 @@ export const createTransaction = async (
         amount,
         currency,
         description,
-        idempotencyKey
+        idempotencyKey,
+
+        // Ordinary transactions have no original reversal reference.
+        reversalOfTransactionId = null
     } = transactionData;
 
 
@@ -139,11 +142,12 @@ export const createTransaction = async (
             currency,
             status,
             description,
-            idempotency_key
+            idempotency_key,
+            reversal_of_transaction_id
         )
         VALUES (
             $1, $2, $3, $4, $5,
-            $6, 'pending', $7, $8
+            $6, 'pending', $7, $8, $9
         )
         ON CONFLICT (idempotency_key)
         DO NOTHING
@@ -157,7 +161,10 @@ export const createTransaction = async (
             amount,
             currency,
             description,
-            idempotencyKey
+            idempotencyKey,
+
+            // Bind the original transaction UUID to parameter $9.
+            reversalOfTransactionId
         ]
     );
 
@@ -366,6 +373,7 @@ export const findTransactionsByUserId = async (userId) => {
         SELECT
             t.id,
             t.reference,
+            t.reversal_of_transaction_id,
             t.transaction_type,
             t.source_account_id,
             t.destination_account_id,
@@ -420,6 +428,7 @@ export const findTransactionById = async (
         SELECT
             t.id,
             t.reference,
+            t.reversal_of_transaction_id,
             t.transaction_type,
             t.source_account_id,
             t.destination_account_id,
@@ -449,5 +458,41 @@ export const findTransactionById = async (
 
     // Return the matching transaction or undefined
     // if the customer does not own the transaction.
+    return result.rows[0];
+};
+
+/**
+ * FUNCTION: findOriginalTransaction
+ *
+ * PURPOSE:
+ * Retrieves an original financial transaction
+ * for authorised reversal processing.
+ *
+ * SECURITY:
+ * Administrator authorisation must be verified
+ * by the service layer before calling this function.
+ *
+ * @param {Object} client - Active PostgreSQL client.
+ * @param {string} transactionId - Original transaction UUID.
+ * @returns {Promise<Object|undefined>} Original transaction.
+ */
+export const findOriginalTransaction = async (
+    client,
+    transactionId
+) => {
+
+    // Retrieve the original transaction using
+    // a parameterised query to prevent SQL injection.
+    const result = await client.query(
+        `
+        SELECT *
+        FROM transactions
+        WHERE id = $1
+        `,
+        [transactionId]
+    );
+
+    // Return the original transaction or undefined
+    // if the supplied transaction does not exist.
     return result.rows[0];
 };

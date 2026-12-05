@@ -1047,3 +1047,1850 @@ test('Ledger failure rolls back the entire financial transaction', {
 
     console.log('Financial rollback verified successfully');
 });
+
+
+/**
+ * FUNCTION: createTestAdministrator
+ *
+ * PURPOSE:
+ * Creates and authenticates a synthetic administrator
+ * exclusively for automated integration testing.
+ *
+ * @returns {Promise<Object>} Administrator ID and JWT.
+ */
+async function createTestAdministrator() {
+
+    // Restrict administrator creation to approved test databases.
+    const database = await pool.query(
+        'SELECT current_database() AS name'
+    );
+
+    assert.ok(
+        ALLOWED_TEST_DATABASES.includes(database.rows[0].name),
+        'Unsafe database: administrator creation aborted'
+    );
+
+    // Generate unique synthetic administrator credentials.
+    const email = `admin-${randomUUID()}@example.com`;
+    const password = randomBytes(24).toString('hex');
+
+    // Register the test user through the existing API.
+    const registration = await request('/api/auth/register', {
+        method: 'POST',
+        body: JSON.stringify({
+            full_name: 'FinTrans Test Administrator',
+            email,
+            password
+        })
+    });
+
+    // Confirm successful registration.
+    assert.equal(registration.status, 201);
+
+    const userId = registration.body.user.id;
+
+    // Promote the synthetic user directly in the test database.
+    // This operation must never become a public API endpoint.
+    const promotion = await pool.query(
+        `
+        UPDATE public.users
+        SET role = 'admin'
+        WHERE id = $1
+          AND email = $2
+          AND role = 'customer'
+        RETURNING id, role
+        `,
+        [userId, email]
+    );
+
+    // Confirm that exactly one test user was promoted.
+    assert.equal(promotion.rowCount, 1);
+    assert.equal(promotion.rows[0].role, 'admin');
+
+    // Authenticate again to obtain a fresh administrator JWT.
+    const login = await request('/api/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ email, password })
+    });
+
+    // Verify successful authentication.
+    assert.equal(login.status, 200);
+    assert.ok(login.body.token);
+
+    // Verify the authenticated administrator identity.
+    const identity = await request('/api/auth/me', {
+        headers: {
+            Authorization: `Bearer ${login.body.token}`
+        }
+    });
+
+    assert.equal(identity.status, 200);
+    assert.equal(identity.body.user.sub, userId);
+    assert.equal(identity.body.user.role, 'admin');
+
+    // Return credentials for protected reversal tests.
+    return {
+        id: userId,
+        token: login.body.token
+    };
+}
+
+
+/**
+ * FUNCTION: submitReversal
+ *
+ * PURPOSE:
+ * Sends an authenticated financial reversal request.
+ *
+ * @param {Object} administrator - Authenticated user.
+ * @param {string} transactionId - Original transaction UUID.
+ * @param {string} reason - Reversal justification.
+ * @param {string} key - Unique idempotency key.
+ * @returns {Promise<Object>} HTTP response.
+ */
+async function submitReversal(
+    administrator,
+    transactionId,
+    reason,
+    key = randomUUID()
+) {
+
+    // Submit the reversal request to the protected endpoint.
+    return request(
+        `/api/transactions/${transactionId}/reverse`,
+        {
+            method: 'POST',
+
+            // Supply authentication and idempotency headers.
+            headers: {
+                Authorization: `Bearer ${administrator.token}`,
+                'Idempotency-Key': key
+            },
+
+            // Supply the reason without controlling the amount.
+            body: JSON.stringify({ reason })
+        }
+    );
+}
+
+
+/**
+ * Verify that a deposit reversal restores the original
+ * balance while preserving financial and audit records.
+ */
+test('Deposit reversal preserves ledger and audit integrity', async () => {
+
+    // Create independent synthetic customer and administrator.
+    const customer = await createTestCustomer();
+    const administrator = await createTestAdministrator();
+
+    // Create a customer account with a zero opening balance.
+    const account = await createTestAccount(customer);
+
+    // Deposit simulated funds into the account.
+    const deposit = await submitTransaction(
+        customer,
+        'deposit',
+        {
+            account_id: account.id,
+            amount: '100.00'
+        }
+    );
+
+    // Verify successful deposit processing.
+    assert.equal(deposit.status, 201);
+
+    const original = deposit.body.transaction;
+
+    // Confirm the customer received the deposited funds.
+    assert.equal(
+        Number(await getBalance(customer, account.id)),
+        100
+    );
+
+    // Define the administrator's reversal justification.
+    const reason = 'Correction of erroneous test deposit';
+
+    // Reverse the original deposit.
+    const response = await submitReversal(
+        administrator,
+        original.id,
+        reason
+    );
+
+    // Verify that a new reversal was created.
+    assert.equal(
+        response.status,
+        201,
+        JSON.stringify(response.body)
+    );
+
+    assert.equal(response.body.replayed, false);
+
+    const reversal = response.body.transaction;
+
+    // Confirm the reversal has its own unique identity.
+    assert.notEqual(reversal.id, original.id);
+    assert.ok(reversal.reference.startsWith('FTX-REV-'));
+
+    // Verify the relationship with the original deposit.
+    assert.equal(
+        reversal.reversal_of_transaction_id,
+        original.id
+    );
+
+    // A deposit reversal must behave as a withdrawal.
+    assert.equal(reversal.transaction_type, 'withdrawal');
+    assert.equal(reversal.source_account_id, account.id);
+    assert.equal(reversal.destination_account_id, null);
+
+    // Verify the exact financial details.
+    assert.equal(reversal.amount, original.amount);
+    assert.equal(reversal.currency, original.currency);
+    assert.equal(reversal.status, 'completed');
+
+    // Confirm the balance returned to its original value.
+    assert.equal(
+        Number(await getBalance(customer, account.id)),
+        0
+    );
+
+    // Verify that the original deposit remains completed.
+    const originalRecord = await pool.query(
+        `
+        SELECT status, amount, reversal_of_transaction_id
+        FROM public.transactions
+        WHERE id = $1
+        `,
+        [original.id]
+    );
+
+    assert.equal(originalRecord.rows[0].status, 'completed');
+    assert.equal(originalRecord.rows[0].amount, original.amount);
+    assert.equal(
+        originalRecord.rows[0].reversal_of_transaction_id,
+        null
+    );
+
+    // Verify both transactions have balanced ledger journals.
+    const ledger = await pool.query(
+        `
+        SELECT
+            j.transaction_id,
+            COUNT(p.id)::INTEGER AS postings,
+            SUM(
+                CASE
+                    WHEN p.entry_type = 'debit'
+                    THEN p.amount
+                    ELSE -p.amount
+                END
+            ) = 0 AS balanced
+        FROM public.ledger_journals j
+        JOIN public.ledger_postings p
+            ON p.journal_id = j.id
+        WHERE j.transaction_id IN ($1, $2)
+        GROUP BY j.transaction_id
+        `,
+        [original.id, reversal.id]
+    );
+
+    // Require one journal for each financial transaction.
+    assert.equal(ledger.rowCount, 2);
+
+    // Require two balanced postings in each journal.
+    for (const journal of ledger.rows) {
+        assert.equal(journal.postings, 2);
+        assert.equal(journal.balanced, true);
+    }
+
+    // Verify the administrator's audit record.
+    const audit = await pool.query(
+        `
+        SELECT user_id, action, details, status
+        FROM public.audit_logs
+        WHERE resource_id = $1
+          AND action = 'TRANSACTION_REVERSAL'
+        `,
+        [reversal.id]
+    );
+
+    // Require exactly one successful audit record.
+    assert.equal(audit.rowCount, 1);
+    assert.equal(audit.rows[0].user_id, administrator.id);
+    assert.equal(audit.rows[0].status, 'success');
+    assert.equal(audit.rows[0].details.reason, reason);
+
+    // Confirm the audit record identifies the original deposit.
+    assert.equal(
+        audit.rows[0].details.original_transaction_id,
+        original.id
+    );
+});
+
+
+/**
+ * Verify that reversing a completed withdrawal
+ * restores customer funds without modifying
+ * the original financial transaction.
+ */
+test('Withdrawal reversal restores customer funds', async () => {
+
+    // Create independent customer and administrator identities.
+    const customer = await createTestCustomer();
+    const administrator = await createTestAdministrator();
+
+    // Create a customer account.
+    const account = await createTestAccount(customer);
+
+    // Fund the account with a simulated deposit of £100.
+    const deposit = await submitTransaction(
+        customer,
+        'deposit',
+        {
+            account_id: account.id,
+            amount: '100.00'
+        }
+    );
+
+    // Confirm successful funding.
+    assert.equal(deposit.status, 201);
+
+    // Withdraw £40 from the customer account.
+    const withdrawal = await submitTransaction(
+        customer,
+        'withdrawal',
+        {
+            account_id: account.id,
+            amount: '40.00'
+        }
+    );
+
+    // Confirm successful withdrawal.
+    assert.equal(withdrawal.status, 201);
+
+    const original = withdrawal.body.transaction;
+
+    // Verify that £60 remains in the account.
+    assert.equal(
+        Number(await getBalance(customer, account.id)),
+        60
+    );
+
+    // Reverse the withdrawal through the administrator API.
+    const response = await submitReversal(
+        administrator,
+        original.id,
+        'Correction of erroneous test withdrawal'
+    );
+
+    // Verify successful reversal creation.
+    assert.equal(
+        response.status,
+        201,
+        JSON.stringify(response.body)
+    );
+
+    assert.equal(response.body.replayed, false);
+
+    const reversal = response.body.transaction;
+
+    // A withdrawal reversal must behave as a deposit.
+    assert.equal(reversal.transaction_type, 'deposit');
+
+    // Confirm the correct direction of funds.
+    assert.equal(reversal.source_account_id, null);
+    assert.equal(reversal.destination_account_id, account.id);
+
+    // Verify the original transaction relationship.
+    assert.equal(
+        reversal.reversal_of_transaction_id,
+        original.id
+    );
+
+    // Preserve the original amount and currency.
+    assert.equal(reversal.amount, original.amount);
+    assert.equal(reversal.currency, original.currency);
+    assert.equal(reversal.status, 'completed');
+
+    // Confirm the original £100 balance is restored.
+    assert.equal(
+        Number(await getBalance(customer, account.id)),
+        100
+    );
+
+    // Verify that the original withdrawal remains completed.
+    const originalRecord = await pool.query(
+        `
+        SELECT status
+        FROM public.transactions
+        WHERE id = $1
+        `,
+        [original.id]
+    );
+
+    assert.equal(originalRecord.rows[0].status, 'completed');
+
+    // Verify that the reversal has balanced ledger postings.
+    const ledger = await pool.query(
+        `
+        SELECT
+            COUNT(DISTINCT j.id)::INTEGER AS journals,
+            COUNT(p.id)::INTEGER AS postings,
+            SUM(
+                CASE
+                    WHEN p.entry_type = 'debit'
+                    THEN p.amount
+                    ELSE -p.amount
+                END
+            ) = 0 AS balanced
+        FROM public.ledger_journals j
+        JOIN public.ledger_postings p
+            ON p.journal_id = j.id
+        WHERE j.transaction_id = $1
+        `,
+        [reversal.id]
+    );
+
+    // Require one journal and two balanced postings.
+    assert.equal(ledger.rows[0].journals, 1);
+    assert.equal(ledger.rows[0].postings, 2);
+    assert.equal(ledger.rows[0].balanced, true);
+
+    // Verify administrator accountability.
+    const audit = await pool.query(
+        `
+        SELECT user_id, status
+        FROM public.audit_logs
+        WHERE resource_id = $1
+          AND action = 'TRANSACTION_REVERSAL'
+        `,
+        [reversal.id]
+    );
+
+    // Require exactly one successful reversal audit record.
+    assert.equal(audit.rowCount, 1);
+    assert.equal(audit.rows[0].user_id, administrator.id);
+    assert.equal(audit.rows[0].status, 'success');
+});
+
+
+/**
+ * Verify that reversing an inter-customer transfer
+ * restores both customer balances while preserving
+ * the original transaction and accounting records.
+ */
+test('Transfer reversal restores both customer balances', async () => {
+
+    // Create two independent customers.
+    const sender = await createTestCustomer();
+    const recipient = await createTestCustomer();
+
+    // Create an authorised administrator.
+    const administrator = await createTestAdministrator();
+
+    // Create separate accounts for both customers.
+    const source = await createTestAccount(sender);
+    const destination = await createTestAccount(recipient);
+
+    // Fund the sender's account with £100.
+    const deposit = await submitTransaction(
+        sender,
+        'deposit',
+        {
+            account_id: source.id,
+            amount: '100.00'
+        }
+    );
+
+    // Confirm successful deposit processing.
+    assert.equal(deposit.status, 201);
+
+    // Transfer £40 from the sender to the recipient.
+    const transfer = await submitTransaction(
+        sender,
+        'transfer',
+        {
+            source_account_id: source.id,
+            destination_account_id: destination.id,
+            amount: '40.00'
+        }
+    );
+
+    // Confirm successful transfer processing.
+    assert.equal(transfer.status, 201);
+
+    const original = transfer.body.transaction;
+
+    // Verify both balances after the original transfer.
+    assert.equal(
+        Number(await getBalance(sender, source.id)),
+        60
+    );
+
+    assert.equal(
+        Number(await getBalance(recipient, destination.id)),
+        40
+    );
+
+    // Reverse the transfer through the administrator API.
+    const response = await submitReversal(
+        administrator,
+        original.id,
+        'Correction of erroneous inter-customer transfer'
+    );
+
+    // Verify successful reversal creation.
+    assert.equal(
+        response.status,
+        201,
+        JSON.stringify(response.body)
+    );
+
+    assert.equal(response.body.replayed, false);
+
+    const reversal = response.body.transaction;
+
+    // Verify the reversal has a separate identity.
+    assert.notEqual(reversal.id, original.id);
+    assert.ok(reversal.reference.startsWith('FTX-REV-'));
+
+    // A transfer reversal remains a transfer.
+    assert.equal(reversal.transaction_type, 'transfer');
+
+    // Confirm the direction of funds has been reversed.
+    assert.equal(
+        reversal.source_account_id,
+        destination.id
+    );
+
+    assert.equal(
+        reversal.destination_account_id,
+        source.id
+    );
+
+    // Verify the relationship with the original transfer.
+    assert.equal(
+        reversal.reversal_of_transaction_id,
+        original.id
+    );
+
+    // Preserve the original financial amount and currency.
+    assert.equal(reversal.amount, original.amount);
+    assert.equal(reversal.currency, original.currency);
+    assert.equal(reversal.status, 'completed');
+
+    // Verify that the sender's £100 balance is restored.
+    assert.equal(
+        Number(await getBalance(sender, source.id)),
+        100
+    );
+
+    // Verify that the recipient's balance returns to zero.
+    assert.equal(
+        Number(await getBalance(recipient, destination.id)),
+        0
+    );
+
+    // Verify that the original transfer remains completed.
+    const originalRecord = await pool.query(
+        `
+        SELECT status, source_account_id,
+               destination_account_id, amount
+        FROM public.transactions
+        WHERE id = $1
+        `,
+        [original.id]
+    );
+
+    assert.equal(originalRecord.rows[0].status, 'completed');
+    assert.equal(originalRecord.rows[0].source_account_id, source.id);
+    assert.equal(originalRecord.rows[0].destination_account_id, destination.id);
+    assert.equal(originalRecord.rows[0].amount, original.amount);
+
+    // Verify balanced journals for both financial transactions.
+    const ledger = await pool.query(
+        `
+        SELECT
+            j.transaction_id,
+            COUNT(p.id)::INTEGER AS postings,
+            SUM(
+                CASE
+                    WHEN p.entry_type = 'debit'
+                    THEN p.amount
+                    ELSE -p.amount
+                END
+            ) = 0 AS balanced
+        FROM public.ledger_journals j
+        JOIN public.ledger_postings p
+            ON p.journal_id = j.id
+        WHERE j.transaction_id IN ($1, $2)
+        GROUP BY j.transaction_id
+        `,
+        [original.id, reversal.id]
+    );
+
+    // Require two independent balanced journals.
+    assert.equal(ledger.rowCount, 2);
+
+    for (const journal of ledger.rows) {
+        assert.equal(journal.postings, 2);
+        assert.equal(journal.balanced, true);
+    }
+
+    // Verify that each reversal posting compensates
+    // for the corresponding original ledger posting.
+    const compensation = await pool.query(
+        `
+        SELECT COUNT(*)::INTEGER AS matched_postings
+        FROM public.ledger_postings original_posting
+        JOIN public.ledger_journals original_journal
+            ON original_journal.id = original_posting.journal_id
+        JOIN public.ledger_postings reversal_posting
+            ON reversal_posting.ledger_account_id =
+               original_posting.ledger_account_id
+           AND reversal_posting.amount = original_posting.amount
+           AND reversal_posting.currency = original_posting.currency
+           AND reversal_posting.entry_type <> original_posting.entry_type
+        JOIN public.ledger_journals reversal_journal
+            ON reversal_journal.id = reversal_posting.journal_id
+        WHERE original_journal.transaction_id = $1
+          AND reversal_journal.transaction_id = $2
+        `,
+        [original.id, reversal.id]
+    );
+
+    // Require both original postings to be compensated.
+    assert.equal(
+        compensation.rows[0].matched_postings,
+        2
+    );
+
+    // Verify administrator accountability.
+    const audit = await pool.query(
+        `
+        SELECT user_id, status, details
+        FROM public.audit_logs
+        WHERE resource_id = $1
+          AND action = 'TRANSACTION_REVERSAL'
+        `,
+        [reversal.id]
+    );
+
+    // Require exactly one successful administrator audit record.
+    assert.equal(audit.rowCount, 1);
+    assert.equal(audit.rows[0].user_id, administrator.id);
+    assert.equal(audit.rows[0].status, 'success');
+
+    // Confirm the audit record identifies the original transfer.
+    assert.equal(
+        audit.rows[0].details.original_transaction_id,
+        original.id
+    );
+});
+
+
+/**
+ * Verify that financial reversals require authentication
+ * and current administrator privileges.
+ */
+test('Reversal endpoint enforces administrator privileges', async () => {
+
+    // Create a customer and an authorised administrator.
+    const customer = await createTestCustomer();
+    const administrator = await createTestAdministrator();
+
+    // Create and fund a customer account.
+    const account = await createTestAccount(customer);
+
+    const deposit = await submitTransaction(
+        customer,
+        'deposit',
+        {
+            account_id: account.id,
+            amount: '100.00'
+        }
+    );
+
+    // Confirm successful deposit processing.
+    assert.equal(deposit.status, 201);
+
+    const original = deposit.body.transaction;
+    const reason = 'Correction of erroneous test deposit';
+
+    // Attempt reversal without an authentication token.
+    const unauthenticated = await request(
+        `/api/transactions/${original.id}/reverse`,
+        {
+            method: 'POST',
+            headers: {
+                'Idempotency-Key': randomUUID()
+            },
+            body: JSON.stringify({ reason })
+        }
+    );
+
+    // Unauthenticated requests must be rejected.
+    assert.equal(unauthenticated.status, 401);
+
+    // Attempt reversal using an ordinary customer token.
+    const forbidden = await submitReversal(
+        customer,
+        original.id,
+        reason
+    );
+
+    // Customers must not have reversal privileges.
+    assert.equal(forbidden.status, 403);
+
+    // Attempt to impersonate an administrator through
+    // malicious properties supplied in the request body.
+    const impersonation = await request(
+        `/api/transactions/${original.id}/reverse`,
+        {
+            method: 'POST',
+            headers: {
+                Authorization: `Bearer ${customer.token}`,
+                'Idempotency-Key': randomUUID()
+            },
+            body: JSON.stringify({
+                reason,
+                userId: administrator.id,
+                role: 'admin'
+            })
+        }
+    );
+
+    // Client-supplied identity and role must be ignored.
+    assert.equal(impersonation.status, 403);
+
+    // Remove the administrator's privileges in the
+    // isolated testing database.
+    const demotion = await pool.query(
+        `
+        UPDATE public.users
+        SET role = 'customer'
+        WHERE id = $1
+          AND role = 'admin'
+        `,
+        [administrator.id]
+    );
+
+    // Confirm the administrator was successfully demoted.
+    assert.equal(demotion.rowCount, 1);
+
+    // Attempt reversal using the previously issued admin JWT.
+    const staleToken = await submitReversal(
+        administrator,
+        original.id,
+        reason
+    );
+
+    // Outdated JWT privileges must not grant access.
+    assert.equal(staleToken.status, 403);
+
+    // Verify that no unauthorised request moved money.
+    assert.equal(
+        Number(await getBalance(customer, account.id)),
+        100
+    );
+
+    // Verify that no reversal transaction was created.
+    const reversals = await pool.query(
+        `
+        SELECT COUNT(*)::INTEGER AS count
+        FROM public.transactions
+        WHERE reversal_of_transaction_id = $1
+        `,
+        [original.id]
+    );
+
+    assert.equal(reversals.rows[0].count, 0);
+});
+
+
+/**
+ * Verify that repeated reversal requests cannot
+ * create duplicate financial compensation.
+ */
+test('Reversal idempotency prevents duplicate compensation', async () => {
+
+    // Create synthetic customer and administrator identities.
+    const customer = await createTestCustomer();
+    const administrator = await createTestAdministrator();
+
+    // Create a customer account.
+    const account = await createTestAccount(customer);
+
+    // Fund the account with £100.
+    const deposit = await submitTransaction(
+        customer,
+        'deposit',
+        {
+            account_id: account.id,
+            amount: '100.00'
+        }
+    );
+
+    // Confirm successful deposit processing.
+    assert.equal(deposit.status, 201);
+
+    const original = deposit.body.transaction;
+
+    // Generate a unique identifier for the reversal request.
+    const key = randomUUID();
+
+    // Define the original reversal justification.
+    const reason = 'Correction of erroneous test deposit';
+
+    // Submit the first reversal request.
+    const first = await submitReversal(
+        administrator,
+        original.id,
+        reason,
+        key
+    );
+
+    // Confirm that a new reversal was created.
+    assert.equal(first.status, 201);
+    assert.equal(first.body.replayed, false);
+
+    const reversal = first.body.transaction;
+
+    // Repeat the identical request using the same key.
+    const replay = await submitReversal(
+        administrator,
+        original.id,
+        reason,
+        key
+    );
+
+    // The existing reversal must be returned.
+    assert.equal(replay.status, 200);
+    assert.equal(replay.body.replayed, true);
+
+    // Confirm that no new transaction identity was generated.
+    assert.equal(
+        replay.body.transaction.id,
+        reversal.id
+    );
+
+    // Attempt to reuse the same key with a different reason.
+    const modifiedRequest = await submitReversal(
+        administrator,
+        original.id,
+        'Different reversal justification',
+        key
+    );
+
+    // Reject changes to an existing idempotent request.
+    assert.equal(modifiedRequest.status, 409);
+
+    // Attempt another reversal using a completely new key.
+    const duplicateReversal = await submitReversal(
+        administrator,
+        original.id,
+        reason,
+        randomUUID()
+    );
+
+    // An original transaction cannot be reversed twice.
+    assert.equal(duplicateReversal.status, 409);
+
+    // Attempt to reverse the reversal itself.
+    const reverseReversal = await submitReversal(
+        administrator,
+        reversal.id,
+        'Attempt to reverse an existing reversal',
+        randomUUID()
+    );
+
+    // Reversing an existing reversal must be prohibited.
+    assert.equal(reverseReversal.status, 409);
+
+    // Confirm that the customer balance remains zero.
+    assert.equal(
+        Number(await getBalance(customer, account.id)),
+        0
+    );
+
+    // Count all reversals linked to the original transaction.
+    const transactions = await pool.query(
+        `
+        SELECT COUNT(*)::INTEGER AS count
+        FROM public.transactions
+        WHERE reversal_of_transaction_id = $1
+        `,
+        [original.id]
+    );
+
+    // Require exactly one reversal transaction.
+    assert.equal(transactions.rows[0].count, 1);
+
+    // Count the financial records created by the reversal.
+    const ledger = await pool.query(
+        `
+        SELECT
+            COUNT(DISTINCT j.id)::INTEGER AS journals,
+            COUNT(p.id)::INTEGER AS postings
+        FROM public.ledger_journals j
+        JOIN public.ledger_postings p
+            ON p.journal_id = j.id
+        WHERE j.transaction_id = $1
+        `,
+        [reversal.id]
+    );
+
+    // Repeated requests must not duplicate accounting entries.
+    assert.equal(ledger.rows[0].journals, 1);
+    assert.equal(ledger.rows[0].postings, 2);
+
+    // Count successful administrator audit records.
+    const audit = await pool.query(
+        `
+        SELECT COUNT(*)::INTEGER AS count
+        FROM public.audit_logs
+        WHERE resource_id = $1
+          AND action = 'TRANSACTION_REVERSAL'
+          AND status = 'success'
+        `,
+        [reversal.id]
+    );
+
+    // Require exactly one successful reversal audit record.
+    assert.equal(audit.rows[0].count, 1);
+});
+
+
+/**
+ * Verify that concurrent reversal requests using
+ * the same idempotency key create only one reversal.
+ */
+test('Concurrent reversal requests create only one reversal', async () => {
+
+    // Create synthetic customer and administrator identities.
+    const customer = await createTestCustomer();
+    const administrator = await createTestAdministrator();
+
+    // Create a customer account.
+    const account = await createTestAccount(customer);
+
+    // Fund the account with £100.
+    const deposit = await submitTransaction(
+        customer,
+        'deposit',
+        {
+            account_id: account.id,
+            amount: '100.00'
+        }
+    );
+
+    // Confirm successful deposit processing.
+    assert.equal(deposit.status, 201);
+
+    const original = deposit.body.transaction;
+
+    // Generate one shared idempotency key.
+    const key = randomUUID();
+
+    // Define one shared reversal justification.
+    const reason = 'Concurrent reversal integrity test';
+
+    // Submit five concurrent HTTP reversal requests.
+    const responses = await Promise.all(
+        Array.from(
+            { length: 5 },
+            () => submitReversal(
+                administrator,
+                original.id,
+                reason,
+                key
+            )
+        )
+    );
+
+    // Identify the request that created the reversal.
+    const created = responses.filter(
+        response => response.status === 201
+    );
+
+    // Identify requests that returned the existing reversal.
+    const replayed = responses.filter(
+        response => response.status === 200
+    );
+
+    // Exactly one request must create a reversal.
+    assert.equal(
+        created.length,
+        1,
+        JSON.stringify(responses)
+    );
+
+    // The remaining four requests must be replays.
+    assert.equal(replayed.length, 4);
+
+    const reversal = created[0].body.transaction;
+
+    // Verify that the original successful request
+    // is not classified as a replay.
+    assert.equal(created[0].body.replayed, false);
+
+    // Verify that every response identifies the same reversal.
+    for (const response of responses) {
+        assert.equal(
+            response.body.transaction.id,
+            reversal.id
+        );
+    }
+
+    // Confirm that all replay responses are correctly labelled.
+    for (const response of replayed) {
+        assert.equal(response.body.replayed, true);
+    }
+
+    // Confirm that the customer balance was reduced only once.
+    assert.equal(
+        Number(await getBalance(customer, account.id)),
+        0
+    );
+
+    // Count all reversal transactions linked to the deposit.
+    const transactions = await pool.query(
+        `
+        SELECT COUNT(*)::INTEGER AS count
+        FROM public.transactions
+        WHERE reversal_of_transaction_id = $1
+        `,
+        [original.id]
+    );
+
+    // Require exactly one reversal transaction.
+    assert.equal(transactions.rows[0].count, 1);
+
+    // Verify that concurrent requests did not duplicate
+    // the financial journal or its ledger postings.
+    const ledger = await pool.query(
+        `
+        SELECT
+            COUNT(DISTINCT j.id)::INTEGER AS journals,
+            COUNT(p.id)::INTEGER AS postings,
+            SUM(
+                CASE
+                    WHEN p.entry_type = 'debit'
+                    THEN p.amount
+                    ELSE -p.amount
+                END
+            ) = 0 AS balanced
+        FROM public.ledger_journals j
+        JOIN public.ledger_postings p
+            ON p.journal_id = j.id
+        WHERE j.transaction_id = $1
+        `,
+        [reversal.id]
+    );
+
+    // Require one journal and two balanced postings.
+    assert.equal(ledger.rows[0].journals, 1);
+    assert.equal(ledger.rows[0].postings, 2);
+    assert.equal(ledger.rows[0].balanced, true);
+
+    // Count successful administrator audit records.
+    const audit = await pool.query(
+        `
+        SELECT COUNT(*)::INTEGER AS count
+        FROM public.audit_logs
+        WHERE resource_id = $1
+          AND action = 'TRANSACTION_REVERSAL'
+          AND status = 'success'
+        `,
+        [reversal.id]
+    );
+
+    // Require exactly one successful reversal audit record.
+    assert.equal(audit.rows[0].count, 1);
+});
+
+
+/**
+ * Verify that concurrent reversal requests with different
+ * idempotency keys cannot reverse one transaction twice.
+ */
+test('Concurrent distinct reversal requests prevent duplicate compensation', async () => {
+
+    // Create synthetic customer and administrator identities.
+    const customer = await createTestCustomer();
+    const administrator = await createTestAdministrator();
+
+    // Create a customer account.
+    const account = await createTestAccount(customer);
+
+    // Deposit £200 into the customer account.
+    const funding = await submitTransaction(
+        customer,
+        'deposit',
+        {
+            account_id: account.id,
+            amount: '200.00'
+        }
+    );
+
+    assert.equal(funding.status, 201);
+
+    // Create a separate £100 deposit to be reversed.
+    const deposit = await submitTransaction(
+        customer,
+        'deposit',
+        {
+            account_id: account.id,
+            amount: '100.00'
+        }
+    );
+
+    assert.equal(deposit.status, 201);
+
+    const original = deposit.body.transaction;
+
+    // Confirm that the account contains £300.
+    assert.equal(
+        Number(await getBalance(customer, account.id)),
+        300
+    );
+
+    // Generate five different idempotency keys.
+    const keys = Array.from(
+        { length: 5 },
+        () => randomUUID()
+    );
+
+    // Submit five concurrent requests for the same transaction.
+    const responses = await Promise.all(
+        keys.map(
+            key => submitReversal(
+                administrator,
+                original.id,
+                'Concurrent distinct reversal integrity test',
+                key
+            )
+        )
+    );
+
+    // Identify successfully created reversals.
+    const created = responses.filter(
+        response => response.status === 201
+    );
+
+    // Identify rejected duplicate reversal requests.
+    const rejected = responses.filter(
+        response => response.status === 409
+    );
+
+    // Only one request must create a reversal.
+    assert.equal(
+        created.length,
+        1,
+        JSON.stringify(responses)
+    );
+
+    // All four remaining requests must be rejected.
+    assert.equal(rejected.length, 4);
+
+    const reversal = created[0].body.transaction;
+
+    // Confirm that the successful request is not a replay.
+    assert.equal(created[0].body.replayed, false);
+
+    // Verify that only £100 was removed from the account.
+    assert.equal(
+        Number(await getBalance(customer, account.id)),
+        200
+    );
+
+    // Count all reversals linked to the original deposit.
+    const transactions = await pool.query(
+        `
+        SELECT COUNT(*)::INTEGER AS count
+        FROM public.transactions
+        WHERE reversal_of_transaction_id = $1
+        `,
+        [original.id]
+    );
+
+    // Require exactly one reversal transaction.
+    assert.equal(transactions.rows[0].count, 1);
+
+    // Verify the financial journal and its ledger postings.
+    const ledger = await pool.query(
+        `
+        SELECT
+            COUNT(DISTINCT j.id)::INTEGER AS journals,
+            COUNT(p.id)::INTEGER AS postings,
+            SUM(
+                CASE
+                    WHEN p.entry_type = 'debit'
+                    THEN p.amount
+                    ELSE -p.amount
+                END
+            ) = 0 AS balanced
+        FROM public.ledger_journals j
+        JOIN public.ledger_postings p
+            ON p.journal_id = j.id
+        WHERE j.transaction_id = $1
+        `,
+        [reversal.id]
+    );
+
+    // Require one journal and two balanced postings.
+    assert.equal(ledger.rows[0].journals, 1);
+    assert.equal(ledger.rows[0].postings, 2);
+    assert.equal(ledger.rows[0].balanced, true);
+
+    // Count successful administrator audit records.
+    const audit = await pool.query(
+        `
+        SELECT COUNT(*)::INTEGER AS count
+        FROM public.audit_logs
+        WHERE resource_id = $1
+          AND action = 'TRANSACTION_REVERSAL'
+          AND status = 'success'
+        `,
+        [reversal.id]
+    );
+
+    // Require exactly one successful reversal audit record.
+    assert.equal(audit.rows[0].count, 1);
+});
+
+
+/**
+ * Verify that a reversal cannot create a negative
+ * customer balance or incomplete accounting records.
+ */
+test('Reversal rejects insufficient funds without financial changes', async () => {
+
+    // Create synthetic customer and administrator identities.
+    const customer = await createTestCustomer();
+    const administrator = await createTestAdministrator();
+
+    // Create a customer account.
+    const account = await createTestAccount(customer);
+
+    // Deposit £100 into the customer account.
+    const deposit = await submitTransaction(
+        customer,
+        'deposit',
+        {
+            account_id: account.id,
+            amount: '100.00'
+        }
+    );
+
+    // Confirm successful deposit processing.
+    assert.equal(deposit.status, 201);
+
+    const original = deposit.body.transaction;
+
+    // Withdraw £80 from the account.
+    const withdrawal = await submitTransaction(
+        customer,
+        'withdrawal',
+        {
+            account_id: account.id,
+            amount: '80.00'
+        }
+    );
+
+    // Confirm successful withdrawal.
+    assert.equal(withdrawal.status, 201);
+
+    // Verify that only £20 remains available.
+    assert.equal(
+        Number(await getBalance(customer, account.id)),
+        20
+    );
+
+    // Generate an idempotency key for the reversal.
+    const key = randomUUID();
+
+    // Attempt to reverse the original £100 deposit.
+    const response = await submitReversal(
+        administrator,
+        original.id,
+        'Insufficient funds reversal integrity test',
+        key
+    );
+
+    // Reject the reversal because available funds are insufficient.
+    assert.equal(
+        response.status,
+        409,
+        JSON.stringify(response.body)
+    );
+
+    // Verify the specific reason for rejection.
+    assert.equal(
+        response.body.message,
+        'Insufficient funds for reversal'
+    );
+
+    // Confirm that the remaining £20 has not been modified.
+    assert.equal(
+        Number(await getBalance(customer, account.id)),
+        20
+    );
+
+    // Verify that no reversal transaction remains in the database.
+    const transactions = await pool.query(
+        `
+        SELECT COUNT(*)::INTEGER AS count
+        FROM public.transactions
+        WHERE reversal_of_transaction_id = $1
+           OR idempotency_key = $2
+        `,
+        [original.id, key]
+    );
+
+    // Require complete removal of the unsuccessful reversal.
+    assert.equal(transactions.rows[0].count, 0);
+
+    // Verify that the original deposit remains completed.
+    const originalRecord = await pool.query(
+        `
+        SELECT status, amount
+        FROM public.transactions
+        WHERE id = $1
+        `,
+        [original.id]
+    );
+
+    assert.equal(originalRecord.rows[0].status, 'completed');
+    assert.equal(originalRecord.rows[0].amount, original.amount);
+
+    // Verify that only the original deposit and withdrawal
+    // have financial journals associated with this account.
+    const ledger = await pool.query(
+        `
+        SELECT
+            COUNT(DISTINCT j.id)::INTEGER AS journals,
+            COUNT(p.id)::INTEGER AS postings
+        FROM public.transactions t
+        JOIN public.ledger_journals j
+            ON j.transaction_id = t.id
+        JOIN public.ledger_postings p
+            ON p.journal_id = j.id
+        WHERE t.source_account_id = $1
+           OR t.destination_account_id = $1
+        `,
+        [account.id]
+    );
+
+    // Require two original journals and four postings.
+    assert.equal(ledger.rows[0].journals, 2);
+    assert.equal(ledger.rows[0].postings, 4);
+
+    // Verify that no successful reversal audit was recorded.
+    const audit = await pool.query(
+        `
+        SELECT COUNT(*)::INTEGER AS count
+        FROM public.audit_logs
+        WHERE action = 'TRANSACTION_REVERSAL'
+          AND status = 'success'
+          AND details->>'original_transaction_id' = $1
+        `,
+        [original.id]
+    );
+
+    assert.equal(audit.rows[0].count, 0);
+});
+
+
+/**
+ * Verify that a simulated ledger failure during a reversal
+ * rolls back every financial change.
+ *
+ * This test runs exclusively against the rollback database.
+ */
+test(
+    'Ledger failure rolls back the entire reversal',
+    {
+        skip: TEST_DATABASE !== 'fintrans_rollback_test'
+    },
+    async () => {
+
+        // Confirm that the fault-injection trigger is enabled.
+        const trigger = await pool.query(
+            `
+            SELECT tgname, tgenabled
+            FROM pg_trigger
+            WHERE tgname = 'test_ledger_rollback'
+              AND tgrelid = 'public.ledger_postings'::regclass
+              AND tgenabled = 'O'
+            `
+        );
+
+        assert.equal(
+            trigger.rowCount,
+            1,
+            'Ledger failure trigger must be enabled'
+        );
+
+        // Create independent customer and administrator identities.
+        const customer = await createTestCustomer();
+        const administrator = await createTestAdministrator();
+
+        // Create a customer account.
+        const account = await createTestAccount(customer);
+
+        // Deposit £100 and mark the transaction for reversal testing.
+        // The original deposit must succeed normally.
+        const deposit = await submitTransaction(
+            customer,
+            'deposit',
+            {
+                account_id: account.id,
+                amount: '100.00',
+                description: 'FINTRANS_REVERSAL_ROLLBACK_TEST'
+            }
+        );
+
+        assert.equal(deposit.status, 201);
+
+        const original = deposit.body.transaction;
+
+        // Confirm the original transaction contains the test marker.
+        assert.equal(
+            original.description,
+            'FINTRANS_REVERSAL_ROLLBACK_TEST'
+        );
+
+        // Verify the account balance before attempting reversal.
+        assert.equal(
+            Number(await getBalance(customer, account.id)),
+            100
+        );
+
+        // Generate a unique reversal idempotency key.
+        const key = randomUUID();
+
+        // Attempt reversal of the marked deposit.
+        // The database trigger will deliberately reject ledger creation.
+        const response = await submitReversal(
+            administrator,
+            original.id,
+            'Simulated reversal ledger failure test',
+            key
+        );
+
+        // Require an internal server error.
+        assert.equal(
+            response.status,
+            500,
+            JSON.stringify(response.body)
+        );
+
+        // Verify that PostgreSQL restored the customer balance.
+        assert.equal(
+            Number(await getBalance(customer, account.id)),
+            100
+        );
+
+        // Verify that the failed reversal transaction was removed.
+        const transactions = await pool.query(
+            `
+            SELECT COUNT(*)::INTEGER AS count
+            FROM public.transactions
+            WHERE reversal_of_transaction_id = $1
+               OR idempotency_key = $2
+            `,
+            [original.id, key]
+        );
+
+        assert.equal(transactions.rows[0].count, 0);
+
+        // Verify that the original deposit remains completed.
+        const originalRecord = await pool.query(
+            `
+            SELECT status, amount
+            FROM public.transactions
+            WHERE id = $1
+            `,
+            [original.id]
+        );
+
+        assert.equal(originalRecord.rows[0].status, 'completed');
+        assert.equal(originalRecord.rows[0].amount, original.amount);
+
+        // Verify that only the original deposit journal remains.
+        const ledger = await pool.query(
+            `
+            SELECT
+                COUNT(DISTINCT j.id)::INTEGER AS journals,
+                COUNT(p.id)::INTEGER AS postings,
+                SUM(
+                    CASE
+                        WHEN p.entry_type = 'debit'
+                        THEN p.amount
+                        ELSE -p.amount
+                    END
+                ) = 0 AS balanced
+            FROM public.transactions t
+            JOIN public.ledger_journals j
+                ON j.transaction_id = t.id
+            JOIN public.ledger_postings p
+                ON p.journal_id = j.id
+            WHERE t.source_account_id = $1
+               OR t.destination_account_id = $1
+            `,
+            [account.id]
+        );
+
+        // Require one original journal and two balanced postings.
+        assert.equal(ledger.rows[0].journals, 1);
+        assert.equal(ledger.rows[0].postings, 2);
+        assert.equal(ledger.rows[0].balanced, true);
+
+        // Verify that no successful reversal audit record exists.
+        const audit = await pool.query(
+            `
+            SELECT COUNT(*)::INTEGER AS count
+            FROM public.audit_logs
+            WHERE action = 'TRANSACTION_REVERSAL'
+              AND status = 'success'
+              AND details->>'original_transaction_id' = $1
+            `,
+            [original.id]
+        );
+
+        assert.equal(audit.rows[0].count, 0);
+    }
+);
+
+
+/**
+ * Verify that failure during reversal audit logging
+ * rolls back all financial and accounting changes.
+ *
+ * This test runs exclusively against the rollback database.
+ */
+test(
+    'Audit failure rolls back the entire reversal',
+    {
+        skip: TEST_DATABASE !== 'fintrans_rollback_test'
+    },
+    async () => {
+
+        // Confirm that the audit failure trigger is enabled.
+        const trigger = await pool.query(
+            `
+            SELECT tgname, tgenabled
+            FROM pg_trigger
+            WHERE tgname = 'test_audit_rollback'
+              AND tgrelid = 'public.audit_logs'::regclass
+              AND tgenabled = 'O'
+            `
+        );
+
+        assert.equal(
+            trigger.rowCount,
+            1,
+            'Audit failure trigger must be enabled'
+        );
+
+        // Create synthetic customer and administrator identities.
+        const customer = await createTestCustomer();
+        const administrator = await createTestAdministrator();
+
+        // Create a customer account.
+        const account = await createTestAccount(customer);
+
+        // Fund the customer account with £100.
+        const deposit = await submitTransaction(
+            customer,
+            'deposit',
+            {
+                account_id: account.id,
+                amount: '100.00'
+            }
+        );
+
+        // Confirm successful deposit processing.
+        assert.equal(deposit.status, 201);
+
+        const original = deposit.body.transaction;
+
+        // Verify the balance before attempting reversal.
+        assert.equal(
+            Number(await getBalance(customer, account.id)),
+            100
+        );
+
+        // Generate a unique reversal idempotency key.
+        const key = randomUUID();
+
+        // Submit a reversal with the audit failure marker.
+        // Ledger creation should succeed before audit insertion fails.
+        const response = await submitReversal(
+            administrator,
+            original.id,
+            'FINTRANS_AUDIT_ROLLBACK_TEST',
+            key
+        );
+
+        // Require an internal server error.
+        assert.equal(
+            response.status,
+            500,
+            JSON.stringify(response.body)
+        );
+
+        // Verify that the original customer balance was restored.
+        assert.equal(
+            Number(await getBalance(customer, account.id)),
+            100
+        );
+
+        // Verify that no unsuccessful reversal remains.
+        const transactions = await pool.query(
+            `
+            SELECT COUNT(*)::INTEGER AS count
+            FROM public.transactions
+            WHERE reversal_of_transaction_id = $1
+               OR idempotency_key = $2
+            `,
+            [original.id, key]
+        );
+
+        assert.equal(transactions.rows[0].count, 0);
+
+        // Verify that the original deposit remains completed.
+        const originalRecord = await pool.query(
+            `
+            SELECT status, amount
+            FROM public.transactions
+            WHERE id = $1
+            `,
+            [original.id]
+        );
+
+        assert.equal(originalRecord.rows[0].status, 'completed');
+        assert.equal(originalRecord.rows[0].amount, original.amount);
+
+        // Verify that reversal journals and postings were rolled back.
+        const ledger = await pool.query(
+            `
+            SELECT
+                COUNT(DISTINCT j.id)::INTEGER AS journals,
+                COUNT(p.id)::INTEGER AS postings,
+                SUM(
+                    CASE
+                        WHEN p.entry_type = 'debit'
+                        THEN p.amount
+                        ELSE -p.amount
+                    END
+                ) = 0 AS balanced
+            FROM public.transactions t
+            JOIN public.ledger_journals j
+                ON j.transaction_id = t.id
+            JOIN public.ledger_postings p
+                ON p.journal_id = j.id
+            WHERE t.source_account_id = $1
+               OR t.destination_account_id = $1
+            `,
+            [account.id]
+        );
+
+        // Only the original deposit journal must remain.
+        assert.equal(ledger.rows[0].journals, 1);
+        assert.equal(ledger.rows[0].postings, 2);
+        assert.equal(ledger.rows[0].balanced, true);
+
+        // Verify that no reversal audit record was committed.
+        const audit = await pool.query(
+            `
+            SELECT COUNT(*)::INTEGER AS count
+            FROM public.audit_logs
+            WHERE action = 'TRANSACTION_REVERSAL'
+              AND details->>'original_transaction_id' = $1
+            `,
+            [original.id]
+        );
+
+        assert.equal(audit.rows[0].count, 0);
+
+        // Report successful verification of atomic rollback.
+        console.log('Reversal audit rollback verified successfully');
+    }
+);
+
+
+/**
+ * FUNCTIONAL AND SECURITY TEST:
+ * Reversal transaction history and customer privacy.
+ *
+ * PURPOSE:
+ * Verify that authorised customers can retrieve original
+ * and reversal transactions without exposing financial
+ * records to unrelated customers.
+ */
+test('Transaction history exposes reversal links securely', async () => {
+
+    // Create independent customers and an administrator.
+    const sender = await createTestCustomer();
+    const recipient = await createTestCustomer();
+    const outsider = await createTestCustomer();
+    const administrator = await createTestAdministrator();
+
+    // Create separate customer bank accounts.
+    const source = await createTestAccount(sender);
+    const destination = await createTestAccount(recipient);
+
+    // Fund the sender's account with simulated money.
+    const deposit = await submitTransaction(sender, 'deposit', {
+        account_id: source.id,
+        amount: '100.00'
+    });
+
+    assert.equal(deposit.status, 201);
+
+    // Transfer £35 between the two customers.
+    const transfer = await submitTransaction(sender, 'transfer', {
+        source_account_id: source.id,
+        destination_account_id: destination.id,
+        amount: '35.00'
+    });
+
+    assert.equal(transfer.status, 201);
+
+    // Store the original transaction for comparison.
+    const original = transfer.body.transaction;
+
+    // Reverse the transfer using administrator privileges.
+    const response = await submitReversal(
+        administrator,
+        original.id,
+        'Correction of transaction history test transfer'
+    );
+
+    assert.equal(response.status, 201);
+
+    const reversal = response.body.transaction;
+
+    // Verify access for both participating customers.
+    for (const customer of [sender, recipient]) {
+
+        // Retrieve the authenticated customer's history.
+        const history = await request('/api/transactions', {
+            headers: {
+                Authorization: `Bearer ${customer.token}`
+            }
+        });
+
+        assert.equal(history.status, 200);
+
+        // Locate the original transaction in the history.
+        const originalRecord = history.body.transactions.find(
+            transaction => transaction.id === original.id
+        );
+
+        // Locate the compensating reversal transaction.
+        const reversalRecord = history.body.transactions.find(
+            transaction => transaction.id === reversal.id
+        );
+
+        // Confirm both financial records are accessible.
+        assert.ok(originalRecord);
+        assert.ok(reversalRecord);
+
+        // Ordinary transactions must have no reversal reference.
+        assert.equal(
+            originalRecord.reversal_of_transaction_id,
+            null
+        );
+
+        // Reversals must reference their original transaction.
+        assert.equal(
+            reversalRecord.reversal_of_transaction_id,
+            original.id
+        );
+
+        // Confirm both transactions remain completed.
+        assert.equal(originalRecord.status, 'completed');
+        assert.equal(reversalRecord.status, 'completed');
+
+        // Retrieve each transaction individually.
+        for (const transaction of [original, reversal]) {
+
+            const details = await request(
+                `/api/transactions/${transaction.id}`,
+                {
+                    headers: {
+                        Authorization: `Bearer ${customer.token}`
+                    }
+                }
+            );
+
+            // Confirm authorised access and correct identity.
+            assert.equal(details.status, 200);
+            assert.equal(
+                details.body.transaction.id,
+                transaction.id
+            );
+
+            // Verify the reversal relationship is preserved.
+            assert.equal(
+                details.body.transaction.reversal_of_transaction_id,
+                transaction.id === reversal.id
+                    ? original.id
+                    : null
+            );
+        }
+    }
+
+    // Retrieve an unrelated customer's transaction history.
+    const outsiderHistory = await request('/api/transactions', {
+        headers: {
+            Authorization: `Bearer ${outsider.token}`
+        }
+    });
+
+    assert.equal(outsiderHistory.status, 200);
+
+    // Ensure neither financial record appears in their history.
+    assert.equal(
+        outsiderHistory.body.transactions.some(
+            transaction =>
+                transaction.id === original.id ||
+                transaction.id === reversal.id
+        ),
+        false
+    );
+
+    // Reject direct access by unrelated customers.
+    for (const transaction of [original, reversal]) {
+
+        const unauthorized = await request(
+            `/api/transactions/${transaction.id}`,
+            {
+                headers: {
+                    Authorization: `Bearer ${outsider.token}`
+                }
+            }
+        );
+
+        assert.equal(unauthorized.status, 404);
+    }
+
+    // Reject unauthenticated transaction history requests.
+    const unauthenticatedHistory = await request(
+        '/api/transactions'
+    );
+
+    assert.equal(unauthenticatedHistory.status, 401);
+
+    // Reject unauthenticated individual transaction requests.
+    const unauthenticatedDetails = await request(
+        `/api/transactions/${reversal.id}`
+    );
+
+    assert.equal(unauthenticatedDetails.status, 401);
+
+    console.log('Reversal history and customer privacy verified');
+});

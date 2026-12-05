@@ -25,7 +25,10 @@ import {
     debitAccount,
     lockTransferAccounts,
     findTransactionsByUserId,
-    findTransactionById
+    findTransactionById,
+
+    // Retrieve original transactions for authorised reversals.
+    findOriginalTransaction
 } from '../models/transaction.model.js';
 
 // Import the accounting service responsible for creating
@@ -111,6 +114,8 @@ const verifyExistingDeposit = (transaction, request) => {
     // the current deposit request.
     const isSameRequest =
         transaction &&
+        // Prevent ordinary requests from replaying reversals.
+        transaction.reversal_of_transaction_id == null &&
         transaction.transaction_type === 'deposit' &&
         transaction.destination_account_id === request.accountId &&
         transaction.source_account_id === null &&
@@ -477,6 +482,8 @@ const verifyExistingWithdrawal = (transaction, request) => {
     // Compare the original transaction with the new request.
     const isSameRequest =
         transaction &&
+        // Prevent ordinary requests from replaying reversals.
+        transaction.reversal_of_transaction_id == null &&
         transaction.transaction_type === 'withdrawal' &&
         transaction.source_account_id === request.accountId &&
         transaction.destination_account_id === null &&
@@ -772,6 +779,8 @@ const verifyExistingTransfer = (transaction, request) => {
     // Compare the original transaction with the new request.
     const isSameRequest =
         transaction &&
+        // Prevent ordinary requests from replaying reversals.
+        transaction.reversal_of_transaction_id == null &&
         transaction.transaction_type === 'transfer' &&
         transaction.source_account_id === request.sourceAccountId &&
         transaction.destination_account_id === request.destinationAccountId &&
@@ -1197,4 +1206,601 @@ export const getTransactionDetails = async (
 
     // Return the authorised transaction details.
     return transaction;
+};
+
+
+/**
+ * FUNCTION: verifyActiveAdministrator
+ *
+ * PURPOSE:
+ * Ensures that a privileged financial operation
+ * is performed by an active administrator.
+ *
+ * @param {Object} client - Active PostgreSQL client.
+ * @param {string} userId - Authenticated user's UUID.
+ * @returns {Promise<Object>} Verified administrator.
+ */
+const verifyActiveAdministrator = async (client, userId) => {
+
+    // Reject missing or invalid user identifiers.
+    if (!isValidUUID(userId)) {
+        throw createServiceError(
+            'Authentication required',
+            401
+        );
+    }
+
+    // Verify current administrator privileges directly
+    // against the database rather than trusting JWT claims.
+    const result = await client.query(
+        `
+        SELECT id, role, is_active
+        FROM public.users
+        WHERE id = $1
+          AND role = 'admin'
+          AND is_active = TRUE
+
+        -- Prevent concurrent changes to administrator
+        -- privileges during the financial operation.
+        FOR SHARE
+        `,
+        [userId]
+    );
+
+    // Reject customers, inactive administrators
+    // and users who no longer exist.
+    if (result.rowCount !== 1) {
+        throw createServiceError(
+            'Administrator privileges required',
+            403
+        );
+    }
+
+    // Return the verified administrator record.
+    return result.rows[0];
+};
+
+
+/**
+ * FUNCTION: validateReversalRequest
+ *
+ * PURPOSE:
+ * Validates and normalises a financial reversal request
+ * before any database operation takes place.
+ *
+ * @param {Object} reversalData - Reversal request details.
+ * @returns {Object} Validated reversal request.
+ */
+const validateReversalRequest = (reversalData) => {
+
+    // Extract the required request parameters.
+    const {
+        userId,
+        transactionId,
+        idempotencyKey,
+        reason
+    } = reversalData;
+
+    // Validate the authenticated administrator identifier.
+    if (!isValidUUID(userId)) {
+        throw createServiceError(
+            'Authentication required',
+            401
+        );
+    }
+
+    // Validate the original transaction identifier.
+    if (!isValidUUID(transactionId)) {
+        throw createServiceError(
+            'Invalid original transaction ID',
+            400
+        );
+    }
+
+    // Require a valid idempotency key to prevent
+    // duplicate financial compensation.
+    if (!isValidUUID(idempotencyKey)) {
+        throw createServiceError(
+            'Invalid idempotency key',
+            400
+        );
+    }
+
+    // Require a meaningful reason for accountability.
+    if (
+        typeof reason !== 'string' ||
+        reason.trim().length < 10 ||
+        reason.trim().length > 255
+    ) {
+        throw createServiceError(
+            'Reversal reason must contain 10 to 255 characters',
+            400
+        );
+    }
+
+    // Return consistent identifiers and a cleaned reason.
+    return {
+        userId: userId.toLowerCase(),
+        transactionId: transactionId.toLowerCase(),
+        idempotencyKey: idempotencyKey.toLowerCase(),
+        reason: reason.trim()
+    };
+};
+
+
+/**
+ * FUNCTION: buildReversalDetails
+ *
+ * PURPOSE:
+ * Validates the original financial transaction
+ * and determines its compensating operation.
+ *
+ * @param {Object} original - Original database transaction.
+ * @returns {Object} Compensating transaction details.
+ */
+const buildReversalDetails = (original) => {
+
+    // Reject transactions that do not exist.
+    if (!original) {
+        throw createServiceError(
+            'Original transaction not found',
+            404
+        );
+    }
+
+    // Only completed transactions can be reversed.
+    if (original.status !== 'completed') {
+        throw createServiceError(
+            'Only completed transactions can be reversed',
+            409
+        );
+    }
+
+    // Prevent reversal of an existing reversal.
+    if (original.reversal_of_transaction_id !== null) {
+        throw createServiceError(
+            'A reversal cannot itself be reversed',
+            409
+        );
+    }
+
+    // Define the opposite financial operation.
+    const reversalTypes = {
+        deposit: 'withdrawal',
+        withdrawal: 'deposit',
+        transfer: 'transfer'
+    };
+
+    // Reject unsupported transaction types.
+    if (!Object.hasOwn(
+        reversalTypes,
+        original.transaction_type
+    )) {
+        throw createServiceError(
+            'Unsupported transaction type',
+            409
+        );
+    }
+
+    // Derive the compensating operation entirely
+    // from the original trusted database record.
+    return {
+
+        // Reverse the financial operation.
+        transactionType:
+            reversalTypes[original.transaction_type],
+
+        // Reverse the original movement of funds.
+        sourceAccountId:
+            original.destination_account_id,
+
+        destinationAccountId:
+            original.source_account_id,
+
+        // Preserve the exact original monetary amount.
+        amount: original.amount,
+
+        // Preserve the original transaction currency.
+        currency: original.currency.trim(),
+
+        // Link the reversal to the original transaction.
+        reversalOfTransactionId: original.id
+    };
+};
+
+
+/**
+ * FUNCTION: verifyExistingReversal
+ *
+ * PURPOSE:
+ * Ensures an existing idempotency key belongs
+ * to the same authorised reversal request.
+ *
+ * @param {Object} transaction - Existing transaction.
+ * @param {Object} request - Validated reversal request.
+ * @returns {Object} Previously completed reversal.
+ */
+const verifyExistingReversal = async (
+    client,
+    transaction,
+    request
+) => {
+
+    // Confirm that the existing transaction reverses
+    // the same original transaction.
+    const isSameRequest =
+        transaction &&
+        transaction.reversal_of_transaction_id ===
+            request.transactionId;
+
+    // Reject keys belonging to different operations.
+    if (!isSameRequest) {
+        throw createServiceError(
+            'Idempotency key already used',
+            409
+        );
+    }
+
+    // Only completed reversals can be replayed.
+    if (transaction.status !== 'completed') {
+        throw createServiceError(
+            'Reversal is not completed',
+            409
+        );
+    }
+
+    // Verify that the same administrator submitted
+    // the original reversal with the same reason.
+    const auditResult = await client.query(
+        `
+        SELECT id
+        FROM public.audit_logs
+        WHERE user_id = $1
+          AND resource_id = $2
+          AND action = 'TRANSACTION_REVERSAL'
+          AND resource_type = 'transaction'
+          AND status = 'success'
+          AND details->>'reason' = $3
+        `,
+        [
+            request.userId,
+            transaction.id,
+            request.reason
+        ]
+    );
+
+    // Reject requests with different administrators
+    // or different reversal reasons.
+    if (auditResult.rowCount !== 1) {
+        throw createServiceError(
+            'Idempotency key already used',
+            409
+        );
+    }
+
+    // Return the completed reversal without
+    // performing another financial adjustment.
+    return transaction;
+};
+
+
+/**
+ * FUNCTION: reverseTransaction
+ *
+ * PURPOSE:
+ * Performs an authorised financial reversal using
+ * a single atomic PostgreSQL database transaction.
+ *
+ * @param {Object} reversalData - Reversal request.
+ * @returns {Promise<Object>} Financial reversal result.
+ */
+export const reverseTransaction = async (reversalData) => {
+
+    // Validate the request before accessing the database.
+    const request = validateReversalRequest(reversalData);
+
+    // Obtain a dedicated PostgreSQL connection.
+    const client = await pool.connect();
+
+    // Track connection failures during rollback.
+    let connectionError;
+
+    try {
+
+        // Start an atomic database transaction.
+        await client.query(
+            'BEGIN ISOLATION LEVEL READ COMMITTED'
+        );
+
+        // Verify current administrator privileges.
+        await verifyActiveAdministrator(
+            client,
+            request.userId
+        );
+
+        // Check whether this idempotency key was used before.
+        const existing = await findTransactionByIdempotencyKey(
+            client,
+            request.idempotencyKey
+        );
+
+        // Return a previously completed reversal safely.
+        if (existing) {
+
+            const transaction = await verifyExistingReversal(
+                client,
+                existing,
+                request
+            );
+
+            await client.query('COMMIT');
+
+            return {
+                transaction,
+                replayed: true
+            };
+        }
+
+        // Retrieve the original financial transaction.
+        const original = await findOriginalTransaction(
+            client,
+            request.transactionId
+        );
+
+        // Determine the compensating financial operation.
+        const details = buildReversalDetails(original);
+
+        // Lock affected accounts in consistent UUID order.
+        // A null account identifier is permitted for
+        // deposits and withdrawals.
+        const accounts = await lockTransferAccounts(
+            client,
+            details.sourceAccountId,
+            details.destinationAccountId
+        );
+
+        // Identify the account from which funds are deducted.
+        const sourceAccount = accounts.find(
+            account => account.id === details.sourceAccountId
+        );
+
+        // Identify the account receiving funds.
+        const destinationAccount = accounts.find(
+            account => account.id === details.destinationAccountId
+        );
+
+        // Ensure the source account exists and is active.
+        if (
+            details.sourceAccountId &&
+            (!sourceAccount || !sourceAccount.is_active)
+        ) {
+            throw createServiceError(
+                'Active reversal source account not found',
+                409
+            );
+        }
+
+        // Ensure the destination account exists and is active.
+        if (
+            details.destinationAccountId &&
+            (!destinationAccount || !destinationAccount.is_active)
+        ) {
+            throw createServiceError(
+                'Active reversal destination account not found',
+                409
+            );
+        }
+
+        // Recheck idempotency after acquiring account locks.
+        // Another request may have completed while we waited.
+        const concurrent = await findTransactionByIdempotencyKey(
+            client,
+            request.idempotencyKey
+        );
+
+        if (concurrent) {
+
+            const transaction = await verifyExistingReversal(
+                client,
+                concurrent,
+                request
+            );
+
+            await client.query('COMMIT');
+
+            return {
+                transaction,
+                replayed: true
+            };
+        }
+
+        // Prevent multiple reversals of the same original.
+        const previousReversal = await client.query(
+            `
+            SELECT id
+            FROM public.transactions
+            WHERE reversal_of_transaction_id = $1
+              AND status IN ('pending', 'completed')
+            `,
+            [original.id]
+        );
+
+        if (previousReversal.rowCount > 0) {
+            throw createServiceError(
+                'Transaction has already been reversed',
+                409
+            );
+        }
+
+        // Create a pending compensating transaction.
+        const pending = await createTransaction(client, {
+            ...details,
+            reference: generateTransactionReference('reversal'),
+            description: 'Reversal of ' + original.reference,
+            idempotencyKey: request.idempotencyKey
+        });
+
+        // Handle concurrent idempotency key conflicts.
+        if (!pending) {
+
+            const conflict = await findTransactionByIdempotencyKey(
+                client,
+                request.idempotencyKey
+            );
+
+            const transaction = await verifyExistingReversal(
+                client,
+                conflict,
+                request
+            );
+
+            await client.query('COMMIT');
+
+            return {
+                transaction,
+                replayed: true
+            };
+        }
+
+        // Deduct funds when the reversal has a source account.
+        if (sourceAccount) {
+
+            const debited = await debitAccount(
+                client,
+                sourceAccount.id,
+                sourceAccount.user_id,
+                details.amount
+            );
+
+            // Prevent the reversal from creating an overdraft.
+            if (!debited) {
+                throw createServiceError(
+                    'Insufficient funds for reversal',
+                    409
+                );
+            }
+        }
+
+        // Credit funds when the reversal has a destination account.
+        if (destinationAccount) {
+
+            const credited = await creditAccount(
+                client,
+                destinationAccount.id,
+                destinationAccount.user_id,
+                details.amount
+            );
+
+            // Abort if the destination cannot be credited.
+            if (!credited) {
+                throw createServiceError(
+                    'Unable to credit reversal account',
+                    409
+                );
+            }
+        }
+
+        // Mark the compensating transaction as completed.
+        const completed = await completeTransaction(
+            client,
+            pending.id
+        );
+
+        // Ensure the transaction was completed successfully.
+        if (!completed) {
+            throw createServiceError(
+                'Unable to complete reversal',
+                500
+            );
+        }
+
+        // Create the balanced double-entry ledger records.
+        await recordFinancialTransaction(
+            client,
+            completed
+        );
+
+        // Record administrator accountability within
+        // the same atomic financial transaction.
+        await client.query(
+            `
+            INSERT INTO public.audit_logs (
+                user_id,
+                action,
+                resource_type,
+                resource_id,
+                details,
+                status
+            )
+            VALUES (
+                $1,
+                'TRANSACTION_REVERSAL',
+                'transaction',
+                $2,
+                $3::JSONB,
+                'success'
+            )
+            `,
+            [
+                request.userId,
+                completed.id,
+                JSON.stringify({
+                    original_transaction_id: original.id,
+                    original_reference: original.reference,
+                    reversal_reference: completed.reference,
+                    amount: details.amount,
+                    currency: details.currency,
+                    reason: request.reason
+                })
+            ]
+        );
+
+        // Commit all financial and audit changes together.
+        await client.query('COMMIT');
+
+        // Return the newly completed reversal.
+        return {
+            transaction: completed,
+            replayed: false
+        };
+
+    } catch (error) {
+
+        // Undo all changes if any operation fails.
+        try {
+            await client.query('ROLLBACK');
+        } catch (rollbackError) {
+
+            // Mark the connection as unsafe for reuse.
+            connectionError = rollbackError;
+        }
+
+        // Translate duplicate reversal constraint violations
+        // into an appropriate HTTP conflict error.
+        if (
+            error.code === '23505' &&
+            error.constraint === 'idx_unique_transaction_reversal'
+        ) {
+            throw createServiceError(
+                'Transaction has already been reversed',
+                409
+            );
+        }
+
+        // Handle monetary numeric overflow.
+        if (error.code === '22003') {
+            throw createServiceError(
+                'Account balance limit exceeded',
+                409
+            );
+        }
+
+        // Pass other errors to the controller.
+        throw error;
+
+    } finally {
+
+        // Release the connection or discard it if unsafe.
+        client.release(connectionError);
+    }
 };

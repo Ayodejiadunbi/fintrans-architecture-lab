@@ -14,7 +14,10 @@ import {
     withdraw,
     transfer,
     getTransactions,
-    getTransaction
+    getTransaction,
+
+    // Import the administrator reversal controller.
+    reverse
 } from '../controllers/transaction.controller.js';
 
 // Import middleware responsible for JWT authentication.
@@ -24,7 +27,7 @@ import { authenticate } from '../middleware/auth.middleware.js';
 const router = express.Router();
 
 // Protect every transaction endpoint.
-// Only authenticated customers can access these routes.
+// Only authenticated users can access these routes.
 router.use(authenticate);
 
 // POST: Deposit money into a customer's account.
@@ -35,6 +38,11 @@ router.post('/withdrawal', withdraw);
 
 // POST: Transfer money between customer accounts.
 router.post('/transfer', transfer);
+
+// POST: Reverse a completed financial transaction.
+// JWT authentication is enforced by router.use(authenticate).
+// Active administrator privileges are verified by the service.
+router.post('/:transactionId/reverse', reverse);
 
 // GET: Retrieve the authenticated customer's transaction history.
 router.get('/', getTransactions);

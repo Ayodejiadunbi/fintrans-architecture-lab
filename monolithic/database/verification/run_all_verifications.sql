@@ -32,7 +32,7 @@
 SELECT current_database() IN (
 
 
-    'fintrans_migration_006_replay_test',
+    'fintrans_migration_007_replay_test',
     'fintrans_integration_test',
     'fintrans_rollback_test'
 
@@ -207,6 +207,18 @@ SELECT current_database() IN (
 
 
 -- ============================================================
+-- SUITE 13: EXPANDED CURRENCY VERIFICATION
+-- ============================================================
+
+-- Verify valid monetary precision, invalid precision rejection
+-- and complete deposit reconciliation across all 24 currencies.
+
+\echo 'SUITE 13: Expanded currency verification - 72 tests'
+
+\ir verify_expanded_currencies.sql
+
+
+-- ============================================================
 -- FINAL VERIFICATION STATUS
 -- ============================================================
 
@@ -215,7 +227,7 @@ SELECT current_database() IN (
 
 \echo '================================================'
 \echo 'FINTRANS DATABASE VERIFICATION COMPLETED'
-\echo 'ALL 82 AUTOMATED TESTS AND ASSERTIONS PASSED'
+\echo 'ALL 154 AUTOMATED TESTS AND ASSERTIONS PASSED'
 \echo 'CUSTOMER RECONCILIATION COMPLETED'
 \echo 'SYSTEM RECONCILIATION COMPLETED'
 \echo '================================================'

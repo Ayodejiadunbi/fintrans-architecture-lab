@@ -110,9 +110,13 @@ export const createBankAccount = async (req, res) => {
         // JWT token attached by authentication middleware.
         const userId = req.user.sub;
 
-        // Extract the requested account type
+        // Extract the requested account type and currency
         // from the incoming JSON request body.
-        const { account_type } = req.body ?? {};
+        // Default to GBP only when currency is omitted.
+        const {
+            account_type,
+            currency = 'GBP'
+        } = req.body ?? {};
 
         // Ensure that an account type was provided
         // and that it is a string.
@@ -131,11 +135,13 @@ export const createBankAccount = async (req, res) => {
         const accountType =
             account_type.trim().toLowerCase();
 
-        // Call the service layer to validate the type,
-        // generate an account number and create the account.
+        // Call the service layer to validate the account
+        // type and currency, generate an account number,
+        // and atomically create the account and its ledger.
         const account = await openAccount(
             userId,
-            accountType
+            accountType,
+            currency
         );
 
         // Return HTTP 201 to indicate that

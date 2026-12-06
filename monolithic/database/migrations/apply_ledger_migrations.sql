@@ -35,7 +35,7 @@ DO $$
 BEGIN
 
     IF current_database() NOT IN (
-        'fintrans_migration_006_replay_test'
+        'fintrans_migration_007_replay_test'
     ) THEN
 
         RAISE EXCEPTION
@@ -238,6 +238,18 @@ COMMIT;
 -- Prevent duplicate and inconsistent customer notifications.
 
 \ir 006_enforce_notification_integrity.sql
+
+
+
+-- ============================================================
+-- SECTION 12: SUPPORTED CURRENCY EXPANSION
+-- ============================================================
+
+-- Expand supported currencies from 8 to 24.
+-- Create a dedicated system clearing account for each new currency.
+-- Migration 007 manages its own atomic transaction.
+
+\ir 007_expand_supported_currencies.sql
 
 
 \echo 'FINTRANS MIGRATION STATEMENTS COMPLETED'

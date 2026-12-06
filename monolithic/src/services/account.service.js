@@ -65,9 +65,14 @@ const MAX_ACCOUNT_NUMBER_ATTEMPTS = 5;
  *
  * @param {string} userId - Authenticated customer UUID.
  * @param {string} accountType - Current or savings.
+ * @param {string} currency - Requested currency, defaulting to GBP.
  * @returns {Promise<Object>} Newly created bank account.
  */
-export const openAccount = async (userId, accountType) => {
+export const openAccount = async (
+    userId,
+    accountType,
+    currency = 'GBP'
+) => {
 
     // Reject unsupported account types.
     if (!ALLOWED_ACCOUNT_TYPES.includes(accountType)) {
@@ -78,6 +83,27 @@ export const openAccount = async (userId, accountType) => {
         error.statusCode = 400;
         throw error;
     }
+
+    // Reject currency values that are not strings.
+    if (typeof currency !== 'string') {
+        const error = new Error('Currency must be a string');
+        error.statusCode = 400;
+        throw error;
+    }
+
+    // Remove surrounding whitespace from the supplied currency.
+    const trimmedCurrency = currency.trim();
+
+    // Require exactly three ASCII letters before normalisation.
+    // This prevents Unicode characters from becoming valid codes.
+    if (!/^[A-Za-z]{3}$/.test(trimmedCurrency)) {
+        const error = new Error('Invalid currency code');
+        error.statusCode = 400;
+        throw error;
+    }
+
+    // Normalise the validated ASCII currency code to uppercase.
+    const currencyCode = trimmedCurrency.toUpperCase();
 
     // Retry account creation if an account number collision occurs.
     for (
@@ -100,12 +126,36 @@ export const openAccount = async (userId, accountType) => {
             // Start an atomic database transaction.
             await client.query('BEGIN');
 
+            // Validate the currency against PostgreSQL.
+            // The database function rejects unsupported
+            // and inactive currencies.
+            try {
+                await client.query(
+                    'SELECT public.validate_active_currency($1::CHAR(3))',
+                    [currencyCode]
+                );
+            } catch (error) {
+                // Convert expected currency validation failures
+                // into safe HTTP 400 application errors.
+                if (error.code === '23514') {
+                    const validationError = new Error(
+                        'Currency is unsupported or inactive'
+                    );
+                    validationError.statusCode = 400;
+                    throw validationError;
+                }
+
+                // Preserve unexpected database errors.
+                throw error;
+            }
+
             // Create the operational bank account.
             const account = await createAccount(
                 client,
                 userId,
                 accountNumber,
-                accountType
+                accountType,
+                currencyCode
             );
 
             // Create the corresponding customer liability account

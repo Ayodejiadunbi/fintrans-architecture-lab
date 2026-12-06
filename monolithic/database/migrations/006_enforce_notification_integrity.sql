@@ -16,7 +16,7 @@ BEGIN
     IF current_database() NOT IN (
         'fintrans_integration_test',
         'fintrans_rollback_test',
-        'fintrans_migration_006_replay_test'
+        'fintrans_migration_007_replay_test'
     ) THEN
         RAISE EXCEPTION
             'Notification migration requires an authorised test database.';

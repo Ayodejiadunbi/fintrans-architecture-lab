@@ -251,9 +251,14 @@ test('Customer registration and authentication succeed', async () => {
  *
  * @param {Object} customer - Authenticated test customer.
  * @param {string} accountType - Current or savings.
+ * @param {string} [currency] - Optional requested currency.
  * @returns {Promise<Object>} Newly created bank account.
  */
-async function createTestAccount(customer, accountType = 'current') {
+async function createTestAccount(
+    customer,
+    accountType = 'current',
+    currency
+) {
     // Submit an authenticated account creation request.
     const response = await request('/api/accounts', {
         method: 'POST',
@@ -261,7 +266,9 @@ async function createTestAccount(customer, accountType = 'current') {
             Authorization: `Bearer ${customer.token}`
         },
         body: JSON.stringify({
-            account_type: accountType
+            account_type: accountType,
+            // Undefined currency is omitted from the JSON request.
+            currency
         })
     });
 
@@ -273,7 +280,14 @@ async function createTestAccount(customer, accountType = 'current') {
 
     // Verify account identity, currency and opening balance.
     assert.ok(account.id);
-    assert.equal(account.currency.trim(), 'GBP');
+    // Expect GBP when no currency is supplied.
+    // Otherwise, expect the normalised requested currency.
+    const expectedCurrency =
+        currency === undefined
+            ? 'GBP'
+            : currency.trim().toUpperCase();
+
+    assert.equal(account.currency.trim(), expectedCurrency);
     assert.equal(Number(account.balance), 0);
 
     return account;
@@ -3820,4 +3834,412 @@ test('Notification failure rolls back the entire reversal', {
     assert.deepEqual(after.rows, before.rows);
 
     console.log('Reversal notification rollback verified successfully');
+});
+
+/**
+ * Verify account and liability ledger creation
+ * across all 24 supported FinTrans currencies.
+ */
+test('Multi-currency account creation supports all 24 currencies', async () => {
+
+    // Define the expected supported currencies independently
+    // of the database currency reference table.
+    const currencies = [
+        'AOA', 'AUD', 'BWP', 'CAD',
+        'CHF', 'EGP', 'ETB', 'EUR',
+        'GBP', 'GHS', 'GMD', 'JPY',
+        'KES', 'MAD', 'NGN', 'RWF',
+        'SLE', 'TZS', 'UGX', 'USD',
+        'XAF', 'XOF', 'ZAR', 'ZMW'
+    ];
+
+    // Create an independent synthetic customer.
+    const customer = await createTestCustomer();
+
+    // Track account identifiers to verify uniqueness.
+    const accountIds = new Set();
+
+    // Test account creation for every supported currency.
+    for (const currency of currencies) {
+
+        // Create a current account through the authenticated API.
+        const account = await createTestAccount(
+            customer,
+            'current',
+            currency
+        );
+
+        // Verify that the account belongs to the correct customer.
+        assert.equal(account.user_id, customer.id);
+
+        // Verify that the account is active.
+        assert.equal(account.is_active, true);
+
+        // Ensure that each account has a unique identifier.
+        assert.equal(accountIds.has(account.id), false);
+        accountIds.add(account.id);
+
+        // Retrieve the corresponding customer liability ledger.
+        const { rows } = await pool.query(
+            `
+            SELECT
+                account_id,
+                account_category,
+                account_scope,
+                normal_balance,
+                currency
+            FROM public.ledger_accounts
+            WHERE account_id = $1
+            `,
+            [account.id]
+        );
+
+        // Verify that exactly one ledger account exists.
+        assert.equal(rows.length, 1);
+
+        // Verify the ledger classification and currency.
+        const ledger = rows[0];
+
+        assert.equal(ledger.account_id, account.id);
+        assert.equal(ledger.account_category, 'liability');
+        assert.equal(ledger.account_scope, 'customer');
+        assert.equal(ledger.normal_balance, 'credit');
+        assert.equal(ledger.currency.trim(), currency);
+
+        // Report successful verification for this currency.
+        console.log(
+            `PASSED: ${currency} account and liability ledger`
+        );
+    }
+
+    // Confirm that all 24 unique accounts were created.
+    assert.equal(accountIds.size, 24);
+
+    console.log('MULTI-CURRENCY ACCOUNT VERIFICATION: 24/24 PASSED');
+});
+
+/**
+ * Verify that invalid currency requests are rejected
+ * without creating bank accounts or liability ledgers.
+ */
+test('Account creation rejects invalid currencies', async () => {
+
+    // Create an independent synthetic customer.
+    const customer = await createTestCustomer();
+
+    // Define unsupported currencies, invalid formats
+    // and incorrect data types.
+    const invalidCurrencies = [
+        'XYZ',
+        'BTC',
+        'GB',
+        'GBPP',
+        '123',
+        'G1P',
+        'uſd',       // Unicode long s
+        'uß',        // Unicode sharp s
+        'ＵＳＤ',    // Full-width Unicode letters
+        'USＤ',      // Mixed ASCII and Unicode
+        'U SD',      // Internal whitespace
+        'US-D',      // Unexpected punctuation
+        '',
+        '   ',
+        null,
+        123,
+        true,
+        [],
+        {}
+    ];
+
+    // Submit an account creation request for each invalid value.
+    for (const currency of invalidCurrencies) {
+
+        // Send the invalid currency through the authenticated API.
+        const response = await request('/api/accounts', {
+            method: 'POST',
+            headers: {
+                Authorization: `Bearer ${customer.token}`
+            },
+            body: JSON.stringify({
+                account_type: 'current',
+                currency
+            })
+        });
+
+        // Verify that the API rejects the invalid request.
+        assert.equal(
+            response.status,
+            400,
+            `Invalid currency accepted: ${JSON.stringify(currency)}`
+        );
+
+        // Confirm that no account was returned.
+        assert.equal(response.body.account, undefined);
+
+        console.log(
+            `REJECTED: ${JSON.stringify(currency)}`
+        );
+    }
+
+    // Check whether any unwanted bank accounts were created.
+    const { rows } = await pool.query(
+        `
+        SELECT COUNT(*) AS account_count
+        FROM public.accounts
+        WHERE user_id = $1
+        `,
+        [customer.id]
+    );
+
+    // Confirm that the customer has no bank accounts.
+    assert.equal(Number(rows[0].account_count), 0);
+
+    console.log(
+        'INVALID CURRENCY VERIFICATION: 19/19 PASSED'
+    );
+});
+
+/**
+ * Verify currency normalisation and backward compatibility
+ * with existing GBP account creation requests.
+ */
+test('Account creation normalises currency and defaults to GBP', async () => {
+
+    // Create an independent synthetic customer.
+    const customer = await createTestCustomer();
+
+    // Verify that omitting currency defaults to GBP.
+    const defaultAccount = await createTestAccount(
+        customer,
+        'current'
+    );
+
+    assert.equal(defaultAccount.currency.trim(), 'GBP');
+
+    // Verify that lowercase currency codes are accepted.
+    const ngnAccount = await createTestAccount(
+        customer,
+        'current',
+        'ngn'
+    );
+
+    assert.equal(ngnAccount.currency.trim(), 'NGN');
+
+    // Verify that surrounding whitespace is removed.
+    const usdAccount = await createTestAccount(
+        customer,
+        'savings',
+        '  usd  '
+    );
+
+    assert.equal(usdAccount.currency.trim(), 'USD');
+
+    // Verify that mixed-case currency codes are normalised.
+    const eurAccount = await createTestAccount(
+        customer,
+        'savings',
+        'eUr'
+    );
+
+    assert.equal(eurAccount.currency.trim(), 'EUR');
+
+    // Confirm successful completion of all four scenarios.
+    console.log('CURRENCY NORMALISATION: 4/4 PASSED');
+});
+
+/**
+ * Verify that customer ledger creation failure rolls back
+ * the entire bank account creation transaction.
+ */
+test('Ledger failure rolls back multi-currency account creation', async (t) => {
+
+    // Restrict fault-injection testing to the rollback database.
+    if (process.env.DB_NAME !== 'fintrans_rollback_test') {
+        t.skip('Requires the isolated rollback database');
+        return;
+    }
+
+    // Verify that the required failure trigger is installed.
+    const { rows: triggers } = await pool.query(`
+        SELECT tgname
+        FROM pg_catalog.pg_trigger
+        WHERE tgname = 'test_account_ledger_rollback'
+          AND tgrelid = 'public.ledger_accounts'::regclass
+          AND tgenabled = 'O'
+    `);
+
+    // Skip this test when the failure fixture is not installed.
+    if (triggers.length === 0) {
+        t.skip('Account ledger failure fixture is not installed');
+        return;
+    }
+
+    // Create an independent synthetic customer.
+    const customer = await createTestCustomer();
+
+    // Request a ZMW account to activate the failure trigger.
+    const response = await request('/api/accounts', {
+        method: 'POST',
+        headers: {
+            Authorization: `Bearer ${customer.token}`
+        },
+        body: JSON.stringify({
+            account_type: 'current',
+            currency: 'ZMW'
+        })
+    });
+
+    // Verify that the unexpected database failure returns HTTP 500.
+    assert.equal(response.status, 500);
+
+    // Confirm that no successful account was returned.
+    assert.equal(response.body.account, undefined);
+
+    // Check whether the failed account creation persisted.
+    const { rows } = await pool.query(
+        `
+        SELECT COUNT(*) AS account_count
+        FROM public.accounts
+        WHERE user_id = $1
+        `,
+        [customer.id]
+    );
+
+    // Confirm that the entire account creation was rolled back.
+    assert.equal(Number(rows[0].account_count), 0);
+
+    // Verify that no orphaned customer ledger accounts exist.
+    const { rows: orphanedLedgers } = await pool.query(`
+        SELECT COUNT(*) AS orphan_count
+        FROM public.ledger_accounts l
+        LEFT JOIN public.accounts a
+            ON a.id = l.account_id
+        WHERE l.account_scope = 'customer'
+          AND a.id IS NULL
+    `);
+
+    assert.equal(Number(orphanedLedgers[0].orphan_count), 0);
+
+    // Confirm that unaffected currencies remain operational.
+    const account = await createTestAccount(
+        customer,
+        'current',
+        'GBP'
+    );
+
+    assert.equal(account.currency.trim(), 'GBP');
+
+    console.log('PASSED: Failed ZMW account creation rolled back');
+    console.log('PASSED: No orphaned customer ledger accounts');
+    console.log('PASSED: GBP account creation remains operational');
+});
+
+/**
+ * Verify that administratively deactivated currencies
+ * cannot be used to create new customer accounts.
+ */
+test('Account creation rejects inactive currencies', async (t) => {
+
+    // Restrict this test to the isolated rollback database.
+    if (process.env.DB_NAME !== 'fintrans_rollback_test') {
+        t.skip('Requires the isolated rollback database');
+        return;
+    }
+
+    // Retrieve the current ZMW currency configuration.
+    const { rows: currencies } = await pool.query(`
+        SELECT code, is_active
+        FROM public.currencies
+        WHERE code = 'ZMW'
+    `);
+
+    // Confirm that ZMW exists in the currency reference table.
+    assert.equal(currencies.length, 1);
+
+    // Skip when the deactivation fixture is not configured.
+    if (currencies[0].is_active) {
+        t.skip('Requires temporarily deactivated ZMW');
+        return;
+    }
+
+    // Create an independent synthetic customer.
+    const customer = await createTestCustomer();
+
+    // Attempt to create an account using the inactive currency.
+    const response = await request('/api/accounts', {
+        method: 'POST',
+        headers: {
+            Authorization: `Bearer ${customer.token}`
+        },
+        body: JSON.stringify({
+            account_type: 'current',
+            currency: 'ZMW'
+        })
+    });
+
+    // Verify that the inactive currency request is rejected.
+    assert.equal(response.status, 400);
+    assert.equal(response.body.account, undefined);
+
+    // Check whether the rejected request created any accounts.
+    const { rows } = await pool.query(
+        `
+        SELECT COUNT(*) AS account_count
+        FROM public.accounts
+        WHERE user_id = $1
+        `,
+        [customer.id]
+    );
+
+    // Confirm that no unwanted accounts were created.
+    assert.equal(Number(rows[0].account_count), 0);
+
+    // Verify that active currencies remain operational.
+    const account = await createTestAccount(
+        customer,
+        'current',
+        'GBP'
+    );
+
+    assert.equal(account.currency.trim(), 'GBP');
+
+    // Report successful currency restriction enforcement.
+    console.log('PASSED: Inactive ZMW currency rejected');
+    console.log('PASSED: No unwanted accounts created');
+    console.log('PASSED: Active GBP currency remains operational');
+});
+
+/**
+ * Verify that account creation requires valid authentication.
+ */
+test('Multi-currency account creation requires authentication', async () => {
+
+    // Define missing and invalid authentication scenarios.
+    const authenticationScenarios = [
+        {},
+        { Authorization: 'Bearer invalid-token' }
+    ];
+
+    // Test each unauthorised request.
+    for (const headers of authenticationScenarios) {
+
+        // Attempt to create a USD account without valid authentication.
+        const response = await request('/api/accounts', {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({
+                account_type: 'current',
+                currency: 'USD'
+            })
+        });
+
+        // Verify that authentication failure returns HTTP 401.
+        assert.equal(response.status, 401);
+
+        // Confirm that no successful account was returned.
+        assert.equal(response.body.account, undefined);
+    }
+
+    // Report successful authentication enforcement.
+    console.log('ACCOUNT AUTHENTICATION: 2/2 PASSED');
 });

@@ -51,7 +51,8 @@ import {
 
 // Import the monetary validation utility.
 import {
-    validateAmount
+    validateAmount,
+    areAmountsEqual
 } from '../utils/amountValidator.js';
 
 
@@ -100,6 +101,74 @@ const isValidUUID = (value) => {
 };
 
 
+
+/**
+ * FUNCTION: validateCurrencyAmount
+ *
+ * PURPOSE:
+ * Validates monetary amounts using authoritative
+ * currency definitions stored in PostgreSQL.
+ *
+ * @param {object} client - Active database connection.
+ * @param {string} currency - Locked account currency.
+ * @param {string} amount - Original monetary input.
+ * @returns {Promise<string>} Validated monetary amount.
+ */
+const validateCurrencyAmount = async (
+    client,
+    currency,
+    amount
+) => {
+
+    // Standardise the currency retrieved from the account.
+    const currencyCode = currency.trim();
+
+    try {
+
+        // Validate currency availability and acquire
+        // a shared lock until the transaction finishes.
+        await client.query(
+            'SELECT public.validate_active_currency($1::CHAR(3))',
+            [currencyCode]
+        );
+
+    } catch (error) {
+
+        // Convert unsupported or inactive currency
+        // errors into a controlled HTTP 400 response.
+        if (error.code === '23514') {
+            throw createServiceError(
+                'Currency is unsupported or inactive',
+                400
+            );
+        }
+
+        // Preserve unexpected database errors.
+        throw error;
+    }
+
+    // Retrieve the authoritative currency precision.
+    // The previous function holds the currency row lock.
+    const result = await client.query(
+        `SELECT decimal_places
+         FROM public.currencies
+         WHERE code = $1::CHAR(3)`,
+        [currencyCode]
+    );
+
+    // Reject unexpected database inconsistencies.
+    if (result.rowCount !== 1) {
+        throw new Error('Currency definition not found');
+    }
+
+    // Extract the permitted number of decimal places.
+    const decimalPlaces = result.rows[0].decimal_places;
+
+    // Apply currency-specific monetary validation.
+    return validateAmount(amount, decimalPlaces);
+};
+
+
 /**
  * FUNCTION: verifyExistingDeposit
  *
@@ -125,7 +194,7 @@ const verifyExistingDeposit = (transaction, request) => {
         transaction.transaction_type === 'deposit' &&
         transaction.destination_account_id === request.accountId &&
         transaction.source_account_id === null &&
-        transaction.amount === request.amount &&
+        areAmountsEqual(transaction.amount, request.amount) &&
         transaction.currency === request.currency &&
         transaction.description === request.description;
 
@@ -200,9 +269,10 @@ export const depositMoney = async (depositData) => {
     }
 
 
-    // Validate and standardise the monetary amount.
-    // Example: "1000" becomes "1000.00".
-    const validatedAmount = validateAmount(amount);
+    // Validate the general monetary format before acquiring
+    // a database connection or locking the account.
+    // Currency-specific precision will be checked later.
+    validateAmount(amount, 3);
 
 
     // Reject descriptions with invalid data types
@@ -271,14 +341,13 @@ export const depositMoney = async (depositData) => {
         }
 
 
-        // FinTrans currently supports simulated GBP.
-        if (account.currency !== 'GBP') {
-
-            throw createServiceError(
-                'Unsupported account currency',
-                400
-            );
-        }
+        // Validate the original amount using the locked
+        // account's currency and authoritative precision.
+        const validatedAmount = await validateCurrencyAmount(
+            client,
+            account.currency,
+            amount
+        );
 
 
         // Prepare the request details used to
@@ -503,7 +572,7 @@ const verifyExistingWithdrawal = (transaction, request) => {
         transaction.transaction_type === 'withdrawal' &&
         transaction.source_account_id === request.accountId &&
         transaction.destination_account_id === null &&
-        transaction.amount === request.amount &&
+        areAmountsEqual(transaction.amount, request.amount) &&
         transaction.currency === request.currency &&
         transaction.description === request.description;
 
@@ -560,8 +629,10 @@ export const withdrawMoney = async (withdrawalData) => {
         );
     }
 
-    // Validate and normalise the monetary amount.
-    const validatedAmount = validateAmount(amount);
+    // Validate the general monetary format before acquiring
+    // a database connection or locking the account.
+    // Currency-specific precision will be checked later.
+    validateAmount(amount, 3);
 
     // Validate the optional transaction description.
     if (
@@ -612,13 +683,13 @@ export const withdrawMoney = async (withdrawalData) => {
             );
         }
 
-        // Ensure the account uses the supported currency.
-        if (account.currency !== 'GBP') {
-            throw createServiceError(
-                'Unsupported account currency',
-                400
-            );
-        }
+        // Validate the original monetary amount using
+        // the locked account's authoritative currency rules.
+        const validatedAmount = await validateCurrencyAmount(
+            client,
+            account.currency,
+            amount
+        );
 
         // Prepare the details used for idempotency verification.
         const requestDetails = {
@@ -810,7 +881,7 @@ const verifyExistingTransfer = (transaction, request) => {
         transaction.transaction_type === 'transfer' &&
         transaction.source_account_id === request.sourceAccountId &&
         transaction.destination_account_id === request.destinationAccountId &&
-        transaction.amount === request.amount &&
+        areAmountsEqual(transaction.amount, request.amount) &&
         transaction.currency === request.currency &&
         transaction.description === request.description;
 

@@ -10,7 +10,7 @@
 DO $$
 BEGIN
     IF current_database() NOT IN (
-        'fintrans_migration_005_replay_test',
+        'fintrans_migration_006_replay_test',
         'fintrans_migration_test',
         'fintrans_migration_replay_test',
         'fintrans_migration_004_replay_test',

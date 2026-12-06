@@ -7,6 +7,9 @@ import transactionRoutes from './routes/transaction.routes.js';
 // Import the account routes responsible for
 // bank account creation, retrieval and balance enquiries.
 import accountRoutes from './routes/account.routes.js';
+
+// Import routes for customer notification management.
+import notificationRoutes from './routes/notification.routes.js';
 import pool from './config/database.js';
 
 const app = express();
@@ -23,6 +26,9 @@ app.use('/api/auth', authRoutes);
 // Register the banking account endpoints.
 // All account requests are directed to the account router.
 app.use('/api/accounts', accountRoutes);
+
+// Register authenticated customer notification endpoints.
+app.use('/api/notifications', notificationRoutes);
 
 // Home route
 app.get('/', (req, res) => {

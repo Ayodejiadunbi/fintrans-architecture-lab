@@ -37,6 +37,12 @@ import {
     recordFinancialTransaction
 } from './ledger.service.js';
 
+// Import the service responsible for generating
+// atomic customer financial notifications.
+import {
+    notifyFinancialTransaction
+} from './notification.service.js';
+
 // Import the transaction reference generator.
 import {
     generateTransactionReference
@@ -411,7 +417,17 @@ export const depositMoney = async (depositData) => {
             completedTransaction
         );
 
-        // Commit balances, transaction, journal and postings together.
+        // Notify the verified owner of the credited account.
+        // Reuse the active connection to preserve atomicity.
+        await notifyFinancialTransaction(
+            client,
+            completedTransaction,
+            {
+                destinationUserId: account.user_id
+            }
+        );
+
+        // Commit balances, transaction, ledger and notification together.
         await client.query('COMMIT');
 
         // Return the successful deposit result.
@@ -719,7 +735,17 @@ export const withdrawMoney = async (withdrawalData) => {
             completedTransaction
         );
 
-        // Commit balances, transaction, journal and postings together.
+        // Notify the verified owner of the debited account.
+        // Use the existing connection to preserve atomicity.
+        await notifyFinancialTransaction(
+            client,
+            completedTransaction,
+            {
+                sourceUserId: account.user_id
+            }
+        );
+
+        // Commit balances, transaction, ledger and notification together.
         await client.query('COMMIT');
 
         // Return the successful withdrawal details.
@@ -1081,7 +1107,18 @@ export const transferMoney = async (transferData) => {
             completedTransaction
         );
 
-        // Commit balances, transaction, journal and postings together.
+        // Notify the sender and recipient using verified ownership.
+        // The notification service prevents same-owner duplication.
+        await notifyFinancialTransaction(
+            client,
+            completedTransaction,
+            {
+                sourceUserId: sourceAccount.user_id,
+                destinationUserId: destinationAccount.user_id
+            }
+        );
+
+        // Commit balances, transaction, ledger and notifications together.
         await client.query('COMMIT');
 
         // Return the successful transfer information.
@@ -1755,7 +1792,18 @@ export const reverseTransaction = async (reversalData) => {
             ]
         );
 
-        // Commit all financial and audit changes together.
+        // Notify the customers affected by the reversal.
+        // Optional chaining handles transactions with only one account.
+        await notifyFinancialTransaction(
+            client,
+            completed,
+            {
+                sourceUserId: sourceAccount?.user_id,
+                destinationUserId: destinationAccount?.user_id
+            }
+        );
+
+        // Commit financial, audit and notification records together.
         await client.query('COMMIT');
 
         // Return the newly completed reversal.

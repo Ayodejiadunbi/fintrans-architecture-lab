@@ -379,3 +379,291 @@ All monetary values represent synthetic testing data.
 - Distributed transaction compensation remains future work.
 - These results do not establish production banking readiness
   or regulatory compliance.
+
+## Case Study 006: Financial Notification Integrity and Transactional Atomicity
+
+### 1. Engineering objective
+
+Implement secure, reliable and transactionally consistent financial
+notifications for deposits, withdrawals, transfers and reversals.
+
+Notifications must accurately identify affected customers without
+exposing confidential information or generating duplicate records.
+
+### 2. Database integrity controls
+
+Migration 006 introduced the following controls:
+
+- A transaction notification must reference a financial transaction.
+- Read notifications must have a valid read timestamp.
+- Unread notifications must not have a read timestamp.
+- A partial unique index prevents duplicate financial notifications
+  for the same customer and transaction.
+- A composite index supports efficient notification history retrieval.
+
+The partial unique index applies specifically to financial
+transaction notifications rather than every notification category.
+
+### 3. Application architecture
+
+The implementation follows separation of concerns:
+
+- Model: Executes parameterised PostgreSQL queries.
+- Service: Implements notification business rules.
+- Controller: Validates requests and constructs HTTP responses.
+- Routes: Defines authenticated notification endpoints.
+- Transaction service: Coordinates financial and notification writes.
+
+The notification service receives the existing PostgreSQL transaction
+client rather than obtaining a separate database connection.
+
+### 4. Transactional atomicity
+
+Financial transactions and their associated notifications are
+committed within the same database transaction.
+
+The transaction workflow includes:
+
+1. Begin the database transaction.
+2. Validate and lock the relevant accounts.
+3. Update operational account balances.
+4. Complete the financial transaction.
+5. Record balanced accounting journal entries.
+6. Record the required audit entry for reversals.
+7. Create notifications for affected customers.
+8. Commit all changes together.
+
+If notification creation fails, the entire transaction is rolled back.
+
+This prevents financial changes from being committed while their
+required in-app notifications remain incomplete.
+
+### 5. Customer ownership and privacy
+
+Authenticated customers can retrieve and update only their own
+notifications through the notification API.
+
+Implemented endpoints:
+
+- GET /api/notifications
+- GET /api/notifications/unread-count
+- PATCH /api/notifications/:notificationId/read
+
+Customer identity is obtained from the authenticated JWT rather
+than an untrusted customer identifier supplied in the request body.
+
+Notifications do not disclose administrative reversal reasons
+or unnecessary counterparty information.
+
+### 6. Idempotency and concurrency
+
+Repeated financial requests using the same idempotency key must
+not create additional financial transactions or notifications.
+
+The database unique index provides an additional protection layer
+against duplicate transaction notifications.
+
+An internal transfer between accounts belonging to the same
+customer produces one combined notification.
+
+An inter-customer transfer produces separate notifications for
+the sender and recipient.
+
+### 7. Controlled failure injection
+
+Five financial failure scenarios were exercised:
+
+- Ordinary transaction ledger failure.
+- Reversal ledger failure.
+- Reversal audit failure.
+- Ordinary transaction notification failure.
+- Reversal notification failure.
+
+Temporary PostgreSQL triggers deliberately generated exceptions
+inside financial transactions.
+
+Notification failure tests verified that previously completed
+operations within the same transaction were rolled back.
+
+Verification included account balances, transaction records,
+accounting journals, ledger postings, notifications and,
+where applicable, reversal audit records.
+
+All temporary failure triggers and functions were removed
+after testing, and their absence was verified.
+
+### 8. Automated integration testing results
+
+Rollback environment:
+
+- Total tests: 28.
+- Passed: 28.
+- Failed: 0.
+- Skipped: 0.
+- Execution duration: approximately 45.77 seconds.
+
+Normal integration environment:
+
+- Total tests: 28.
+- Passed: 23.
+- Failed: 0.
+- Intentionally skipped: 5.
+- Execution duration: approximately 35.12 seconds.
+
+The five skipped tests require controlled failure-injection
+fixtures and are intentionally restricted to the rollback database.
+
+These results represent 51 successful test executions across
+two environments, not 51 distinct integration tests.
+
+Execution durations are functional testing observations,
+not formal architecture performance benchmarks.
+
+### 9. Database verification results
+
+Notification verification introduced ten additional assertions,
+increasing the central verification suite from 72 to 82 tests
+and assertions across twelve suites.
+
+| Metric | Integration | Rollback | Migration replay |
+|---|---:|---:|---:|
+| Tests and assertions passed | 82/82 | 82/82 | 82/82 |
+| Customer accounts | 288 | 156 | 2 |
+| Accounting journals | 374 | 190 | 16 |
+| Ledger postings | 748 | 380 | 32 |
+| Financial notifications | 104 | 60 | 0 |
+| Currencies reconciled | 8 | 8 | 8 |
+| GBP clearing balance | 15810.00 | 8610.00 | 200.00 |
+| Financial discrepancy | 0.00 | 0.00 | 0.00 |
+
+The same 82 tests and assertions were executed across three
+isolated databases, producing 246 successful verification
+executions rather than 246 distinct tests.
+
+### 10. Migration replay evidence
+
+The original pre-ledger backup was restored into an isolated
+migration replay database.
+
+The final database contained the expected ledger structures,
+notification constraints and indexes.
+
+The original customer balances were preserved:
+
+- Current account: GBP 60.00.
+- Savings account: GBP 140.00.
+- Total customer liabilities: GBP 200.00.
+
+All 82 verification tests and assertions passed.
+
+The initial migration execution output was not captured.
+A subsequent execution was correctly rejected because the
+financial ledger tables already existed.
+
+The final database state and duplicate migration protection
+were verified, but the initial migration execution was not
+fully observed.
+
+The original fintrans_monolith database remains unmigrated.
+
+### 11. Architectural trade-offs and limitations
+
+The monolithic implementation deliberately couples financial
+transactions and in-app notification persistence within one
+ACID transaction.
+
+This provides strong consistency but introduces an availability
+dependency: notification persistence failure prevents financial
+transaction completion.
+
+The future microservices implementation should investigate
+the transactional outbox pattern, reliable message delivery,
+idempotent consumers and eventual consistency.
+
+External email delivery must not occur inside the financial
+database transaction.
+
+Additional limitations:
+
+- Customer ownership is enforced through application logic;
+  the shared database role does not independently enforce
+  customer-level access isolation.
+- Historical financial notifications were not backfilled.
+- Migration replay contains no notifications or reversals.
+  Corresponding record-level assertions passed vacuously.
+- Recipient coverage checks apply to transactions with at
+  least one financial notification and cannot independently
+  detect transactions missing every required notification.
+- Constraint and index metadata checks do not establish
+  complete behavioural correctness.
+- Notification failure fixtures depend partly on message text.
+- Dedicated negative database constraint tests remain future work.
+- Same-owner reversal notification and concurrent reversal
+  notification retry scenarios require dedicated verification.
+- Only GBP had non-zero persisted financial balances.
+- These results do not establish production readiness,
+  regulatory compliance or complete security assurance.
+
+### 12. Important concepts for revision
+
+- ACID transactions.
+- Atomicity and rollback.
+- Transactional consistency.
+- Partial unique indexes.
+- Composite indexes.
+- Parameterised SQL.
+- Idempotency.
+- Customer-level authorisation.
+- Failure injection.
+- Regression testing.
+- Vacuous truth in database assertions.
+- Transactional outbox pattern.
+- Eventual consistency.
+
+### 13. Dissertation viva preparation
+
+Question 1: Why must financial notifications use the existing
+database transaction client?
+
+Answer: To ensure financial changes and notification records
+participate in the same transaction and share its commit
+or rollback outcome.
+
+Question 2: Why use a partial unique index?
+
+Answer: To prevent duplicate financial notifications for a
+customer and transaction without unnecessarily restricting
+security or system notifications.
+
+Question 3: What happens if notification creation fails?
+
+Answer: The exception causes the enclosing database transaction
+to roll back, preventing partial financial changes.
+
+Question 4: Why use controlled failure injection?
+
+Answer: To deliberately exercise failure paths and verify that
+the system preserves financial consistency under tested faults.
+
+Question 5: What is a vacuously true assertion?
+
+Answer: An assertion that succeeds because no records exist
+that could violate its condition.
+
+Question 6: Why consider a transactional outbox in microservices?
+
+Answer: It allows financial changes and an event record to be
+committed atomically while supporting asynchronous notification
+processing and reliable retry mechanisms.
+
+Question 7: What is the difference between 82 tests and
+246 successful verification executions?
+
+Answer: There are 82 distinct tests and assertions executed
+against three databases, resulting in 246 executions.
+
+Question 8: Does passing every test establish production readiness?
+
+Answer: No. Testing provides evidence within defined scenarios.
+Further security, performance, resilience and regulatory
+validation is required.

@@ -35,7 +35,7 @@ DO $$
 BEGIN
 
     IF current_database() NOT IN (
-        'fintrans_migration_005_replay_test'
+        'fintrans_migration_006_replay_test'
     ) THEN
 
         RAISE EXCEPTION
@@ -228,6 +228,16 @@ COMMIT;
 -- Enable financial compensation while preserving original records.
 
 \ir 005_support_transaction_reversals.sql
+
+
+
+-- ============================================================
+-- SECTION 11: NOTIFICATION INTEGRITY
+-- ============================================================
+
+-- Prevent duplicate and inconsistent customer notifications.
+
+\ir 006_enforce_notification_integrity.sql
 
 
 \echo 'FINTRANS MIGRATION STATEMENTS COMPLETED'

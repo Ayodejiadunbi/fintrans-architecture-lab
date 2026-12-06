@@ -8,7 +8,7 @@ BEGIN;
 DO $$
 BEGIN
     IF current_database() NOT IN (
-        'fintrans_migration_005_replay_test',
+        'fintrans_migration_006_replay_test',
         'fintrans_integration_test',
         'fintrans_rollback_test'
     ) THEN

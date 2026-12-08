@@ -4243,3 +4243,868 @@ test('Multi-currency account creation requires authentication', async () => {
     // Report successful authentication enforcement.
     console.log('ACCOUNT AUTHENTICATION: 2/2 PASSED');
 });
+
+
+// DAY 5: COMPREHENSIVE MULTI-CURRENCY TRANSACTION TESTS
+
+const day5CurrencySpecifications = [
+    ['AOA', 2], ['AUD', 2], ['BWP', 2],
+    ['CAD', 2], ['CHF', 2], ['EGP', 2],
+    ['ETB', 2], ['EUR', 2], ['GBP', 2],
+    ['GHS', 2], ['GMD', 2], ['JPY', 0],
+    ['KES', 2], ['MAD', 2], ['NGN', 2],
+    ['RWF', 0], ['SLE', 2], ['TZS', 2],
+    ['UGX', 0], ['USD', 2], ['XAF', 0],
+    ['XOF', 0], ['ZAR', 2], ['ZMW', 2]
+];
+
+/**
+ * Convert an exact decimal amount into integer minor units.
+ * Avoid floating-point arithmetic in financial assertions.
+ */
+function day5MinorUnits(amount, precision) {
+    assert.equal(typeof amount, 'string');
+
+    const match = /^(\d+)(?:\.(\d+))?$/.exec(amount);
+
+    assert.ok(match, `Invalid monetary amount: ${amount}`);
+
+    const whole = match[1];
+    const fraction = match[2] || '';
+
+    assert.match(fraction.slice(precision), /^0*$/);
+
+    const minorFraction = fraction
+        .slice(0, precision)
+        .padEnd(precision, '0');
+
+    return BigInt(whole) * (10n ** BigInt(precision))
+        + BigInt(minorFraction || '0');
+}
+
+/**
+ * Verify exact double-entry postings for a transaction.
+ */
+async function day5VerifyPostings(
+    transactionId,
+    currency,
+    precision,
+    amount,
+    debitAccountId,
+    creditAccountId
+) {
+    const { rows } = await pool.query(`
+        SELECT
+            j.id AS journal_id,
+            p.entry_type,
+            p.amount,
+            p.currency,
+            l.account_id,
+            l.account_scope,
+            l.system_account_type,
+            l.currency AS ledger_currency
+        FROM public.ledger_journals j
+        JOIN public.ledger_postings p
+            ON p.journal_id = j.id
+        JOIN public.ledger_accounts l
+            ON l.id = p.ledger_account_id
+        WHERE j.transaction_id = $1
+    `, [transactionId]);
+
+    assert.equal(rows.length, 2);
+
+    const debit = rows.find(row => row.entry_type === 'debit');
+    const credit = rows.find(row => row.entry_type === 'credit');
+
+    assert.ok(debit);
+    assert.ok(credit);
+    assert.equal(debit.journal_id, credit.journal_id);
+
+    for (const posting of rows) {
+        assert.equal(posting.currency.trim(), currency);
+        assert.equal(posting.ledger_currency.trim(), currency);
+
+        assert.equal(
+            day5MinorUnits(posting.amount, precision),
+            day5MinorUnits(amount, precision)
+        );
+    }
+
+    for (const [posting, accountId] of [
+        [debit, debitAccountId],
+        [credit, creditAccountId]
+    ]) {
+        assert.equal(posting.account_id, accountId);
+
+        if (accountId === null) {
+            assert.equal(posting.account_scope, 'system');
+            assert.equal(posting.system_account_type, 'clearing');
+        } else {
+            assert.equal(posting.account_scope, 'customer');
+        }
+    }
+}
+
+/**
+ * Verify deposits, withdrawals and same-currency transfers
+ * independently for every supported currency.
+ */
+for (const [currency, precision] of day5CurrencySpecifications) {
+    test(`Multi-currency financial transactions: ${currency}`, async () => {
+        const sender = await createTestCustomer();
+        const recipient = await createTestCustomer();
+
+        const source = await createTestAccount(
+            sender, 'current', currency
+        );
+
+        const destination = await createTestAccount(
+            recipient, 'current', currency
+        );
+
+        const depositAmount = precision === 0 ? '1000' : '1000.75';
+        const withdrawalAmount = precision === 0 ? '200' : '200.25';
+        const transferAmount = precision === 0 ? '300' : '300.15';
+
+        const deposited = day5MinorUnits(depositAmount, precision);
+        const withdrawn = day5MinorUnits(withdrawalAmount, precision);
+        const transferred = day5MinorUnits(transferAmount, precision);
+
+        // 1. Deposit
+        const deposit = await submitTransaction(sender, 'deposit', {
+            account_id: source.id,
+            amount: depositAmount,
+            description: `Day 5 ${currency} deposit test`
+        });
+
+        assert.equal(deposit.status, 201, JSON.stringify(deposit.body));
+        assert.equal(deposit.body.transaction.status, 'completed');
+        assert.equal(deposit.body.transaction.currency.trim(), currency);
+
+        assert.equal(
+            day5MinorUnits(
+                await getBalance(sender, source.id), precision
+            ),
+            deposited
+        );
+
+        await day5VerifyPostings(
+            deposit.body.transaction.id,
+            currency,
+            precision,
+            depositAmount,
+            null,
+            source.id
+        );
+
+        // 2. Withdrawal
+        const withdrawal = await submitTransaction(
+            sender, 'withdrawal', {
+                account_id: source.id,
+                amount: withdrawalAmount,
+                description: `Day 5 ${currency} withdrawal test`
+            }
+        );
+
+        assert.equal(
+            withdrawal.status, 201, JSON.stringify(withdrawal.body)
+        );
+
+        assert.equal(withdrawal.body.transaction.status, 'completed');
+        assert.equal(withdrawal.body.transaction.currency.trim(), currency);
+
+        assert.equal(
+            day5MinorUnits(
+                await getBalance(sender, source.id), precision
+            ),
+            deposited - withdrawn
+        );
+
+        await day5VerifyPostings(
+            withdrawal.body.transaction.id,
+            currency,
+            precision,
+            withdrawalAmount,
+            source.id,
+            null
+        );
+
+        // 3. Same-currency inter-customer transfer
+        const transfer = await submitTransaction(sender, 'transfer', {
+            source_account_id: source.id,
+            destination_account_id: destination.id,
+            amount: transferAmount,
+            description: `Day 5 ${currency} transfer test`
+        });
+
+        assert.equal(transfer.status, 201, JSON.stringify(transfer.body));
+        assert.equal(transfer.body.transaction.status, 'completed');
+        assert.equal(transfer.body.transaction.currency.trim(), currency);
+        assert.equal(transfer.body.destinationAccount, undefined);
+
+        const senderBalance = day5MinorUnits(
+            await getBalance(sender, source.id), precision
+        );
+
+        const recipientBalance = day5MinorUnits(
+            await getBalance(recipient, destination.id), precision
+        );
+
+        assert.equal(
+            senderBalance,
+            deposited - withdrawn - transferred
+        );
+
+        assert.equal(recipientBalance, transferred);
+
+        // Confirm conservation of customer funds.
+        assert.equal(
+            senderBalance + recipientBalance,
+            deposited - withdrawn
+        );
+
+        await day5VerifyPostings(
+            transfer.body.transaction.id,
+            currency,
+            precision,
+            transferAmount,
+            source.id,
+            destination.id
+        );
+
+        // Confirm recipient account privacy.
+        const unauthorized = await request(
+            `/api/accounts/${destination.id}`,
+            {
+                headers: {
+                    Authorization: `Bearer ${sender.token}`
+                }
+            }
+        );
+
+        assert.equal(unauthorized.status, 404);
+
+        console.log(
+            `PASSED: ${currency} deposit, withdrawal, transfer, ` +
+            `ledger integrity and account privacy`
+        );
+    });
+}
+
+
+// DAY 5: CURRENCY PRECISION AND COMPATIBILITY TESTS
+
+/**
+ * Confirm that a rejected transaction leaves no transaction record.
+ */
+async function day5VerifyRejectedTransaction(key) {
+    const { rows } = await pool.query(`
+        SELECT COUNT(*)::INTEGER AS count
+        FROM public.transactions
+        WHERE idempotency_key = $1
+    `, [key]);
+
+    assert.equal(rows[0].count, 0);
+}
+
+/**
+ * Reject excessive decimal precision for every supported currency.
+ */
+for (const [currency, precision] of day5CurrencySpecifications) {
+    test(`Currency precision rejection: ${currency}`, async () => {
+        const customer = await createTestCustomer();
+
+        const source = await createTestAccount(
+            customer, 'current', currency
+        );
+
+        const destination = await createTestAccount(
+            customer, 'savings', currency
+        );
+
+        const validAmount = precision === 0 ? '1000' : '1000.00';
+        const invalidAmount = precision === 0 ? '1.1' : '1.001';
+
+        const funding = await submitTransaction(
+            customer, 'deposit', {
+                account_id: source.id,
+                amount: validAmount
+            }
+        );
+
+        assert.equal(funding.status, 201);
+
+        const expectedBalance = day5MinorUnits(
+            validAmount, precision
+        );
+
+        const scenarios = [
+            ['deposit', {
+                account_id: source.id,
+                amount: invalidAmount
+            }],
+            ['withdrawal', {
+                account_id: source.id,
+                amount: invalidAmount
+            }],
+            ['transfer', {
+                source_account_id: source.id,
+                destination_account_id: destination.id,
+                amount: invalidAmount
+            }]
+        ];
+
+        for (const [type, data] of scenarios) {
+            const key = randomUUID();
+
+            const response = await submitTransaction(
+                customer, type, data, key
+            );
+
+            assert.equal(
+                response.status,
+                400,
+                `${currency} ${type}: ${JSON.stringify(response.body)}`
+            );
+
+            await day5VerifyRejectedTransaction(key);
+
+            assert.equal(
+                day5MinorUnits(
+                    await getBalance(customer, source.id),
+                    precision
+                ),
+                expectedBalance
+            );
+
+            assert.equal(
+                day5MinorUnits(
+                    await getBalance(customer, destination.id),
+                    precision
+                ),
+                0n
+            );
+        }
+
+        console.log(
+            `PASSED: ${currency} rejects excessive precision ` +
+            `for deposits, withdrawals and transfers`
+        );
+    });
+}
+
+/**
+ * Reject cross-currency transfers without financial changes.
+ */
+test('Cross-currency transfers are rejected atomically', async () => {
+    const customer = await createTestCustomer();
+
+    const gbp = await createTestAccount(
+        customer, 'current', 'GBP'
+    );
+
+    const usd = await createTestAccount(
+        customer, 'current', 'USD'
+    );
+
+    const jpy = await createTestAccount(
+        customer, 'current', 'JPY'
+    );
+
+    const accounts = [
+        [gbp, 2, '100.00'],
+        [usd, 2, '100.00'],
+        [jpy, 0, '100']
+    ];
+
+    for (const [account, precision, amount] of accounts) {
+        const response = await submitTransaction(
+            customer, 'deposit', {
+                account_id: account.id,
+                amount
+            }
+        );
+
+        assert.equal(response.status, 201);
+    }
+
+    for (const [source] of accounts) {
+        for (const [destination] of accounts) {
+            if (source.id === destination.id) {
+                continue;
+            }
+
+            const key = randomUUID();
+
+            const response = await submitTransaction(
+                customer, 'transfer', {
+                    source_account_id: source.id,
+                    destination_account_id: destination.id,
+                    amount: '10'
+                },
+                key
+            );
+
+            assert.equal(
+                response.status,
+                400,
+                JSON.stringify(response.body)
+            );
+
+            await day5VerifyRejectedTransaction(key);
+
+            for (const [account, precision, amount] of accounts) {
+                assert.equal(
+                    day5MinorUnits(
+                        await getBalance(customer, account.id),
+                        precision
+                    ),
+                    day5MinorUnits(amount, precision)
+                );
+            }
+        }
+    }
+
+    console.log(
+        'PASSED: All six cross-currency transfer directions rejected'
+    );
+});
+
+
+// DAY 5: INACTIVE CURRENCY TRANSACTION TESTS
+
+test('Inactive currency transaction restrictions', async (t) => {
+    if (TEST_DATABASE !== 'fintrans_rollback_test') {
+        t.skip('Requires the isolated rollback database');
+        return;
+    }
+
+    const phase = process.env.FINTRANS_INACTIVE_TEST_PHASE;
+
+    if (!['prepare', 'verify'].includes(phase)) {
+        t.skip('Requires explicit inactive currency test phase');
+        return;
+    }
+
+    const { readFile, writeFile } = await import('node:fs/promises');
+
+    const fixturePath = process.env.FINTRANS_INACTIVE_FIXTURE;
+
+    assert.ok(fixturePath, 'Fixture path must be explicitly supplied');
+
+    const { rows: currencies } = await pool.query(`
+        SELECT is_active
+        FROM public.currencies
+        WHERE code = 'ZMW'
+    `);
+
+    assert.equal(currencies.length, 1);
+
+    if (phase === 'prepare') {
+        assert.equal(currencies[0].is_active, true);
+
+        const customer = await createTestCustomer();
+
+        const source = await createTestAccount(
+            customer, 'current', 'ZMW'
+        );
+
+        const destination = await createTestAccount(
+            customer, 'savings', 'ZMW'
+        );
+
+        const funding = await submitTransaction(
+            customer, 'deposit', {
+                account_id: source.id,
+                amount: '1000.00'
+            }
+        );
+
+        assert.equal(funding.status, 201);
+
+        assert.equal(
+            day5MinorUnits(
+                await getBalance(customer, source.id), 2
+            ),
+            100000n
+        );
+
+        await writeFile(
+            fixturePath,
+            JSON.stringify({
+                database: TEST_DATABASE,
+                customer,
+                sourceId: source.id,
+                destinationId: destination.id
+            }),
+            { mode: 0o600, flag: 'wx' }
+        );
+
+        console.log('PASSED: Funded ZMW test accounts prepared');
+        return;
+    }
+
+    assert.equal(currencies[0].is_active, false);
+
+    const fixture = JSON.parse(
+        await readFile(fixturePath, 'utf8')
+    );
+
+    assert.equal(fixture.database, TEST_DATABASE);
+
+    const { customer, sourceId, destinationId } = fixture;
+
+    const scenarios = [
+        ['deposit', {
+            account_id: sourceId,
+            amount: '10.00'
+        }],
+        ['withdrawal', {
+            account_id: sourceId,
+            amount: '10.00'
+        }],
+        ['transfer', {
+            source_account_id: sourceId,
+            destination_account_id: destinationId,
+            amount: '10.00'
+        }]
+    ];
+
+    for (const [type, data] of scenarios) {
+        const key = randomUUID();
+
+        const response = await submitTransaction(
+            customer, type, data, key
+        );
+
+        assert.equal(
+            response.status,
+            400,
+            `${type}: ${JSON.stringify(response.body)}`
+        );
+
+        await day5VerifyRejectedTransaction(key);
+
+        const { rows: balances } = await pool.query(`
+            SELECT id, balance
+            FROM public.accounts
+            WHERE id IN ($1, $2)
+        `, [sourceId, destinationId]);
+
+        assert.equal(balances.length, 2);
+
+        const source = balances.find(
+            account => account.id === sourceId
+        );
+
+        const destination = balances.find(
+            account => account.id === destinationId
+        );
+
+        assert.ok(source);
+        assert.ok(destination);
+
+        assert.equal(
+            day5MinorUnits(source.balance, 2),
+            100000n
+        );
+
+        assert.equal(
+            day5MinorUnits(destination.balance, 2),
+            0n
+        );
+
+        console.log(`PASSED: Inactive ZMW ${type} rejected`);
+    }
+
+    // Confirm that active currencies remain operational.
+    const gbp = await createTestAccount(
+        customer, 'current', 'GBP'
+    );
+
+    const deposit = await submitTransaction(
+        customer, 'deposit', {
+            account_id: gbp.id,
+            amount: '10.00'
+        }
+    );
+
+    assert.equal(deposit.status, 201);
+
+    assert.equal(
+        day5MinorUnits(await getBalance(customer, gbp.id), 2),
+        1000n
+    );
+
+    console.log('PASSED: Customer balances preserved');
+    console.log('PASSED: Active GBP transactions remain operational');
+});
+
+
+// DAY 5: MULTI-CURRENCY REVERSAL TESTS
+
+for (const [currency, precision] of day5CurrencySpecifications) {
+
+    test(`Multi-currency reversals: ${currency}`, async () => {
+
+        const customer = await createTestCustomer();
+        const recipient = await createTestCustomer();
+        const administrator = await createTestAdministrator();
+
+        const source = await createTestAccount(
+            customer, 'current', currency
+        );
+
+        const destination = await createTestAccount(
+            recipient, 'current', currency
+        );
+
+        const fundingAmount = precision === 0
+            ? '1000' : '1000.75';
+
+        const operationAmount = precision === 0
+            ? '200' : '200.25';
+
+        const fundingUnits = day5MinorUnits(
+            fundingAmount, precision
+        );
+
+        async function verifyBalances(sourceUnits, destinationUnits) {
+            assert.equal(
+                day5MinorUnits(
+                    await getBalance(customer, source.id),
+                    precision
+                ),
+                sourceUnits
+            );
+
+            assert.equal(
+                day5MinorUnits(
+                    await getBalance(recipient, destination.id),
+                    precision
+                ),
+                destinationUnits
+            );
+        }
+
+        async function verifyReversal(
+            original,
+            expectedType,
+            debitAccountId,
+            creditAccountId
+        ) {
+            const reason = `Multi-currency ${currency} reversal test`;
+            const key = randomUUID();
+
+            const response = await submitReversal(
+                administrator,
+                original.id,
+                reason,
+                key
+            );
+
+            assert.equal(
+                response.status,
+                201,
+                JSON.stringify(response.body)
+            );
+
+            assert.equal(response.body.replayed, false);
+
+            const reversal = response.body.transaction;
+
+            assert.notEqual(reversal.id, original.id);
+
+            assert.equal(
+                reversal.reversal_of_transaction_id,
+                original.id
+            );
+
+            assert.equal(
+                reversal.transaction_type,
+                expectedType
+            );
+
+            assert.equal(reversal.status, 'completed');
+            assert.equal(reversal.currency.trim(), currency);
+
+            assert.equal(
+                day5MinorUnits(reversal.amount, precision),
+                day5MinorUnits(original.amount, precision)
+            );
+
+            assert.equal(
+                reversal.source_account_id,
+                debitAccountId
+            );
+
+            assert.equal(
+                reversal.destination_account_id,
+                creditAccountId
+            );
+
+            await day5VerifyPostings(
+                reversal.id,
+                currency,
+                precision,
+                original.amount,
+                debitAccountId,
+                creditAccountId
+            );
+
+            const originalRecord = await pool.query(`
+                SELECT status, amount, currency,
+                       reversal_of_transaction_id
+                FROM public.transactions
+                WHERE id = $1
+            `, [original.id]);
+
+            assert.equal(originalRecord.rowCount, 1);
+
+            assert.equal(
+                originalRecord.rows[0].status,
+                'completed'
+            );
+
+            assert.equal(
+                originalRecord.rows[0].amount,
+                original.amount
+            );
+
+            assert.equal(
+                originalRecord.rows[0].currency.trim(),
+                currency
+            );
+
+            assert.equal(
+                originalRecord.rows[0].reversal_of_transaction_id,
+                null
+            );
+
+            const audit = await pool.query(`
+                SELECT user_id, status, details
+                FROM public.audit_logs
+                WHERE resource_id = $1
+                  AND action = 'TRANSACTION_REVERSAL'
+            `, [reversal.id]);
+
+            assert.equal(audit.rowCount, 1);
+            assert.equal(audit.rows[0].user_id, administrator.id);
+            assert.equal(audit.rows[0].status, 'success');
+            assert.equal(audit.rows[0].details.reason, reason);
+
+            assert.equal(
+                audit.rows[0].details.original_transaction_id,
+                original.id
+            );
+
+            const replay = await submitReversal(
+                administrator,
+                original.id,
+                reason,
+                key
+            );
+
+            assert.ok(
+                [200, 201].includes(replay.status),
+                JSON.stringify(replay.body)
+            );
+
+            assert.equal(replay.body.replayed, true);
+            assert.equal(replay.body.transaction.id, reversal.id);
+
+            const count = await pool.query(`
+                SELECT COUNT(*)::INTEGER AS total
+                FROM public.transactions
+                WHERE reversal_of_transaction_id = $1
+            `, [original.id]);
+
+            assert.equal(count.rows[0].total, 1);
+
+            const auditCount = await pool.query(`
+                SELECT COUNT(*)::INTEGER AS total
+                FROM public.audit_logs
+                WHERE resource_id = $1
+                  AND action = 'TRANSACTION_REVERSAL'
+            `, [reversal.id]);
+
+            assert.equal(auditCount.rows[0].total, 1);
+        }
+
+        // Fund the source account.
+        const funding = await submitTransaction(
+            customer, 'deposit', {
+                account_id: source.id,
+                amount: fundingAmount
+            }
+        );
+
+        assert.equal(funding.status, 201);
+
+        await verifyBalances(fundingUnits, 0n);
+
+        // Verify deposit reversal.
+        const deposit = await submitTransaction(
+            customer, 'deposit', {
+                account_id: source.id,
+                amount: operationAmount
+            }
+        );
+
+        assert.equal(deposit.status, 201);
+
+        await verifyReversal(
+            deposit.body.transaction,
+            'withdrawal',
+            source.id,
+            null
+        );
+
+        await verifyBalances(fundingUnits, 0n);
+
+        // Verify withdrawal reversal.
+        const withdrawal = await submitTransaction(
+            customer, 'withdrawal', {
+                account_id: source.id,
+                amount: operationAmount
+            }
+        );
+
+        assert.equal(withdrawal.status, 201);
+
+        await verifyReversal(
+            withdrawal.body.transaction,
+            'deposit',
+            null,
+            source.id
+        );
+
+        await verifyBalances(fundingUnits, 0n);
+
+        // Verify inter-customer transfer reversal.
+        const transfer = await submitTransaction(
+            customer, 'transfer', {
+                source_account_id: source.id,
+                destination_account_id: destination.id,
+                amount: operationAmount
+            }
+        );
+
+        assert.equal(transfer.status, 201);
+
+        await verifyReversal(
+            transfer.body.transaction,
+            'transfer',
+            destination.id,
+            source.id
+        );
+
+        await verifyBalances(fundingUnits, 0n);
+
+        console.log(`PASSED: ${currency} deposit reversal`);
+        console.log(`PASSED: ${currency} withdrawal reversal`);
+        console.log(`PASSED: ${currency} transfer reversal`);
+        console.log(`PASSED: ${currency} ledger and audit integrity`);
+        console.log(`PASSED: ${currency} reversal idempotency`);
+    });
+}

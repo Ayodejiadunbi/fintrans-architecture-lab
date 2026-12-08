@@ -906,8 +906,12 @@ const verifyExistingTransfer = (transaction, request) => {
 };
 
 /**
- * Transfers money between two accounts belonging
- * to the authenticated customer.
+ * Transfers money between active accounts using
+ * the same supported currency.
+ *
+ * The source account must belong to the authenticated
+ * customer. The destination account may belong to
+ * the same customer or another registered customer.
  *
  * Uses PostgreSQL transactions, row-level locking,
  * idempotency and atomic debit and credit operations.
@@ -960,8 +964,10 @@ export const transferMoney = async (transferData) => {
         );
     }
 
-    // Validate and format the monetary amount.
-    const validatedAmount = validateAmount(amount);
+    // Validate the general monetary format before acquiring
+    // a database connection or locking customer accounts.
+    // Currency-specific precision will be checked later.
+    validateAmount(amount, 3);
 
     // Validate the optional transaction description.
     if (
@@ -1029,16 +1035,23 @@ export const transferMoney = async (transferData) => {
         }
 
         // Prevent transfers between incompatible currencies.
-        // Currency conversion is not supported at this stage.
+        // Cross-currency transfers require the FX service.
         if (
-            sourceAccount.currency !== destinationAccount.currency ||
-            sourceAccount.currency !== 'GBP'
+            sourceAccount.currency !== destinationAccount.currency
         ) {
             throw createServiceError(
-                'Unsupported or incompatible account currency',
+                'Incompatible account currencies',
                 400
             );
         }
+
+        // Validate currency activation and the original amount
+        // using the authoritative currency precision.
+        const validatedAmount = await validateCurrencyAmount(
+            client,
+            sourceAccount.currency,
+            amount
+        );
 
         // Prepare the details used for idempotency comparison.
         const requestDetails = {

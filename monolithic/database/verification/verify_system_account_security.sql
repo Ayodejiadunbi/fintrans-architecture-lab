@@ -9,6 +9,24 @@
 -- ============================================================
 
 
+-- Enforce authorised testing database.
+
+\set ON_ERROR_STOP on
+
+DO $$
+BEGIN
+    IF current_database() NOT IN (
+        'fintrans_integration_test',
+        'fintrans_rollback_test',
+        'fintrans_migration_007_replay_test'
+    ) THEN
+        RAISE EXCEPTION
+            'Security verification requires an authorised testing database.';
+    END IF;
+END;
+$$;
+
+
 -- Begin an isolated database test transaction.
 
 BEGIN;
@@ -91,7 +109,7 @@ $$;
 ROLLBACK;
 
 
--- Confirm that the eight legitimate clearing accounts remain
+-- Confirm that the 24 legitimate clearing accounts remain
 -- and that no unauthorised system accounts were created.
 
 SELECT
@@ -114,5 +132,30 @@ WHERE account_scope = 'system';
 
 
 -- ============================================================
+
+-- Assert the expected clearing account count.
+
+DO $$
+DECLARE
+    clearing_count INTEGER;
+BEGIN
+    SELECT COUNT(*)
+    INTO clearing_count
+    FROM public.ledger_accounts
+    WHERE account_scope = 'system'
+    AND system_account_type = 'clearing';
+
+    IF clearing_count <> 24 THEN
+        RAISE EXCEPTION
+            'TEST FAILED: Expected 24 clearing accounts, found %.',
+            clearing_count;
+    END IF;
+
+    RAISE NOTICE
+        'TEST PASSED: All 24 system clearing accounts remain present.';
+END;
+$$;
+
+
 -- END OF SECURITY REGRESSION TEST
 -- ============================================================

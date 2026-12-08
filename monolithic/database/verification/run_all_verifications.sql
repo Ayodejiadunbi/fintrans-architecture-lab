@@ -4,7 +4,7 @@
 -- MODULE: Central Database Verification Runner
 --
 -- PURPOSE:
--- Execute all 82 automated financial tests and assertions,
+-- Execute all 154 automated financial tests and assertions,
 -- followed by customer and system reconciliation reports.
 --
 -- SAFETY:

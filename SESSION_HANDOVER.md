@@ -5,10 +5,10 @@
 - Date: 8 December 2026
 - Architecture: Monolithic
 - Branch: develop
-- Previous committed checkpoint: 86eb331
-- Current phase: Day 5 final documentation
-- Milestones completed: 14 of 15
-- Next development phase: Day 6
+- Latest pushed development checkpoint: ee08c6c
+- Current phase: Day 6 governance documentation
+- Day 5 milestones completed: 15 of 15
+- Next development task: Day 6, milestone 2, step 2.4.1
 
 ## 2. Completed Implementation
 
@@ -87,7 +87,7 @@ The final integration regression subsequently passed.
 
 No repository relocation was performed.
 
-## 7. Outstanding Day 5 Tasks
+## 7. Historical Day 5 Tasks
 
 - Create AGENTS.md.
 - Review final documentation and source changes.
@@ -149,7 +149,7 @@ existing double-entry accounting guarantees.
 FinTrans Global remains an academic prototype.
 No real customer funds may be processed.
 
-## 11. Exact Next Task
+## 11. Historical Day 5 Next Task
 
 Complete AGENTS.md and the final Day 5 repository
 review before beginning Day 6 implementation.
@@ -192,3 +192,269 @@ The master product specification must be consulted
 before introducing new product functionality.
 
 The database guard rejection path remains untested.
+
+
+## 13. Day 6 Governance and Development Handover
+
+Date: 8 December 2026.
+
+This section supersedes all earlier checkpoint and
+outstanding-task entries where applicable.
+
+### 13.1 Completed development
+
+- Days 1–5 completed.
+- Day 5 milestones: 15 of 15.
+- Day 5 changes committed and pushed to develop.
+- Latest pushed development checkpoint: ee08c6c.
+- Original roadmap completion: 5 of 47 days (10.64%).
+- Day 6 architectural assessment completed.
+- Day 6 country reference design approved.
+- Implementation paused for permanent governance documentation.
+
+### 13.2 Verified financial database baseline
+
+- Supported currencies: 24.
+- Active currencies: 24.
+- African currencies: 17.
+- Two-decimal currencies: 19.
+- Zero-decimal currencies: 5.
+- Dedicated countries table: not implemented.
+- Dedicated country_currencies table: not implemented.
+- Existing financial ledger safeguards remain unchanged.
+
+### 13.3 Mandatory country reference governance
+
+The project owner approved the FinTrans Global
+International Country Reference and Regulatory
+Governance Law on 8 December 2026.
+
+Mandatory requirements:
+
+- Comprehensive ISO 3166-1 country and territory reference.
+- Target 249 officially assigned entries, subject to verification.
+- Preserve all 24 supported currencies.
+- Many-to-many country-currency relationships.
+- Separate geographical reference from regulatory eligibility.
+- Default-deny regulatory eligibility.
+- Authorised read-only application access to reference data.
+- Authoritative dataset validation and provenance.
+- Controlled forward database migrations.
+- Equivalent datasets and policies across both architectures.
+- Preservation of all existing financial integrity safeguards.
+
+Country registration does not constitute regulatory
+approval or commercial authorisation.
+
+Implementation remains pending.
+
+### 13.4 Permanent project governance documents
+
+Consult these documents before architectural,
+functional or interface changes:
+
+- AGENTS.md
+- MASTER_PROJECT_SPECIFICATION.md
+- PROJECT_PROGRESS.md
+- SESSION_HANDOVER.md
+- documentation/governance/FINTRANS_GOVERNANCE_POLICY.md
+- documentation/governance/FINTRANS_PRODUCT_REGISTRY.md
+- documentation/governance/FINTRANS_COUNTRY_REFERENCE_LAW.md
+- documentation/governance/FinTrans_Global_Country_Reference_Governance_Law.pdf
+- documentation/architecture/decisions/ADR-001-country-reference-and-regulatory-eligibility.md
+
+The country governance PDF has been copied into the
+repository. Copy integrity and textual content have been
+verified. Document body visual inspection passed; footer visual confirmation remains outstanding.
+
+### 13.5 Approved application structure
+
+Preserve the following exact names and order:
+
+1. FinTrans Banking
+2. FinTrans Connect
+3. FinTrans Express
+4. FinTrans Global Finance
+5. FinTrans Pay
+6. FinTrans Cards
+7. FinTrans Insights
+8. FinTrans AI
+
+Never rename, remove, merge, replace, reorder or omit
+approved applications without explicit owner approval.
+
+Preserve all 15 approved FinTrans Pay features
+as recorded in the official product registry.
+
+FinTrans Pay must be carried forward incrementally
+in both architectures, including its independently
+developed core payment engine, protected purchases,
+shipment tracking, conditional release of funds
+and protected business payments.
+
+External regulated financial rails and courier
+integrations remain simulated for the academic prototype.
+
+Expanded implementation scope and scheduling
+remain subject to review.
+
+### 13.6 Mandatory desktop and mobile interface amendment
+
+Approved by Ayodeji Sunday Adunbi, project owner,
+on 8 December 2026.
+
+Security and Help Centre are mandatory platform-wide
+services on both desktop and mobile interfaces.
+
+Requirements:
+
+- Dedicated Security and Help Centre desktop navigation.
+- Visible Security and Help Centre mobile home shortcuts.
+- Dedicated Security and Help Centre sections in More.
+- Easily accessible emergency fraud reporting.
+- Equivalent security and support capabilities across devices.
+- Preserve existing approved navigation and functionality.
+- Preserve purple, lilac and white branding.
+- Preserve all eight approved applications.
+
+Security capabilities include:
+
+- Biometric authentication on supported devices.
+- Multi-factor authentication.
+- Transaction PIN management.
+- Device and active session management.
+- Emergency account freeze.
+- Security alerts.
+- Password management.
+- Fraud and suspicious activity reporting.
+
+Help Centre capabilities include:
+
+- FinTrans AI assistance.
+- Human live chat.
+- Telephone and email support.
+- Support tickets and complaint tracking.
+- Frequently asked questions.
+- Payment dispute assistance.
+- Emergency security escalation.
+
+FinTrans AI must never request passwords, transaction
+PINs or OTPs, or independently authorise transactions.
+
+Security and Help Centre are not additional applications.
+
+Only the project owner may authorise changes to
+these approved interface requirements.
+
+Updated interface images, permanent governance
+amendments, frontend implementation and acceptance
+testing remain pending.
+
+### 13.7 Approved post-dissertation direction
+
+The 2027 strategic focus before commercialisation includes:
+
+- FinTrans Code Masterclass.
+- Advanced database engineering.
+- Incremental TypeScript adoption.
+- Python for AI, fraud analysis and analytics.
+- Selective Go adoption for measured bottlenecks.
+- Advanced cybersecurity and scalability.
+- Operational resilience and regulatory readiness.
+
+Detailed technology allocation and schedules
+remain subject to approval.
+
+The current dissertation implementation continues
+with Node.js and JavaScript to preserve architectural
+comparability.
+
+### 13.8 Exact next development tasks
+
+Complete the current documentation exercise:
+
+1. Update and verify SESSION_HANDOVER.md.
+2. Incorporate the approved interface amendment into
+   AGENTS.md, the master specification, governance
+   policy and project progress.
+3. Record frontend design and acceptance requirements.
+4. Country governance PDF textual verification completed;
+   document body visual inspection passed; footer visual confirmation remains outstanding.
+5. Perform final documentation consistency checks.
+6. Review repository changes and security checks.
+7. Commit and push approved documentation changes.
+
+Then resume:
+
+Day 6 — Milestone 2 — Step 2.4.1.
+
+Check country reference dataset tooling availability:
+
+    python3 -c "import pycountry; print('Package version:', pycountry.__version__); print('Countries and territories:', len(list(pycountry.countries)))"
+
+Inspect the result before proceeding.
+
+Validate authoritative country and currency mapping
+data before implementing migration 008.
+
+Do not modify completed historical migrations.
+
+Do not restart completed Day 5 implementation.
+
+### 13.9 Outstanding limitations
+
+- Country reference migration remains pending.
+- Regulatory eligibility remains unimplemented.
+- Foreign exchange remains unimplemented.
+- International remittance remains unimplemented.
+- Frontend and microservices remain pending.
+- Formal performance experiments remain pending.
+- Full cybersecurity assessment remains pending.
+- Database guard rejection path remains untested.
+- New governance documentation remains uncommitted.
+- Original roadmap and expanded scope require review.
+
+No application logic or database changes were made
+during the current governance documentation exercise.
+
+FinTrans Global remains an academic prototype.
+No real customer funds may be processed.
+
+
+## Final Governance Documentation Verification
+
+Date: 8 December 2026.
+
+- All 10 required documentation files verified.
+- Interface governance consistency checks passed.
+- All eight approved application names and order verified.
+- All 20 frontend acceptance criteria documented.
+- Country reference governance requirements preserved.
+- Governance PDF copy integrity verified.
+- Governance PDF textual verification passed.
+- Governance PDF body visual inspection passed.
+- PDF footer confirmed through text extraction;
+  visual confirmation remains outstanding.
+- Six-document interface governance amendment completed.
+- Repository status review identified only the ten
+  intended documentation files.
+
+Frontend specification:
+
+documentation/frontend/FINTRANS_INTERFACE_REQUIREMENTS.md
+
+Remaining tasks:
+
+- Final Git diff review.
+- Staged documentation security review.
+- Commit approved documentation changes.
+- Push reviewed commit to develop.
+
+Resume Day 6, milestone 2, step 2.4.1 after
+completing the repository review and publication.
+
+No application code or database schema changes
+were made during this documentation exercise.
+
+Updated interface images, frontend implementation
+and acceptance test execution remain pending.

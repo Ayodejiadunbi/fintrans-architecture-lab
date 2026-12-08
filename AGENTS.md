@@ -272,3 +272,128 @@ approved master project specification.
 
 They do not replace or override approved
 product requirements.
+
+
+## 15. International Country Reference and Regulatory Governance
+
+Authority: Ayodeji Sunday Adunbi, Project Owner.
+Effective date: 8 December 2026.
+Status: Approved governance law; implementation pending.
+
+The FinTrans Global Country Reference and Regulatory
+Governance Law supplements all existing governance
+and engineering requirements.
+
+Mandatory requirements:
+
+- Maintain comprehensive ISO 3166-1 country and
+  territory reference data, targeting all 249
+  officially assigned entries, subject to verification.
+- Preserve the existing 24 supported currencies,
+  including 17 African currencies.
+- Maintain many-to-many country-currency relationships.
+- Separate geographical reference data from currency
+  support, regulatory eligibility and commercial availability.
+- Enforce default-deny regulatory eligibility.
+- Restrict the application role to authorised read-only
+  access to country and currency reference data.
+- Validate reference data against authoritative standards.
+- Record dataset sources, versions and provenance.
+- Maintain equivalent reference datasets and regulatory
+  policies in both architectures.
+- Introduce country reference infrastructure through
+  controlled forward database migrations.
+- Preserve previously completed database migrations.
+- Preserve all eight approved applications, existing
+  functionality, branding and financial safeguards.
+
+Country registration does not constitute regulatory
+approval, commercial authorisation or permission to
+process financial transactions.
+
+All existing governance laws remain binding.
+
+Only the project owner may authorise amendments to
+these approved requirements.
+
+Record approved changes in the master specification,
+architecture decision records, project progress and
+session handover documentation.
+
+Distinguish approved requirements from implemented
+and independently verified functionality.
+
+
+## 16. Mandatory Desktop and Mobile Interface Governance
+
+Authority: Ayodeji Sunday Adunbi, Project Owner.
+
+Effective date: 8 December 2026.
+
+Status: Approved mandatory requirements; implementation pending.
+
+### Mandatory interface requirements
+
+- Security and Help Centre must be accessible on both
+  desktop and mobile interfaces.
+- Provide dedicated Security and Help Centre desktop navigation.
+- Provide visible Security and Help Centre mobile home shortcuts.
+- Provide dedicated Security and Help Centre sections
+  within the mobile More menu.
+- Emergency fraud reporting must be easily accessible.
+- Maintain equivalent security and customer support
+  capabilities across desktop and mobile.
+- Preserve existing approved navigation and functionality.
+- Preserve purple, lilac and white branding.
+- Preserve all eight approved applications.
+
+### Security capabilities
+
+- Biometric authentication on supported devices.
+- Multi-factor authentication.
+- Transaction PIN management.
+- Device management.
+- Active session management.
+- Emergency account freeze.
+- Security alerts.
+- Password management.
+- Fraud and suspicious activity reporting.
+
+### Help Centre capabilities
+
+- FinTrans AI customer assistance.
+- Human live chat.
+- Telephone support.
+- Email support.
+- Support tickets and complaint tracking.
+- Frequently asked questions.
+- Payment dispute assistance.
+- Emergency security escalation.
+
+### Product structure protection
+
+Security and Help Centre are platform-wide services
+supporting all eight approved FinTrans applications.
+
+They must not be classified as additional applications.
+
+FinTrans AI must never request passwords, transaction
+PINs or OTPs, or independently authorise financial
+transactions.
+
+### Engineering enforcement
+
+- Include these requirements in frontend development.
+- Include these requirements in desktop and mobile
+  design acceptance testing.
+- Verify navigation accessibility and functional parity.
+- Enforce backend authentication and authorisation
+  for sensitive security operations.
+- Do not present simulated support or security
+  capabilities as live production services.
+- Distinguish approved requirements from implemented
+  and verified functionality.
+- Preserve all previously approved governance laws.
+
+Only Ayodeji Sunday Adunbi, the project owner,
+may authorise amendments to these requirements.

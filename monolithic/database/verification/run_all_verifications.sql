@@ -4,7 +4,7 @@
 -- MODULE: Central Database Verification Runner
 --
 -- PURPOSE:
--- Execute all 154 automated financial tests and assertions,
+-- Execute all 162 automated financial tests and assertions,
 -- followed by customer and system reconciliation reports.
 --
 -- SAFETY:
@@ -219,6 +219,18 @@ SELECT current_database() IN (
 
 
 -- ============================================================
+-- SUITE 14: COUNTRY REFERENCE INTEGRITY
+-- ============================================================
+
+-- Verify country identifiers, reference relationships,
+-- dataset consistency and application-role permissions.
+
+\echo 'SUITE 14: Country reference integrity - 8 assertions'
+
+\ir verify_country_reference.sql
+
+
+-- ============================================================
 -- FINAL VERIFICATION STATUS
 -- ============================================================
 
@@ -227,7 +239,7 @@ SELECT current_database() IN (
 
 \echo '================================================'
 \echo 'FINTRANS DATABASE VERIFICATION COMPLETED'
-\echo 'ALL 154 AUTOMATED TESTS AND ASSERTIONS PASSED'
+\echo 'ALL 162 AUTOMATED TESTS AND ASSERTIONS PASSED'
 \echo 'CUSTOMER RECONCILIATION COMPLETED'
 \echo 'SYSTEM RECONCILIATION COMPLETED'
 \echo '================================================'

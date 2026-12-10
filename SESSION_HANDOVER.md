@@ -458,3 +458,83 @@ were made during this documentation exercise.
 
 Updated interface images, frontend implementation
 and acceptance test execution remain pending.
+
+
+## Day 6 - Milestone 2: Country Reference Implementation
+
+Date: 10 December 2026.
+
+### Implementation completed
+
+- Implemented migration 008_create_country_reference.sql.
+- Created countries and country_currencies reference tables.
+- Populated 249 country reference records.
+- Populated 103 country-currency relationships.
+- Preserved all 24 supported currencies and monetary precision.
+- Established read-only reference access for fintrans_app.
+- Applied migration 008 to all three authorised test databases.
+- Verified identical reference datasets across all three databases.
+- Preserved separation between geographical reference data,
+  regulatory eligibility and commercial service availability.
+
+### Dataset provenance
+
+- Country dataset: pycountry version 24.6.1.
+- Currency relationships: SIX ISO 4217 reference publication,
+  dated 17 September 2026.
+- Country checksum: 3e8afe76bdf98f18da3858c54ad336cc.
+- Relationship checksum: 17fc4bbb951c02ca06f26c71580fe3f9.
+
+### Automated verification
+
+- Added verify_country_reference.sql with eight assertions.
+- Integrated country verification as Suite 14.
+- Increased central verification coverage from 154 to 162 assertions.
+- Integration database: 162/162 assertions passed.
+- Rollback database: 162/162 assertions passed.
+- Standalone country verification: 24/24 assertion executions
+  across three test databases.
+- Application regression: 108 total tests, 100 passed,
+  zero failed, zero cancelled and eight expected skips.
+- Application regression duration: 172137.403208 milliseconds.
+- Application regression exit code: 0.
+- Customer and system reconciliation completed successfully.
+- No financial integrity regressions detected by executed tests.
+
+### Modified implementation files
+
+- monolithic/database/migrations/008_create_country_reference.sql
+- monolithic/database/verification/verify_country_reference.sql
+- monolithic/database/verification/run_all_verifications.sql
+
+### Outstanding limitations
+
+- Fresh migration replay from scratch remains outstanding.
+- Main development database remains intentionally unchanged.
+- Eight isolated rollback application tests were not rerun
+  during the current application regression.
+- Migration and verification guard rejection paths require testing.
+- Country reference data does not establish regulatory eligibility.
+- Controlled forward deployment procedure remains outstanding.
+- Country implementation commit and push remain pending.
+
+### Previous checkpoint clarification
+
+Governance documentation was committed and pushed successfully
+under commit b28e607. Earlier pending publication statements
+are retained as historical records and superseded by this checkpoint.
+
+### Next development task
+
+Complete repository review, commit and publish the country
+reference implementation.
+
+Proceed to Day 6, Milestone 3:
+Country-Based Regulatory Eligibility.
+
+Implement a separate regulatory eligibility model with
+default-deny behaviour, preserving all approved FinTrans
+applications, financial integrity and security requirements.
+
+FinTrans Global remains an academic prototype.
+No real customer funds may be processed.

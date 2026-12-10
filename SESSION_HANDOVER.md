@@ -538,3 +538,152 @@ applications, financial integrity and security requirements.
 
 FinTrans Global remains an academic prototype.
 No real customer funds may be processed.
+
+## Day 6 - Milestone 3: Country-Based Regulatory Eligibility
+
+Date: 10 December 2026.
+
+### Implementation completed
+
+- Implemented migration 009_create_regulatory_foundation.sql.
+- Created regulatory_profiles, financial_services and
+  service_eligibility tables.
+- Established 249 restricted simulated regulatory profiles.
+- Implemented migration 010_create_regulatory_policy_engine.sql.
+- Registered 14 internal financial service capabilities.
+- Implemented public.is_country_service_eligible(TEXT, TEXT).
+- Established default-deny regulatory eligibility.
+- Verified denial across all 3486 country-service combinations.
+- Preserved all 24 active currencies and 103 country-currency
+  relationships.
+- Applied both migrations to all three authorised test databases.
+- Preserved all eight approved FinTrans applications.
+
+### Regulatory policy controls
+
+Eligibility requires:
+
+- An active country.
+- A permitted simulated regulatory profile.
+- A currently effective regulatory profile.
+- An active financial service.
+- Explicit service permission.
+- A currently effective service permission.
+
+Unknown, malformed, missing, inactive, suspended, prohibited,
+expired and unauthorised combinations are denied.
+
+The application role can read and evaluate regulatory policies
+but cannot perform the tested unauthorised policy modifications.
+
+The eligibility function uses SECURITY INVOKER, STABLE volatility
+and a fixed search path. PUBLIC execution privileges are revoked.
+
+### Verified test environments
+
+- fintrans_integration_test
+- fintrans_rollback_test
+- fintrans_migration_007_replay_test
+
+The main development database remains intentionally unchanged.
+
+### Automated verification results
+
+- Added verify_regulatory_eligibility.sql with 12 assertions.
+- Integrated regulatory verification as Suite 15.
+- Increased central verification coverage from 162 to 174 assertions.
+- Standalone regulatory verification: 36/36 assertion executions
+  across three test databases.
+- Full database regression: 174/174 assertions passed on the
+  integration database.
+- Full database regression: 174/174 assertions passed on the
+  rollback database.
+- Post-rollback database verification: 174/174 assertions passed.
+- Total central database regression executions: 522/522.
+
+Application regression:
+
+- Standard application tests: 100/100 passed.
+- Six isolated fault-injection tests: 6/6 passed.
+- Two isolated inactive-currency tests: 2/2 passed.
+- All 108 application tests passed across the appropriate runs.
+- Zero failed or cancelled application tests.
+- Standard application regression duration: 170184.999125 ms.
+- Fault-injection regression duration: 11410.889375 ms.
+- Inactive-currency verification duration: 1254.249958 ms,
+  excluding fixture preparation and restoration.
+
+Permanent regulatory verification:
+
+- verify_regulatory_policy_behavior.sql: 29 checks per database.
+- Behavioural verification: 87/87 check executions.
+- verify_regulatory_role_security.sql: 9 checks per database.
+- Application-role security: 27/27 check executions.
+- All synthetic regulatory policy changes rolled back successfully.
+- All temporary fault-injection triggers and functions removed.
+- All 24 currencies restored to active status.
+- Customer and system reconciliation completed successfully.
+
+Selected regression totals:
+
+- Application tests: 108.
+- Central database assertion executions: 522.
+- Regulatory behavioural check executions: 87.
+- Regulatory role security check executions: 27.
+- Combined successful executions: 744.
+- Detected failures: 0.
+
+The combined figure includes repeated assertions across databases
+and is not a count of distinct tests. It excludes additional
+standalone checks and migration assertions.
+
+### Modified implementation files
+
+- monolithic/database/migrations/009_create_regulatory_foundation.sql
+- monolithic/database/migrations/010_create_regulatory_policy_engine.sql
+- monolithic/database/verification/verify_regulatory_eligibility.sql
+- monolithic/database/verification/verify_regulatory_policy_behavior.sql
+- monolithic/database/verification/verify_regulatory_role_security.sql
+- monolithic/database/verification/run_all_verifications.sql
+
+### Outstanding limitations
+
+- Regulatory eligibility is not yet enforced by transaction APIs.
+- Customer regulatory profiles and simulated KYC/AML remain pending.
+- Transaction limits and payment corridors remain pending.
+- Concurrent policy-change protection during financial
+  authorisation requires implementation and verification.
+- Policy history and administrative audit controls require
+  further implementation.
+- Separate application-login regulatory testing remains pending.
+- Fresh migration replay from scratch remains outstanding.
+- Migration and verification guard rejection paths remain untested.
+- Controlled forward deployment remains outstanding.
+- Microservices implementation and equivalence testing remain pending.
+- Repository review, commit and publication remain pending.
+
+### Previous checkpoint clarification
+
+Milestone 2 country reference implementation was committed
+and published under commit bf7924c.
+
+The eight isolated application tests previously outstanding
+were successfully rerun during Milestone 3.
+
+Earlier pending statements are retained as historical records
+and superseded by this checkpoint where applicable.
+
+### Next development task
+
+Complete repository review, commit and publish Milestone 3.
+
+Then proceed to Day 6, Milestone 4:
+Customer KYC/AML Foundation.
+
+Design and implement separate customer regulatory profiles
+and simulated identity verification controls without weakening
+existing authentication, ledger integrity or financial safeguards.
+
+FinTrans Global remains an academic prototype.
+Simulated regulatory permissions do not establish legal authorisation.
+No real customer funds may be processed.

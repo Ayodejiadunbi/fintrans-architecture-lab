@@ -2,7 +2,7 @@
 
 ## Status
 
-Approved — implementation pending.
+Approved — country reference and regulatory foundation implemented and verified in test environments; full regulatory enforcement pending.
 
 ## Date
 
@@ -124,10 +124,42 @@ Only the project owner may authorise amendments.
 
 ## Implementation status
 
-Approved and documented.
+Implementation checkpoint: 10 December 2026.
 
-Database migrations, dataset validation, regulatory policy
-implementation and automated verification remain pending.
+Country reference and regulatory foundation implemented
+in the monolithic architecture through migrations 008, 009 and 010.
+
+Verified implementation:
+
+- 249 country and territory reference records.
+- 103 country-currency relationships.
+- All 24 supported currencies preserved.
+- 249 restricted simulated regulatory profiles.
+- 14 internal financial service capabilities.
+- Default-deny eligibility across all 3486 combinations.
+- Read-only application access to regulatory policy tables.
+- Secure regulatory eligibility function.
+- Successful migration across three authorised test databases.
+- 108 application regression tests passed across isolated runs.
+- 522 central database assertion executions passed.
+- 87 regulatory behavioural check executions passed.
+- 27 regulatory role security check executions passed.
+- Synthetic policy fixtures rolled back successfully.
+
+Outstanding implementation:
+
+- Customer regulatory profiles and simulated KYC/AML.
+- Transaction limits and payment corridors.
+- API-level regulatory enforcement.
+- Concurrent policy-change protection.
+- Controlled forward deployment.
+- Fresh migration replay and guard rejection testing.
+- Equivalent microservices implementation and verification.
+
+The main development database remains unchanged.
+
+The approved architectural decision, governance requirements
+and research equivalence obligations remain unchanged.
 
 ## Related documents
 

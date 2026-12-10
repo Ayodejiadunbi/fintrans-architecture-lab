@@ -4,7 +4,7 @@
 -- MODULE: Central Database Verification Runner
 --
 -- PURPOSE:
--- Execute all 162 automated financial tests and assertions,
+-- Execute all 174 automated financial tests and assertions,
 -- followed by customer and system reconciliation reports.
 --
 -- SAFETY:
@@ -231,6 +231,18 @@ SELECT current_database() IN (
 
 
 -- ============================================================
+-- SUITE 15: REGULATORY ELIGIBILITY VERIFICATION
+-- ============================================================
+
+-- Verify regulatory coverage, financial capabilities,
+-- default-deny evaluation and application-role permissions.
+
+\echo 'SUITE 15: Regulatory eligibility - 12 assertions'
+
+\ir verify_regulatory_eligibility.sql
+
+
+-- ============================================================
 -- FINAL VERIFICATION STATUS
 -- ============================================================
 
@@ -239,7 +251,7 @@ SELECT current_database() IN (
 
 \echo '================================================'
 \echo 'FINTRANS DATABASE VERIFICATION COMPLETED'
-\echo 'ALL 162 AUTOMATED TESTS AND ASSERTIONS PASSED'
+\echo 'ALL 174 AUTOMATED TESTS AND ASSERTIONS PASSED'
 \echo 'CUSTOMER RECONCILIATION COMPLETED'
 \echo 'SYSTEM RECONCILIATION COMPLETED'
 \echo '================================================'

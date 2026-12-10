@@ -168,3 +168,75 @@ and research equivalence obligations remain unchanged.
 - documentation/governance/FINTRANS_GOVERNANCE_POLICY.md
 - documentation/governance/FINTRANS_PRODUCT_REGISTRY.md
 - documentation/governance/FINTRANS_COUNTRY_REFERENCE_LAW.md
+
+
+## Customer regulatory foundation implementation checkpoint
+
+Date: 10 December 2026.
+
+Migrations 011, 012 and 013 extend the existing approved
+country reference and regulatory eligibility architecture.
+
+Implemented and verified in authorised test environments:
+
+- Separate customer regulatory profiles.
+- Simulated KYC and AML verification.
+- Customer risk classification.
+- Default-deny customer service eligibility.
+- Immutable customer verification history.
+- Restricted application user-registration permissions.
+- Controlled administrator verification and row locking.
+- Regulatory status invalidation during role transitions.
+
+The customer eligibility engine builds on the existing
+country eligibility engine rather than replacing it.
+
+Geographical identity, currency support, country
+eligibility and customer eligibility remain distinct.
+
+### Implementation trade-offs
+
+Separate regulatory profiles prevent unnecessary
+coupling between authentication and compliance data.
+
+Immutable history supports traceability but requires
+controlled administrative decision workflows.
+
+Administrator row locking prevents conflicting role
+and activation changes during protected transactions.
+
+SECURITY DEFINER functions require careful ownership,
+execution privilege and search-path management.
+
+The 90-day simulated AML screening validity period
+is an academic policy assumption, not a legal rule.
+
+### Verification evidence
+
+- Customer eligibility: 120 successful executions.
+- User privilege security: 51 successful executions.
+- Permanent history immutability: 36 successful executions.
+- Permanent administrator concurrency: 18 successful executions.
+- Financial application regression: 108 distinct tests passed.
+- Central database regression: 522 successful executions.
+
+### Remaining implementation
+
+- Transaction limits.
+- Payment corridors.
+- Controlled regulatory decision workflows.
+- Financial API regulatory enforcement.
+- Concurrent policy-change protection.
+- PostgreSQL authentication hardening.
+- Dedicated production function ownership.
+- Fresh migration replay.
+- Controlled forward deployment.
+- Equivalent microservices implementation.
+
+This checkpoint records implementation details and does
+not amend the approved architectural decision or grant
+regulatory authorisation.
+
+All eight approved FinTrans applications, financial
+integrity requirements and research equivalence
+obligations remain unchanged.

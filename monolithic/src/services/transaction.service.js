@@ -1355,15 +1355,10 @@ const verifyActiveAdministrator = async (client, userId) => {
     // against the database rather than trusting JWT claims.
     const result = await client.query(
         `
+        -- Verify and lock the active administrator through
+        -- the controlled least-privilege database function.
         SELECT id, role, is_active
-        FROM public.users
-        WHERE id = $1
-          AND role = 'admin'
-          AND is_active = TRUE
-
-        -- Prevent concurrent changes to administrator
-        -- privileges during the financial operation.
-        FOR SHARE
+        FROM public.lock_active_administrator($1::UUID)
         `,
         [userId]
     );

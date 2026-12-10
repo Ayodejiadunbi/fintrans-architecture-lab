@@ -687,3 +687,349 @@ existing authentication, ledger integrity or financial safeguards.
 FinTrans Global remains an academic prototype.
 Simulated regulatory permissions do not establish legal authorisation.
 No real customer funds may be processed.
+
+
+## Day 6 - Milestone 4: Customer KYC/AML Foundation
+
+Date: 10 December 2026.
+
+### Implementation status
+
+Customer regulatory foundation and security regression
+verification completed in the authorised test environments.
+
+Documentation, final repository review, commit and
+publication remain pending at this checkpoint.
+
+### Database migrations
+
+- 011_create_customer_regulatory_foundation.sql
+- 012_create_customer_eligibility_engine.sql
+- 013_harden_user_and_regulatory_security.sql
+
+All three migrations were successfully applied to:
+
+- fintrans_integration_test
+- fintrans_rollback_test
+- fintrans_migration_007_replay_test
+
+The main development database remains intentionally unchanged.
+
+### Customer regulatory architecture
+
+Implemented:
+
+- customer_regulatory_profiles table.
+- customer_verification_history table.
+- Automatic regulatory profile creation for customers.
+- Backfill of existing customer regulatory profiles.
+- Separate residence and nationality country references.
+- Simulated KYC verification status.
+- Simulated AML screening status.
+- Customer risk classification.
+- KYC verification and expiry timestamps.
+- AML screening timestamps.
+- Immutable verification history.
+- Default-deny customer regulatory eligibility.
+- Controlled regulatory profile reset during role transitions.
+
+New customer regulatory profiles default to:
+
+- KYC: pending.
+- AML: pending.
+- Risk: unassessed.
+- Simulation indicator: true.
+
+### Customer eligibility engine
+
+Implemented:
+
+public.is_customer_service_eligible(UUID, TEXT)
+
+Eligibility requires:
+
+- An active customer account.
+- A simulated customer regulatory profile.
+- Valid and unexpired KYC verification.
+- Cleared and sufficiently recent AML screening.
+- Low or medium customer risk.
+- Active residence and nationality countries.
+- Explicit country-based service eligibility.
+
+The simulated AML screening validity period is 90 days.
+
+This period is an academic policy decision and does not
+represent a statutory or universally applicable AML rule.
+
+Unknown, incomplete, expired, inactive and prohibited
+customer conditions are denied.
+
+The application role cannot directly execute the customer
+eligibility function at this implementation stage.
+
+Financial API enforcement remains pending.
+
+### Administrator privilege hardening
+
+Implemented:
+
+public.lock_active_administrator(UUID)
+
+The controlled database function:
+
+- Verifies the administrator identifier.
+- Requires the administrator role.
+- Requires an active administrator.
+- Acquires a PostgreSQL FOR SHARE row lock.
+- Uses SECURITY DEFINER with a fixed search path.
+- Restricts execution privileges.
+- Prevents conflicting demotion and deactivation while
+  the verification lock is held.
+
+The application must independently authenticate the caller.
+The function is not a substitute for authentication.
+
+Removed broad application INSERT and UPDATE permissions
+on the users table.
+
+Preserved application registration through restricted
+INSERT permissions on:
+
+- full_name
+- email
+- password_hash
+
+Direct role escalation, activation changes and tested
+unauthorised identity modifications are denied.
+
+Existing administrator reversal functionality was updated
+to use the controlled administrator locking function.
+
+### Regulatory history protection
+
+Implemented and verified:
+
+- Restricted application access to verification history.
+- Protection against UPDATE and DELETE.
+- Protection against TRUNCATE.
+- Preservation of original historical records.
+- Controlled recording of regulatory status changes
+  during customer and administrator role transitions.
+
+Role transitions reset existing regulatory statuses and
+verification timestamps to prevent stale eligibility.
+
+Existing geographical profile information is preserved.
+
+Database superusers retain administrative capabilities
+that can deliberately bypass ordinary trigger protections.
+
+### Permanent verification files
+
+- verify_customer_eligibility_behavior.sql
+- verify_user_privilege_security.sql
+- verify_customer_history_immutability.sql
+- administrator-concurrency.test.js
+- privileged-user.fixture.js
+
+Privileged test operations require explicit authorisation,
+restricted test database selection and verified database
+ownership.
+
+### Verified regression results
+
+Customer eligibility:
+
+- 40 checks per database.
+- 120 successful executions across three databases.
+
+User privilege security:
+
+- 17 checks per database.
+- 51 successful executions across three databases.
+
+Permanent history immutability:
+
+- 12 checks per database.
+- 36 successful executions across three databases.
+
+Permanent administrator concurrency:
+
+- 9 checks per database.
+- 18 successful executions across two databases.
+- Two Node.js test executions passed.
+- Zero failed or cancelled tests.
+- Integration test duration: 2598.803542 ms.
+- Rollback test duration: 2226.063792 ms.
+
+Financial application regression:
+
+- 100 standard application tests passed.
+- 6 isolated fault-injection tests passed.
+- 2 isolated inactive-currency tests passed.
+- All 108 distinct financial integration tests passed
+  across their appropriate successful runs.
+
+An earlier full regression attempt encountered an
+authentication failure and overall test timeout.
+
+The isolated authentication diagnostic and subsequent
+full regression retry passed without increasing timeouts.
+
+The exact cause of the earlier startup delay remains
+unconfirmed. The failed attempt is retained in the
+development record and is not counted as a successful run.
+
+Central database verification:
+
+- Integration database: 174/174.
+- Rollback database: 174/174.
+- Migration replay database: 174/174.
+- Total: 522/522 assertion executions.
+- No unexpected database errors detected in final logs.
+
+All 24 supported currencies remain active.
+
+All temporary fault-injection triggers and functions
+were removed following isolated rollback testing.
+
+### Selected cumulative verification executions
+
+| Verification category | Successful executions |
+|---|---:|
+| Migration security assertions | 33 |
+| Customer eligibility | 120 |
+| User privilege security | 51 |
+| Initial administrator concurrency | 9 |
+| Initial history immutability | 8 |
+| Authentication diagnostic | 1 |
+| Financial integration regression | 108 |
+| Additional rollback and currency checks | 5 |
+| Central database verification | 522 |
+| Permanent history immutability | 36 |
+| Permanent administrator concurrency | 18 |
+| Total | 911 |
+
+This selected cumulative tally includes repeated
+assertion executions across databases.
+
+It is not a count of distinct automated tests,
+a code coverage percentage or an exhaustive count
+of every development assertion executed.
+
+Functional integration test durations are not formal
+architecture performance benchmark results.
+
+### Modified implementation files
+
+- monolithic/database/migrations/011_create_customer_regulatory_foundation.sql
+- monolithic/database/migrations/012_create_customer_eligibility_engine.sql
+- monolithic/database/migrations/013_harden_user_and_regulatory_security.sql
+- monolithic/database/verification/verify_customer_eligibility_behavior.sql
+- monolithic/database/verification/verify_user_privilege_security.sql
+- monolithic/database/verification/verify_customer_history_immutability.sql
+- monolithic/src/services/transaction.service.js
+- monolithic/tests/fixtures/privileged-user.fixture.js
+- monolithic/tests/integration/financial-transactions.test.js
+- monolithic/tests/integration/administrator-concurrency.test.js
+
+### Outstanding security and engineering limitations
+
+- Local PostgreSQL authentication currently uses trust.
+- SCRAM-SHA-256 authentication requires a controlled
+  configuration and credential migration exercise.
+- Production KYC/AML decision workflows remain pending.
+- General regulatory decision audit workflows remain pending.
+- Financial API regulatory enforcement remains pending.
+- Transaction limits and payment corridors remain pending.
+- Concurrent regulatory policy-change protection remains pending.
+- Administrator concurrency testing verifies database-level
+  locking rather than the complete HTTP request lifecycle.
+- The concurrency suite requires existing synthetic
+  administrators and independent CI fixture preparation.
+- Application access to user credential hashes requires
+  further least-privilege review.
+- Production SECURITY DEFINER function ownership requires
+  dedicated least-privilege role design.
+- Fresh migration replay from an empty database remains pending.
+- Migration guard rejection testing remains pending.
+- Controlled deployment to the main database remains pending.
+- Microservices implementation and equivalence remain pending.
+
+The current security hardening sequence has passed its
+planned regression checks. This does not establish
+complete platform security or regulatory compliance.
+
+### Previous checkpoint clarification
+
+Day 6 Milestone 3 was committed and published under:
+
+c683076 - feat: implement country-based regulatory
+eligibility and security verification.
+
+Earlier pending publication statements are historical
+and superseded by this checkpoint.
+
+### Next development task
+
+Complete final source review, stage the reviewed files,
+commit and publish Milestone 4 with project owner approval.
+
+Then proceed to Day 6, Milestone 5:
+
+Transaction Limits and Regulatory Financial Controls.
+
+Design configurable, default-deny financial limits with
+currency-specific precision, regulatory eligibility,
+concurrency protection and equivalent research semantics.
+
+FinTrans Global remains an academic prototype.
+
+All eight approved applications and all existing
+governance requirements remain unchanged.
+
+No real customer funds may be processed.
+
+### Session continuation instructions
+
+Working branch: develop.
+
+Previous published checkpoint: c683076.
+
+Working directory for backend implementation:
+
+monolithic/
+
+PostgreSQL development port: 5433.
+Restricted application database role: fintrans_app.
+
+Do not run the application against the main development
+database using the new implementation until the required
+forward migrations have been safely applied.
+
+Permanent verification logs:
+
+- /tmp/fintrans_integration_test_day6_security_integrity.log
+- /tmp/fintrans_rollback_test_day6_security_integrity.log
+- /tmp/fintrans_migration_007_replay_test_day6_security_integrity.log
+- /tmp/fintrans_integration_test_history_immutability.log
+- /tmp/fintrans_rollback_test_history_immutability.log
+- /tmp/fintrans_migration_007_replay_test_history_immutability.log
+- /tmp/fintrans_integration_test_administrator_concurrency.log
+- /tmp/fintrans_rollback_test_administrator_concurrency.log
+- /tmp/fintrans_day6_security_regression.log
+- /tmp/fintrans_day6_security_regression_retry.log
+
+These logs are local development evidence and are not
+guaranteed to survive temporary-directory cleanup.
+
+Do not commit credentials, authentication tokens or
+database backups.
+
+Exact next task:
+
+Review all ten implementation files and the three
+documentation updates before Git staging.
+
+Do not repeat completed migrations or successful tests
+without an engineering justification.

@@ -6,6 +6,7 @@
 // Import Node.js testing and assertion functions.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { changeSyntheticUserRole } from '../fixtures/privileged-user.fixture.js';
 
 // Define the permitted test database.
 // Define the only databases permitted for automated testing.
@@ -1191,17 +1192,13 @@ async function createTestAdministrator() {
 
     // Promote the synthetic user directly in the test database.
     // This operation must never become a public API endpoint.
-    const promotion = await pool.query(
-        `
-        UPDATE public.users
-        SET role = 'admin'
-        WHERE id = $1
-          AND email = $2
-          AND role = 'customer'
-        RETURNING id, role
-        `,
-        [userId, email]
-    );
+    const promotion = await changeSyntheticUserRole({
+        database: TEST_DATABASE,
+        userId,
+        email,
+        expectedRole: 'customer',
+        newRole: 'admin'
+    });
 
     // Confirm that exactly one test user was promoted.
     assert.equal(promotion.rowCount, 1);
@@ -1231,6 +1228,7 @@ async function createTestAdministrator() {
     // Return credentials for protected reversal tests.
     return {
         id: userId,
+        email,
         token: login.body.token
     };
 }
@@ -1865,15 +1863,13 @@ test('Reversal endpoint enforces administrator privileges', async () => {
 
     // Remove the administrator's privileges in the
     // isolated testing database.
-    const demotion = await pool.query(
-        `
-        UPDATE public.users
-        SET role = 'customer'
-        WHERE id = $1
-          AND role = 'admin'
-        `,
-        [administrator.id]
-    );
+    const demotion = await changeSyntheticUserRole({
+        database: TEST_DATABASE,
+        userId: administrator.id,
+        email: administrator.email,
+        expectedRole: 'admin',
+        newRole: 'customer'
+    });
 
     // Confirm the administrator was successfully demoted.
     assert.equal(demotion.rowCount, 1);

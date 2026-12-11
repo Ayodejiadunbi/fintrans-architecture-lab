@@ -1,3 +1,4 @@
+import { Authentication } from './Authentication.jsx';
 import { Welcome, WelcomeSettings } from './Welcome.jsx';
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -293,56 +294,6 @@ function Home({ data, ready, onOpen, refresh }) {
     </div>;
 }
 
-function SignIn({ onSignIn, onClose }) {
-    const [mode, setMode] = useState('login');
-    const [secret, setSecret] = useState('');
-    const [pending, setPending] = useState(false);
-    const [message, setMessage] = useState('');
-    async function submit(event) {
-        event.preventDefault();
-        const fields = Object.fromEntries(new FormData(event.currentTarget));
-        setPending(true);
-        setMessage('');
-        try {
-            if (mode === 'login') {
-                if (!fields.otp) delete fields.otp;
-                const result = await api.login(fields);
-                if (result.mfaEnrollmentRequired) {
-                    setMode('enrol');
-                } else {
-                    onSignIn(result.user);
-                }
-            } else if (mode === 'enrol') {
-                const result = await api.beginMfaEnrollment(fields.password);
-                setSecret(result.secret);
-                setMode('confirm');
-            } else {
-                await api.confirmMfaEnrollment(fields.otp);
-                setSecret('');
-                setMode('login');
-                setMessage('Authenticator enrolled. Sign in with a fresh code.');
-            }
-        } catch (error) {
-            setMessage(errorText(error));
-        } finally {
-            setPending(false);
-        }
-    }
-    return <Panel title={mode === 'login' ? 'Sign in' : 'Set up multi-factor authentication'}
-        action={<button type="button" className="text-action" onClick={onClose} disabled={pending}>Back</button>}>
-        <form key={mode} className="entry-form" onSubmit={submit}>
-            {mode === 'login' && <label>Email address<input name="email" type="email" autoComplete="username" required /></label>}
-            {mode !== 'confirm' && <label>Password<input name="password" type="password" autoComplete="current-password" required /></label>}
-            {mode === 'confirm' && <p>Enter this key in your authenticator app: <code>{secret}</code></p>}
-            {mode !== 'enrol' && <label>Authenticator code{mode === 'login' && ' (if enrolled)'}
-                <input name="otp" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" required={mode === 'confirm'} />
-            </label>}
-            <button className="primary-button" disabled={pending}>{pending ? 'Please wait…' : 'Continue'}</button>
-            {message && <p role="status">{message}</p>}
-        </form>
-    </Panel>;
-}
-
 function useData(ready, load, version = 0) {
     const [state, setState] = useState({});
     useEffect(() => {
@@ -598,7 +549,7 @@ function App() {
             <main id="main-content" tabIndex={-1}>
                 {sessionMessage && <p className="notice" role="status">{sessionMessage}</p>}
                 {user?.role === 'customer' && !revoked && !showSignIn && <Welcome key={user.id} api={api} active revision={welcomeRevision} />}
-                {showSignIn ? <div className="single-view"><SignIn onClose={() => { setShowSignIn(false); api.logout().catch(() => {}); }}
+                {showSignIn ? <div className="single-view"><Authentication api={api} onClose={() => { setShowSignIn(false); api.logout().catch(() => {}); }}
                     onSignIn={identity => { setUser(identity); setShowSignIn(false); setSessionMessage(''); }} /></div>
                     : route === 'home' ? <Home data={data} ready={ready && !revoked} onOpen={openAccount} refresh={() => setVersion(n => n + 1)} />
                     : <div className="single-view"><div className="view-heading"><h1>{title}</h1>{current && <p>{current.description}</p>}</div>

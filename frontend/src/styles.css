@@ -160,3 +160,11 @@ button:disabled { cursor: wait; opacity: .62; }
 .banking-tabs { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: #fcf8ff; box-shadow: var(--shadow); }
 .banking-tabs button { flex: 1; min-height: 42px; border-radius: 999px; font-weight: 750; }
 .banking-tabs button[aria-pressed="true"] { background: linear-gradient(170deg, #b641e4, #65059e); color: white; }
+
+.auth-panel { width: min(100%, 35rem); margin: 1rem auto; }
+.auth-fields { display: grid; gap: .9rem; margin: 0; padding: 0; border: 0; min-width: 0; }
+.auth-password { display: grid; gap: .25rem; }
+.auth-password > button { justify-self: start; }
+.auth-links { display: flex; gap: .75rem 1rem; flex-wrap: wrap; margin-top: 1rem; }
+.auth-secret { overflow-wrap: anywhere; }
+.auth-panel :focus-visible { outline: 2px solid #7028bc; outline-offset: 3px; }

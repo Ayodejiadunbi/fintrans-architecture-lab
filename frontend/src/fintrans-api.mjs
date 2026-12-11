@@ -55,6 +55,19 @@ export function createFinTransApi(fetchRequest = globalThis.fetch) {
 
     return {
         login,
+        register: body => request('/auth/register', { method: 'POST', body, accessToken: null }),
+        requestRecovery: (email, kind) => request('/auth/recovery/requests', { method: 'POST', body: { email, kind }, accessToken: null }),
+        resetPassword: (email, reset_code, new_password) => request('/auth/password/reset',
+            { method: 'POST', body: { email, reset_code, new_password }, accessToken: null }),
+        async recoverAuthenticator(email, password, recovery_token) {
+            token = undefined;
+            const revision = ++sessionRevision;
+            const result = await request('/auth/mfa/recover',
+                { method: 'POST', body: { email, password, recovery_token }, accessToken: null });
+            if (revision !== sessionRevision) throw new DOMException('Recovery superseded', 'AbortError');
+            if (!result.mfa_enrollment_required || typeof result.token !== 'string') throw new Error('Invalid recovery response');
+            token = result.token;
+        },
         logout,
         me: signal => request('/auth/me', { signal }),
         beginMfaEnrollment: password => request('/auth/mfa/enrollment', { method: 'POST', body: { password } }),

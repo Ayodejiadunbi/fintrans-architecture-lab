@@ -1235,3 +1235,7 @@ Migrations 047–048 are installed in the disposable integration database. No Po
 ## 11 December 2026 — Day 11 entry
 
 Local backend package `2dcf426` and frontend package `2a993b9` followed the nine reviewed commits. The final handover adds the Mac bootstrap and operator inventory. Use the isolated replay rather than an existing owner database. Run the merchant settlement and both refund browser approvals through the owner-approved Day 11 portal, then test production-equivalent operator provisioning and actual gateway parity. Keep Savings interest movements and automatic monthly sealing disabled until approved. Evidence and screenshots are in `/workspace/.fintrans-evidence/day10-final/`. No push. [Mac runbook](documentation/frontend/FINTRANS_MAC_CUSTOMER_RUNBOOK.md) · [Admin inventory](documentation/audit/FINTRANS_DAY11_ADMIN_API_PERMISSION_INVENTORY.md)
+
+## Day 10 authentication refinement handover
+
+Import the incremental refinement after Mac baseline `e984cfe` and apply 049 to the authorised isolated database. Review the supplied authentication and onboarding captures, then test existing and new customers on the Mac. The vector assets are approval candidates. Keep the live logo, approved dashboard, recovery workflow and separate operator design in force. No push. [Implementation and verification](documentation/frontend/FINTRANS_DAY10_AUTH_REFINEMENT.md)

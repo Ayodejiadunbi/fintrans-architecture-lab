@@ -1122,3 +1122,7 @@ Migrations 047–048 add atomic protected Pay principal splits and merchant-fund
 ## 11 December 2026 — Day 10 final acceptance
 
 The isolated financial integrity gate passed both queued orderings of merchant refund versus Banking debit on the same balance. Regulatory denial, retry and replay, exact posting counts, receipts and reconciliation passed. The fresh database replay through 048 and synthetic registration smoke passed. Full Day 10 acceptance remains open for the approved merchant, split and settled-refund browser integration and staff authority verification. [Acceptance](documentation/audit/FINTRANS_DAY9_DAY10_ACCEPTANCE.md)
+
+## Day 10 parallel frontend refinement
+
+Customer registration, supervised recovery screens, customer onboarding and a proposal-only logo gallery are verified in the isolated environment. The Mac owner reported successful execution of the previous 048 baseline. Apply additive migration 049 for the new onboarding routes. Full customer and operator acceptance remains open. [Verification and limitations](documentation/frontend/FINTRANS_DAY10_AUTH_REFINEMENT.md)

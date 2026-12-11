@@ -8,7 +8,7 @@ if (process.env.NODE_ENV === 'production' && Buffer.byteLength(process.env.JWT_S
 
 const PORT = process.env.PORT || 5001;
 
-app.listen(PORT, () => {
+app.listen(PORT, process.env.API_BIND_HOST || undefined, () => {
     console.log('FinTrans Monolithic API is running');
     console.log(`Server: http://localhost:${PORT}`);
     console.log('Architecture: Monolithic');

@@ -1,0 +1,21 @@
+# Authoritative monthly close producer proposal
+
+The isolated reconciler can seal a consistent synthetic import. It cannot establish that an export represents every committed entitlement before a historical boundary. The test PostgreSQL instance reports `track_commit_timestamp=off`. Existing operation and action timestamps are captured before transaction commit. A posting written before midnight and committed after midnight would be incorrectly included if filtered by those fields alone. Mutable current account balances and restriction flags also cannot recreate a lost historical cut.
+
+## Prospective capture
+
+Use a durable commit-ordered audit of financial events for the authoritative export. A candidate implementation is a privileged deployment-managed WAL consumer recording committed transactions and their commit timestamps and positions. Evaluate the connector, retention, isolation, permissions, clock policy and durable checkpoint before adoption. Store only identifiers, effective dates, required accounting data and source evidence. Carry opening balances and immutable history for currency, ownership and account status, restriction transitions, Pay holds, merchant payables and FX rate and pair policy. Prove coverage, including all currencies and mutation sources, before enabling the producer. Rehearse with an exclusive cut and transactions committing immediately before, exactly at and after the cut.
+
+Derive the primary export by replaying committed signed postings and applying historical ownership, restriction and protected-payment rules. For an independent control, use a separately implemented trial balance and liability roll-forward, tying opening totals through account, transfer, FX, remittance, Connect and Pay lifecycle journals. Compare both at customer-and-currency granularity, confirm population completeness and preserve separate provenance, source watermarks, event counts and currency totals. Archive rate version and publication time. Show an unavailable comparison where applicable rate or entitlement history is incomplete.
+
+## Scheduling and recovery
+
+Schedule the first monthly run after the boundary, then wait until both sources prove completeness through it. Persist a run identifier for the UTC cut, source checkpoints, evidence digests, retry count and status. One worker per boundary advances the run. An identical retry reuses the evidence. A digest conflict becomes an exception and cannot overwrite a seal. A failed row rolls back the entire sealing transaction. Archive the inputs and reconcile all 24 currencies before changing state to sealed. Keep scheduling disabled until both exports are independently verified.
+
+On a missed cut, resume the capture readers at their durable positions and retry the same boundary after verifying retention. If evidence is lost or conflicting, stop and open an operations case. Do not infer missing amounts from present values or silently update a previously sealed record. Correct an erroneous close using a separately authorised, additive supersession design. Rehearse delayed, duplicate and concurrent jobs, incomplete input and rollback before deployment.
+
+## Architecture parity
+
+Keep account management, the authoritative ledger, payment entitlement transitions and the close source inside one financial service boundary. Other services may submit authenticated commands or consume committed events. They cannot update balance or posting tables directly. Preserve idempotency keys and authoritative journal references across retries and use the database transaction to commit financial state and durable event evidence together. Keep review and approval authority independent at the API and database boundaries.
+
+Replay identical synthetic commands through both entry points once the gateway operates. Compare account outcomes, HTTP contracts, rejected ownership and eligibility cases, receipts, audit action identities, all 24 currency totals and reconstructed closes. Run a deterministic cutoff test and a race test for settlement and suspension before formal performance measurements. Return consistent missing-evidence responses for historical valuation. Current results cover the monolith only.

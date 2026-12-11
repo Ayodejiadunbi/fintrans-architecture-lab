@@ -1195,3 +1195,43 @@ Migration 039 adds customer-scoped greeting preferences. Provision only in autho
 The 2026–2027 welcome calendar now includes the UK, metropolitan France and eleven French territories from pinned official datasets. Continue adding and reviewing one jurisdiction at a time. The gateway checks remain conditional on a working gateway and synthetic authenticated identity.
 
 Welcome calendar publication is independent of frontend rebuilds when the reviewed file mount is configured. Verify sources through the priority currency-to-jurisdiction mapping. Prospectively preserve ordinary greetings for unverified locations.
+
+## 11 December 2026 — Portfolio and Pay handover
+
+Migrations 040–042 were applied only to the disposable integration database. The approved cut is the previous month's exclusive UTC close. The next engineering task is an independently reconciled close producer and its recovery check. Merchant and protected-payment screens currently use existing buyer and merchant authorisation. Resolve who can approve disputed shipment evidence and when an open dispute freezes settlement before adding a dedicated adjudication workflow. Continue the remaining seeded browser flows and microservices parity once the gateway exists. Publication of the seven reviewed commits awaits separate owner approval.
+
+## 11 December 2026 — Post-interruption checkpoint
+
+Dedicated welcome release commit `e7394b3` follows `525e6d1`. The mounted release validation and fallback passed. Keep the source-pinned 2026–2027 coverage and record inaccessible sources before adding dates. No further publication was attempted. [Calendar release](documentation/api/personalised-welcome.md)
+
+The isolated monthly-close reconciler and portfolio/Pay work remain in the working tree. A focused four-test run passed, including database-backed concurrent close sealing and batch rollback. Raw logs are in `/workspace/.fintrans-evidence/portfolio-continuation/`. The prior seeded browser flows cover Banking, FX and Connect funding. Dedicated remittance, merchant, protected-payment and card browser journeys remain open. The gateway is still required for end-to-end parity.
+
+Next build and verify a repeatable as-of ledger export and an independently derived control export for one synthetic exclusive UTC cut, including an event exactly at the boundary. Require provenance, a complete customer population, and accounts and restrictions with a provable historical state before sealing. Keep the existing cut unavailable for any unsupported historical state. Obtain owner decisions on dispute suspension authority, Savings accrual and maturity rules before changing those financial policies.
+
+### Approved dispute controls
+
+The owner selected immediate suspension on a participant dispute, independent review and separate approval. The monolith backend controls passed focused fixture verification. Migration 043 ran in `fintrans_integration_test`. The rollback database retained its existing schema and was used for the separate fault harness. Extend the Pay workspace next with scoped dispute status, evidence intake and an operator review queue as a separate user-facing slice. Verify reviewer and approver onboarding and PIN enforcement in a managed deployment. Savings commercial accrual and maturity terms remain a separate owner decision. [Dispute API](documentation/api/protected-pay-disputes.md)
+
+Raw evidence includes `resume-default-configured.log` (configured `npm test`), `dispute-verified.log` (focused Node acceptance and unit tests), `resume-rollback.log` (fault harness), `resume-frontend.log`, `resume-build.log` and `resume-reconciliation.log`. The calendar is committed. The close, dispute, portfolio, Pay, Savings and continuity changes remain local for review.
+
+## 11 December 2026 — Calendar publication review and Pay workspace
+
+The welcome implementation is `e7394b3`, with independent calendar packaging in `8210121`. The mounted release accepted 307 source-tagged events across the existing 13 jurisdictions. No new dates cleared verification. The browser evidence exercised a simulated `pageshow`, local midnight, failed calendar retrieval, explicit sign-out and revocation. Full gateway and native-mobile verification remain open. Evidence and its checksum manifest are under `/workspace/.fintrans-evidence/welcome-continuation/`. [Calendar procedure](documentation/api/personalised-welcome.md)
+
+Nine committed changes are ready for consolidated publication review over live remote `3617658`. The portfolio, close, Pay and continuity edits still require separate local package review. Migration 044 is applied to the disposable integration database only. Next seed the protected-payment browser journey from merchant intent to participant suspension and resolved state. In parallel, build the two independently reconciled as-of exports for the synthetic month close. Evidence intake, reviewer and approver operator views, remaining seeded product journeys and actual gateway parity are outstanding. Obtain the owner's Savings accrual, rounding and maturity rules before implementing interest postings. [Publication review](documentation/audit/FINTRANS_PUBLICATION_REVIEW_3617658.md)
+
+## 11 December 2026 — Financial continuation checkpoint
+
+Next implement the approved final pre-settlement split as a single atomic resolution across postings, receipts, portfolio attribution and reconciliation. Verify the held and released-but-unsettled states, exact precision, regulatory eligibility, rollback and duplicate approval. Separately design the funded merchant debit workflow for settled cases. Migration 046 has intake only. Re-run the four-role browser rehearsal with real configured finance approval PINs in the isolated target. [Dispute contract](documentation/api/protected-pay-disputes.md)
+
+The 24-currency close unit test uses declared synthetic commit times. It cannot establish real database commit history. Build the authoritative prospective capture and independent control before scheduling or sealing. All existing financial changes remain local and uncommitted. Nine commits through `8210121` remain ready for consolidated publication review. Record future country coverage separately and preserve time-based greetings for unverified locations. [Close proposal](documentation/architecture/decisions/PROPOSAL-authoritative-monthly-close.md) · [Publication review](documentation/audit/FINTRANS_PUBLICATION_REVIEW_3617658.md)
+
+Raw logs and checksum evidence are in `/workspace/.fintrans-evidence/financial-continuation/`. The saved browser harness imports integration helpers relatively and used the test environment and Vite on 4174. To rerun, copy it to `monolithic/tests/integration/pay-browser-rehearsal.local.mjs` and use the same isolated acceptance command. The durable API regression is in `monolithic/tests/integration/backend-acceptance.test.js`. Dedicated browser journeys for external Connect, international remittance, cards and broader merchant business workflows remain open. No gateway parity claim.
+
+## 11 December 2026 — Day 10 posting checkpoint
+
+Migrations 047–048 are installed in the disposable integration database. No PostgreSQL server configuration changed. The merchant-funded refund entry points are API-backed and the merchant authorisation uses the existing customer Pay workspace. Keep independent reviewer and approver views for this new workflow gated on the owner-designed Administration Portal. Next verify split and settled refund from the customer journey through that approved administration experience and add merchant refund versus unrelated debit contention. Complete second-architecture parity only after a real gateway is available. [Acceptance checklist and nine-commit sequence](documentation/audit/FINTRANS_DAY9_DAY10_ACCEPTANCE.md)
+
+## 11 December 2026 — Day 11 entry
+
+Local backend package `2dcf426` and frontend package `2a993b9` followed the nine reviewed commits. The final handover adds the Mac bootstrap and operator inventory. Use the isolated replay rather than an existing owner database. Run the merchant settlement and both refund browser approvals through the owner-approved Day 11 portal, then test production-equivalent operator provisioning and actual gateway parity. Keep Savings interest movements and automatic monthly sealing disabled until approved. Evidence and screenshots are in `/workspace/.fintrans-evidence/day10-final/`. No push. [Mac runbook](documentation/frontend/FINTRANS_MAC_CUSTOMER_RUNBOOK.md) · [Admin inventory](documentation/audit/FINTRANS_DAY11_ADMIN_API_PERMISSION_INVENTORY.md)

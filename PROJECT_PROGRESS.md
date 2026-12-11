@@ -1086,3 +1086,39 @@ Verification passed the frontend build, ten unit tests, five focused monolith re
 Expanded the welcome calendar with source-pinned French national, movable, regional and territory dates for 2026–2027. Targeted tests distinguish metropolitan, subdivision and territory matches and verify fallback outside the covered window. [Calendar provenance](documentation/api/personalised-welcome.md)
 
 Verified independently replaceable calendar files, expiry and malformed-file fallback, separate religious opt-in and device time-zone changes. The South African government source remained inaccessible. [Calendar release](documentation/api/personalised-welcome.md)
+
+## 11 December 2026 — Portfolio accounting and Banking navigation
+
+Added ledger-derived protected and merchant attribution, exclusive UTC monthly closing records and comparison, the Accounts and Savings navigation, and a role-scoped Pay workspace. Previously verified welcome work remains intact. Historical comparisons require independently reconciled input. Shipment evidence and dispute adjudication require separate authority and evidence safeguards. [ADR-006](documentation/architecture/decisions/ADR-006-portfolio-attribution-and-closing-position.md) · [Publication review](documentation/audit/FINTRANS_PUBLICATION_REVIEW_3617658.md)
+
+## 11 December 2026 — Welcome release and monthly-close rehearsal checkpoint
+
+Committed the independently deployable welcome calendar as `e7394b3`. The isolated monthly-close reconciliation runner now validates two source-labelled exports at the same exclusive UTC boundary and seals matching records transactionally. Unit and database tests covered a precision failure rolling back all customers, concurrent repeat submissions, evidence conflicts and mutation after sealing. Both disposable databases reconciled across all 24 active currencies and retained active ZMW. The merchant, remittance, Connect and FX reconciliation checks passed. Operational close export production and scheduling remain open. [Close contract](documentation/api/dashboard-valuation.md)
+
+The owner approved protected-payment suspension and separate adjudication during this checkpoint. Isolated migration 043 and the Pay API implement participant suspension, a designated independent reviewer and a distinct designated approver. Focused verification covered blocked release, refund and settlement, conflicting authority, concurrent duplicate opening and approval, and the original reversal and reconciliation paths. The frontend dispute workflow remains open. [Protected Pay dispute contract](documentation/api/protected-pay-disputes.md)
+
+The configured monolith regression passed 107 tests with 13 fixture-specific skips. The focused acceptance, calendar and close run passed four tests after migration 043. The separate fault harness passed six rollback cases and removed all temporary triggers. Frontend verification passed the build and 13 tests, with two gateway skips. Final reconciliation matched 1,517 integration and 1,139 rollback customer accounts, checked all 24 active currencies including ZMW, and reconciled merchant, remittance, Connect and 178 FX operations.
+
+## 11 December 2026 — Welcome release packaging and protected Pay workspace
+
+Added a dedicated, source-pinned calendar release packager in `8210121`, following the welcome implementation in `e7394b3`. The 307 verified events still cover 13 jurisdictions in 2026–2027. South African, Ghanaian, Kenyan, Canadian and US official endpoints used in the expansion check were denied by the network proxy. The 249-country and territory selector remains available. [Calendar provenance and release procedure](documentation/api/personalised-welcome.md)
+
+The frontend build and 13 unit tests passed, with two gateway probes skipped. Three calendar unit tests passed, including release validation against the actual source snapshot. Headless Chromium passed the mounted release, simulated page restoration across midnight, calendar API failure, mobile and desktop accessibility checks, sign-out and revocation. DST and travel remain covered in resolver tests. The seeded Banking, FX and Connect trip also passed against the isolated monolith.
+
+Migration 044 extends the existing scoped Pay workspace with participant-visible dispute state. The isolated acceptance test verified suspension and resolution for participants and exclusion of unrelated customers. The frontend now offers a confirmation step for opening a dispute and hides ordinary financial actions when suspended. Operator queues, evidence intake and dedicated dispute browser verification remain open. [Dispute contract](documentation/api/protected-pay-disputes.md)
+
+## 11 December 2026 — Financial continuation
+
+Protected FinTrans Pay now has merchant-authenticated immutable shipment references, role-separated review and approval queues, and participant intake for eligible settled payments without moving money. Migrations 045–046 passed in the disposable integration database. The browser used seeded roles and verified the full-refund dispute journey. Its financial PIN checkpoint used fixture mode. The API suite independently tested race outcomes, duplicate actions, authorisation and case intake with unchanged balances. Owner approved one final pre-settlement split and explicitly funded, authorised merchant debit for any later post-settlement refund. Both new posting paths remain open. [Pay contract](documentation/api/protected-pay-disputes.md)
+
+The synthetic close test reconciled exact-cut behaviour across 24 currency codes. Historical commit capture and automated scheduling remain open. The disposable server has commit timestamp tracking disabled. [Close producer proposal](documentation/architecture/decisions/PROPOSAL-authoritative-monthly-close.md)
+
+Prepared Flexible, Fixed-Term and Goal-Based Savings accounting terms for approval. Rate inputs remain unset and no interest postings were introduced. [Savings proposal](documentation/architecture/decisions/PROPOSAL-savings-interest.md)
+
+## 11 December 2026 — Day 10 posting continuation
+
+Migrations 047–048 add atomic protected Pay principal splits and merchant-funded settled refunds. Focused database tests passed for held and already released payments, regulatory rollback, currency precision, amount-aware receipts, merchant payable attribution, insufficient funding and concurrent approval replay. The merchant authorisation uses the original payout account and the approver can retry an outstanding obligation after eligible funding becomes available. Automated close sealing remains disabled. [Day 9 and Day 10 acceptance](documentation/audit/FINTRANS_DAY9_DAY10_ACCEPTANCE.md)
+
+## 11 December 2026 — Day 10 final acceptance
+
+The isolated financial integrity gate passed both queued orderings of merchant refund versus Banking debit on the same balance. Regulatory denial, retry and replay, exact posting counts, receipts and reconciliation passed. The fresh database replay through 048 and synthetic registration smoke passed. Full Day 10 acceptance remains open for the approved merchant, split and settled-refund browser integration and staff authority verification. [Acceptance](documentation/audit/FINTRANS_DAY9_DAY10_ACCEPTANCE.md)

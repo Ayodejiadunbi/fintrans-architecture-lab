@@ -1033,3 +1033,87 @@ documentation updates before Git staging.
 
 Do not repeat completed migrations or successful tests
 without an engineering justification.
+
+
+## 11 December 2026 — Codex Engineering Handover
+
+### Current checkpoint
+
+- Branch: develop
+- Previous pushed commit: 8bd8f37
+- Development Days 1–5 completed.
+- Day 6: 4 of 15 milestones completed.
+- Current milestone: Transaction limits and regulatory enforcement.
+- Current step: 4.5.38.
+- Status: WORK IN PROGRESS.
+
+### Implementation progress
+
+- Migration 014: Transaction limit policies.
+- Migration 015: Transaction limit usage and consumption.
+- Migration 016: Account ownership hardening.
+- Migration 017: Atomic transaction limit engine.
+- Migration 018: Historical transaction usage reconciliation.
+- Migration 019: Mandatory transaction limit consistency.
+- Permanent transaction limit policy verification.
+- Permanent atomic transaction limit engine verification.
+- Transaction completion timestamp changed to clock_timestamp().
+
+### Verification status
+
+- Migrations 014–017 applied to three designated test databases.
+- Migrations 018–019 passed an earlier combined rollback dry run.
+- Revised migration 019 requires fresh database verification.
+- JavaScript syntax verification passed.
+- Tracked Git whitespace verification passed.
+- 362 successful assertion executions recorded during Milestone 5.
+- Application integration and full regression testing remain outstanding.
+
+### Outstanding engineering work
+
+- Verify revised migration 019.
+- Enforce database-controlled transaction completion timestamps.
+- Complete regulatory eligibility and transaction limit integration.
+- Investigate direct account balance modification bypass risks.
+- Verify concurrency, idempotency and rollback behaviour.
+- Adapt existing test fixtures to mandatory transaction enforcement.
+- Complete historical reconciliation verification.
+- Preserve all 24 supported currencies.
+- Complete remaining Day 6 FX milestones.
+
+### Codex-assisted development
+
+Codex will handle consolidated implementation, debugging,
+security controls and automated testing.
+
+ChatGPT will retain architecture, financial logic, security
+review, dissertation planning and engineering oversight.
+
+Preserve all eight approved FinTrans applications and
+existing desktop and mobile designs.
+
+Additional mandatory product requirements:
+
+- Platform-wide Help Centre with AI first-line assistance
+  and escalation to human support.
+- Support through live chat, email, telephone and website.
+- Universal transaction receipt generation, PDF downloads
+  and secure historical receipt retrieval.
+- FinTrans Connect funding through FinTrans Banking,
+  domestic banks, Apple Pay and Google Pay.
+- External payment integrations remain simulated until
+  appropriate commercial and regulatory approvals exist.
+
+### Immediate next task
+
+Inspect the repository and complete Milestone 5 as a
+consolidated engineering package before proceeding to FX.
+
+Do not discard existing work, weaken financial constraints,
+expose secrets or push unreviewed changes.
+
+Planned submission: 17 January 2027, subject to university
+confirmation.
+
+Accelerated development is required, but financial integrity,
+security and research validity remain non-negotiable.

@@ -248,7 +248,7 @@ export const completeTransaction = async (
         UPDATE transactions
         SET
             status = 'completed',
-            completed_at = NOW()
+            completed_at = clock_timestamp()
         WHERE id = $1
           AND status = 'pending'
         RETURNING *

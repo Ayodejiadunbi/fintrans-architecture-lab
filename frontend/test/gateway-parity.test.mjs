@@ -24,7 +24,14 @@ test('gateway preserves protected dashboard read contracts', {
     assert.match(value.reporting_currency, /^[A-Z]{3}$/);
     assert.ok(Number.isFinite(Date.parse(value.valued_at)));
     assert.ok(Array.isArray(value.holdings));
-    assert.ok(value.booked_total == null || /^\d+(?:\.\d+)?$/.test(value.booked_total));
+    for (const holding of value.holdings) {
+        assert.match(holding.restricted, /^\d+(?:\.\d+)?$/);
+    }
+    for (const field of ['booked_total', 'available_total', 'protected_total',
+        'merchant_payable_total', 'pending_merchant_total', 'attributable_total']) {
+        assert.ok(Object.hasOwn(value, field), field);
+        assert.ok(value[field] === null || /^\d+(?:\.\d+)?$/.test(value[field]), field);
+    }
 });
 
 test('gateway preserves the authenticated welcome contract', {
@@ -40,4 +47,16 @@ test('gateway preserves the authenticated welcome contract', {
     const data = await response.json();
     assert.equal(typeof data, 'object');
     assert.ok(data.membershipDate === null || /^\d{4}-\d{2}-\d{2}$/.test(data.membershipDate));
+    const calendar = new URL('/api/welcome/calendar', origin);
+    assert.equal((await fetch(calendar, { redirect: 'error' })).status, 401);
+    const release = await fetch(calendar, { headers: { Authorization: `Bearer ${token}` }, redirect: 'error' });
+    assert.ok([200, 204].includes(release.status));
+    assert.match(release.headers.get('cache-control') ?? '', /no-store/);
+    if (release.status === 200) {
+        const body = await release.json();
+        assert.equal(typeof body.version, 'string');
+        assert.ok(Array.isArray(body.events));
+    } else {
+        assert.equal(await release.text(), '');
+    }
 });

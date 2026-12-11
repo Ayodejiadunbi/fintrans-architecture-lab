@@ -8,7 +8,7 @@ import {
     Sparkles, Wallet
 } from 'lucide-react';
 import { createFinTransApi } from './fintrans-api.mjs';
-import { CardsControls, ConfirmedAction, ConnectWorkflows, Exchange, PayCapture } from './workflows.jsx';
+import { CardsControls, ConfirmedAction, ConnectWorkflows, Exchange, PayCapture, PayDisputeQueue, PayWorkspace } from './workflows.jsx';
 import { spendingChart } from './spending.mjs';
 import promoPhone from './assets/promo-phone.png';
 import { applications } from './navigation.mjs';
@@ -124,10 +124,15 @@ function BalanceCard({ ready, portfolio = {}, refresh }) {
     return <section className="balance-card" aria-label="Portfolio balance">
         <span className="balance-icon"><Wallet size={32} /></span>
         <div><div>Total Balance {valuation?.reporting_currency && `(${valuation.reporting_currency})`}</div>
-            <strong>{!visible ? '••••••' : money(valuation?.booked_total, valuation?.reporting_currency)}</strong>
+            <strong>{!visible ? '••••••' : money(valuation?.scope === 'attributable_financial_position' ? valuation.attributable_total : valuation?.booked_total, valuation?.reporting_currency)}</strong>
             <small>{valuation?.valued_at ? `Valued ${new Date(valuation.valued_at).toLocaleString('en-GB')}`
                 : ready ? 'See each account in its own currency' : 'Sign in to view account balances'}</small>
             {visible && valuation?.available_total != null && <small>Available {money(valuation.available_total, valuation.reporting_currency)}</small>}
+            {visible && valuation?.protected_total != null && <small>Buyer-protected {money(valuation.protected_total, valuation.reporting_currency)}</small>}
+            {visible && valuation?.merchant_payable_total != null && <small>Unconditional merchant proceeds {money(valuation.merchant_payable_total, valuation.reporting_currency)}</small>}
+            {visible && valuation?.pending_merchant_total != null && <small>Conditional merchant proceeds {money(valuation.pending_merchant_total, valuation.reporting_currency)}</small>}
+            {visible && valuation?.historical_change && <small>Portfolio balance change {money(valuation.historical_change.absolute, valuation.reporting_currency)}
+                {valuation.historical_change.percentage !== null && ` (${valuation.historical_change.percentage}%)`}</small>}
             {ready && valuation && <label className="reporting-control">Reporting currency
                 <input key={valuation.reporting_currency} defaultValue={valuation.reporting_currency} aria-label="Reporting currency"
                     pattern="[A-Z]{3}" maxLength={3} onBlur={event => {
@@ -477,16 +482,29 @@ function HelpCentre({ ready }) {
     </div>;
 }
 
-function ApplicationView({ route, ready, data, onExpired, accountForm, setAccountForm, refresh }) {
-    if (route === 'banking') return <div className="view-stack">
-        <BalanceCard ready={ready} portfolio={data.portfolio} refresh={refresh} />
-        <Accounts ready={ready} state={data.accounts} onOpen={() => setAccountForm(!accountForm)} />
+function BankingView({ ready, data, accountForm, setAccountForm, refresh }) {
+    const [tab, setTab] = useState('Overview');
+    const accountState = tab === 'Savings' && data.accounts.data ? {
+        ...data.accounts, data: { accounts: list(data.accounts.data, 'accounts').filter(row => row.account_type === 'savings') }
+    } : data.accounts;
+    function selectTab(value) { setAccountForm(false); setTab(value); }
+    return <div className="view-stack">
+        <nav className="banking-tabs" aria-label="Banking sections">
+            {['Overview', 'Accounts', 'Savings'].map(value => <button key={value} type="button"
+                aria-pressed={tab === value} onClick={() => selectTab(value)}>{value}</button>)}
+        </nav>
+        {tab === 'Overview' && <BalanceCard ready={ready} portfolio={data.portfolio} refresh={refresh} />}
+        <Accounts ready={ready} state={accountState} onOpen={() => setAccountForm(!accountForm)} />
         {accountForm && <TaskForm title="Open an account" ready={ready} perform={api.createAccount} onDone={() => { setAccountForm(false); refresh(); }}>
-            <label>Account type<select name="account_type"><option value="current">Current</option><option value="savings">Savings</option></select></label>
+            <label>Account type<select name="account_type" defaultValue={tab === 'Savings' ? 'savings' : 'current'}><option value="current">Current</option><option value="savings">Savings</option></select></label>
             <label>Currency code<input name="currency" defaultValue="GBP" pattern="[A-Z]{3}" maxLength={3} required /></label>
         </TaskForm>}
-        <Transactions ready={ready} state={data.transactions} accounts={data.accounts} compact />
+        {tab === 'Overview' && <Transactions ready={ready} state={data.transactions} accounts={data.accounts} compact />}
     </div>;
+}
+
+function ApplicationView({ route, ready, role, version, data, onExpired, accountForm, setAccountForm, refresh }) {
+    if (route === 'banking') return <BankingView {...{ ready, data, accountForm, setAccountForm, refresh }} />;
     if (route === 'payments') return <Payments ready={ready} data={data} refresh={refresh} />;
     if (route === 'notifications') return <Notifications ready={ready} state={data.notifications} refresh={refresh} />;
     if (route === 'security') return <Security ready={ready} accounts={data.accounts} onExpired={onExpired} />;
@@ -495,13 +513,16 @@ function ApplicationView({ route, ready, data, onExpired, accountForm, setAccoun
     if (route === 'global-finance') return <div className="view-stack"><CurrencyPanel ready={ready} state={data.pairs} />
         {ready && <Exchange api={api} accounts={accounts} pairs={list(data.pairs.data, 'pairs')} refresh={refresh} />}</div>;
     if (route === 'insights') return <Spending ready={ready} state={data.spending} />;
-    if (route === 'connect') return <div className="view-stack"><Records title="Remittance transfers" ready={ready} load={api.remittanceTransfers} field="transfers"
+    if (route === 'connect') return <div className="view-stack"><Records title="Remittance transfers" ready={ready} version={version} load={api.remittanceTransfers} field="transfers"
         render={row => <><strong className="grow">{row.reference ?? row.id}</strong><span>{words(row.status)}</span></>} />
         {ready && <ConnectWorkflows api={api} accounts={accounts} refresh={refresh} />}</div>;
-    if (route === 'pay') return <div className="view-stack"><Records title="Payment activity" ready={ready} load={api.payOperations} field="payments"
-        render={row => <><strong className="grow">{words(row.status ?? row.mode ?? 'Payment')}</strong><span>{row.currency && money(row.amount, row.currency)}</span></>} />
-        {ready && <PayCapture api={api} accounts={accounts} refresh={refresh} />}</div>;
-    if (route === 'cards') return <div className="view-stack"><Records title="Your cards" ready={ready} load={api.cards} field="cards"
+    if (route === 'pay' && ready && role === 'admin') return <PayDisputeQueue api={api} />;
+    if (route === 'pay') return <div className="view-stack">
+        {ready ? <><PayWorkspace api={api} accounts={accounts} activityVersion={version} refresh={refresh} />
+            <PayCapture api={api} accounts={accounts} refresh={refresh} /></> :
+            <Panel title="Payment activity"><Status ready={false} /></Panel>}
+    </div>;
+    if (route === 'cards') return <div className="view-stack"><Records title="Your cards" ready={ready} version={version} load={api.cards} field="cards"
         render={row => <><strong className="grow">{row.label}</strong><span>{words(row.status)} · {row.id}</span></>} />
         {ready && <CardsControls api={api} accounts={accounts} refresh={refresh} />}</div>;
     if (route === 'ai') return <TaskForm title="Ask FinTrans AI" ready={ready}
@@ -582,7 +603,7 @@ function App() {
                     : route === 'home' ? <Home data={data} ready={ready && !revoked} onOpen={openAccount} refresh={() => setVersion(n => n + 1)} />
                     : <div className="single-view"><div className="view-heading"><h1>{title}</h1>{current && <p>{current.description}</p>}</div>
                         {user?.role === 'customer' && !revoked && route === 'security' && <WelcomeSettings api={api} onSaved={() => setWelcomeRevision(value => value + 1)} />}
-                        <ApplicationView key={route} route={route} ready={ready} data={data} onExpired={() => setUser(null)}
+                        <ApplicationView key={route} route={route} ready={ready} role={user?.role} version={version} data={data} onExpired={() => setUser(null)}
                             accountForm={accountForm} setAccountForm={setAccountForm} refresh={() => setVersion(n => n + 1)} />
                     </div>}
             </main>

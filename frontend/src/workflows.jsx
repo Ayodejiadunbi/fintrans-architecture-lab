@@ -187,3 +187,119 @@ export function CardsControls({ api, accounts, refresh }) {
         </ConfirmedAction>
     </div>;
 }
+
+export function PayWorkspace({ api, accounts, refresh, activityVersion }) {
+    const [payments, setPayments] = useState([]);
+    const [pending, setPending] = useState(true);
+    const [error, setError] = useState('');
+    const [version, setVersion] = useState(0);
+    const [selected, setSelected] = useState('');
+    const [action, setAction] = useState('');
+    useEffect(() => {
+        const controller = new AbortController();
+        setPending(true);
+        api.payWorkspace(controller.signal).then(({ payments }) => {
+            if (!controller.signal.aborted) { setPayments(payments); setError(''); setPending(false); }
+        }).catch(error => {
+            if (!controller.signal.aborted) { setError(errorMessage(error)); setPending(false); }
+        });
+        return () => controller.abort();
+    }, [api, version, activityVersion]);
+    const chosen = payments.find(row => row.id === selected);
+    const canOpenDispute = chosen && !chosen.dispute_status &&
+        ['protected_purchase', 'protected_milestone'].includes(chosen.mode) &&
+        ['held', 'release'].includes(chosen.status);
+    const actions = chosen && chosen.dispute_status !== 'suspended' ? [
+        ...(chosen.status === 'held' && ['buyer','both'].includes(chosen.participant) ? ['release'] : []),
+        ...(['held','captured','release'].includes(chosen.status) && ['merchant','both'].includes(chosen.participant) ? ['refund'] : []),
+        ...(['captured','release'].includes(chosen.status) && ['merchant','both'].includes(chosen.participant) ? ['settle'] : [])
+    ] : [];
+    return <div className="view-stack"><section className="panel">
+        <div className="panel-head"><h2>Protected payments and merchant settlement</h2></div>
+        {pending ? <p role="status">Loading payment activity…</p> : error ? <p role="alert">{error}</p> : payments.length === 0
+            ? <p className="notice">No payments yet.</p> :
+            <ul className="line-list">{payments.map(row => <li key={row.id}>
+                <div className="grow"><strong>{row.currency} {row.amount}</strong><small>{row.mode.replaceAll('_', ' ')} · {row.participant}</small></div>
+                <span>{row.dispute_status === 'suspended' ? 'Settlement suspended' : row.status}
+                    {row.dispute_status === 'resolved' && <small>Dispute resolved</small>}</span>
+                <button className="text-action" aria-pressed={selected === row.id}
+                    onClick={() => { setSelected(row.id); setAction(''); }}>Review activity</button>
+            </li>)}</ul>}
+        <p className="notice">For help with evidence, open a payment case in the <a className="text-action" href="#help">Help Centre</a>.</p>
+    </section>
+    {chosen && ['merchant', 'both'].includes(chosen.participant)
+        && ['protected_purchase', 'protected_milestone'].includes(chosen.mode)
+        && ['held', 'release'].includes(chosen.status) && chosen.dispute_status !== 'resolved'
+        && <ConfirmedAction key={selected + '-shipment'} title="Submit shipment evidence" requiresPin={false}
+            describe={({ reference }) => `Record shipment reference ${reference}?`}
+            execute={({ reference }) => api.submitPayShipment(chosen.id, reference)}>
+            <label>Shipment reference<input name="reference" required maxLength={80} pattern="[A-Za-z0-9][A-Za-z0-9._-]{0,79}" /></label>
+        </ConfirmedAction>}
+    {chosen?.status === 'settle' && ['protected_purchase', 'protected_milestone'].includes(chosen.mode)
+        && <ConfirmedAction key={selected + '-settled-case'} title="Open a settled payment case" requiresPin={false}
+            describe={() => 'Refer this payment for review? Opening the case will not move funds.'}
+            execute={async () => { await api.openSettledPayCase(chosen.id); return 'Settled payment case recorded.'; }} />}
+    {chosen?.status === 'settle' && ['merchant', 'both'].includes(chosen.participant)
+        && ['protected_purchase', 'protected_milestone'].includes(chosen.mode)
+        && <ConfirmedAction key={selected + '-settled-refund'} title="Authorise a settled payment refund"
+            describe={() => 'Authorise a refund of the amount paid into the original merchant account. A settled payment case and independent approval are required.'}
+            execute={async (_, pin) => {
+                await api.authoriseSettledPayRefund(chosen.id, pin);
+                return 'Merchant refund authorisation recorded.';
+            }} />}
+    {canOpenDispute && <ConfirmedAction key={selected + '-dispute'} title="Open a protected payment dispute"
+        describe={() => `Suspend settlement for ${chosen.currency} ${chosen.amount} pending independent review?`}
+        execute={() => api.openPayDispute(chosen.id)} requiresPin={false}
+        refresh={() => { setVersion(n => n + 1); refresh(); }} />}
+    {actions.length > 0 && <ConfirmedAction key={selected} title="Authorised payment action"
+        describe={values => `Confirm ${values.action} for ${chosen.currency} ${chosen.amount}?`}
+        execute={({ action, decision_reference, payout_account_id }, pin) => api.payAction(chosen.id, {
+            action, decision_reference: decision_reference || null, payout_account_id: payout_account_id || null
+        }, pin)}
+        refresh={() => { setSelected(''); setAction(''); setVersion(n => n + 1); refresh(); }}>
+        <label>Action<select name="action" value={action} onChange={event => setAction(event.target.value)} required>
+            <option value="">Select action</option>{actions.map(option => <option key={option}>{option}</option>)}
+        </select></label>
+        {action === 'release' && <label>Delivery decision reference<input name="decision_reference" required maxLength={100} /></label>}
+        {action === 'settle' && <Account accounts={accounts} name="payout_account_id" label="Merchant payout account" currency={chosen.currency} />}
+    </ConfirmedAction>}</div>;
+}
+
+
+export function PayDisputeQueue({ api }) {
+    const [cases, setCases] = useState(null);
+    const [error, setError] = useState('');
+    const [version, setVersion] = useState(0);
+    useEffect(() => {
+        const controller = new AbortController();
+        api.payDisputeQueue(controller.signal).then(result => {
+            if (!controller.signal.aborted) { setCases(result.cases); setError(''); }
+        }).catch(error => {
+            if (!controller.signal.aborted) setError(errorMessage(error));
+        });
+        return () => controller.abort();
+    }, [api, version]);
+    return <div className="view-stack">
+        <section className="panel">
+            <h2>Protected payment dispute queue</h2>
+            {error ? <p role="alert">{error}</p> : cases === null ? <p role="status">Loading disputes…</p>
+                : cases.length === 0 && <p>No disputes need your action.</p>}
+        </section>
+        {!error && cases?.map(row => {
+            const review = row.capacity === 'reviewer';
+            return <ConfirmedAction key={row.operation_id} title={review ? 'Review dispute' : 'Approve dispute resolution'}
+                requiresPin={!review}
+                describe={({ outcome }) => `Confirm ${outcome || row.outcome} for ${row.currency} ${row.amount} on dispute ${row.operation_id}?`}
+                execute={({ outcome }, pin) => review ? api.reviewPayDispute(row.operation_id, outcome)
+                    : api.approvePayDispute(row.operation_id, pin)}
+                refresh={() => setVersion(value => value + 1)}>
+                <p>{row.currency} {row.amount} · {row.operation_id}</p>
+                <p>{row.shipment_reference ? `Merchant shipment reference: ${row.shipment_reference}` : 'No shipment evidence submitted.'}</p>
+                {review ? <label>Proposed outcome<select name="outcome" required defaultValue="">
+                    <option value="">Select outcome</option><option value="refund">Full refund</option>
+                    <option value="release">Full merchant release</option>
+                </select></label> : <p>Reviewed outcome: {row.outcome}</p>}
+            </ConfirmedAction>;
+        })}
+    </div>;
+}

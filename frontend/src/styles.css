@@ -157,3 +157,6 @@ button:disabled { cursor: wait; opacity: .62; }
 .reporting-control input { width: 42px; background: #fff; border-radius: 4px; padding: 1px 3px; color: #3c175e; text-transform: uppercase; }
 .personal-welcome { margin: 0 0 9px; padding: 2px 4px; font-size: clamp(15px, 1.7vw, 20px); font-weight: 780; color: #57049c; overflow-wrap: anywhere; }
 .entry-form .welcome-check { display: flex; align-items: center; gap: 8px; }
+.banking-tabs { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: #fcf8ff; box-shadow: var(--shadow); }
+.banking-tabs button { flex: 1; min-height: 42px; border-radius: 999px; font-weight: 750; }
+.banking-tabs button[aria-pressed="true"] { background: linear-gradient(170deg, #b641e4, #65059e); color: white; }

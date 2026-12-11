@@ -1,0 +1,9 @@
+# Connect funding intent and simulator contract
+
+`POST /api/connect/funding-intents` accepts an authenticated customer's account UUID, method, decimal-string amount and UUID `Idempotency-Key`. FinTrans Banking also requires an owned source account UUID in the same currency. Supported method identifiers are `fintrans_banking`, `domestic_bank`, `apple_pay` and `google_pay`. Methods are disabled unless explicitly enabled for the customer's eligible country and currency. `GET /api/connect/funding-intents/:id` is owner-scoped.
+
+A synthetic external provider can call `POST /api/connect/simulator/:method/events` with `event_id`, `intent_id`, `amount`, `currency` and `outcome`. The two headers are `X-Connect-Timestamp` (Unix seconds) and `X-Connect-Signature` (lowercase hex HMAC-SHA256). The signing input is the UTF-8 JSON array `[timestamp, method, event_id, intent_id, amount, currency, outcome]` with all values encoded as strings. The simulator accepts events up to five minutes from server time. Identical retries are safe. A different event or state for an already recorded intent is rejected. The privileged confirmation login is separate from the customer application login.
+
+An accepted confirmation returns 204. Verified successful confirmation and the ledger credit commit together. The customer sees `settled` and a `transaction_id` for a Banking-format receipt. A failed confirmation leaves the balance untouched. The external settlement entry reclassifies the standard deposit clearing debit into the simulated provider asset in the same transaction.
+
+For a FinTrans Banking intent, the authenticated customer invokes `POST /api/connect/funding-intents/:id/execute`. It applies ordinary same-currency transfer controls between owned accounts, commits an idempotent internal credit and returns the linked transaction ID. Connect methods remain simulator-only.

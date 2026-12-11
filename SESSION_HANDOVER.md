@@ -1139,3 +1139,11 @@ Fresh combined regression reported 111 passes, zero failures and two expected sk
 Day 6 monolith settlement is implemented and verified. Read the [migration and verification guide](documentation/testing/fx-settlement-verification.md) for migration 022, the separate FX administration login and the synthetic policy fixtures. The final checks passed 112 Node tests plus the two inactive-currency tests in a separate phase. Banking and FX reconciliation passed. Temporary fault fixtures were removed.
 
 Local commits `2dd1479` and `33acab7` separate transaction limits from rate and quote infrastructure. Keep the FX settlement package as its own checkpoint. Start Day 7 international remittance from the verified local `develop` branch. Preserve the eight applications and supplementary governance. Maintain the agreed equivalent synthetic funding conditions when implementing and comparing the microservices architecture.
+
+## 11 December 2026 — Days 7–8 backend review checkpoint
+
+Local `develop` includes Day 6 commits `2dd1479`, `33acab7`, `371293b`, database commit `0ab5788` and backend commit `25560a4`. Remote `develop` remained at `fb9190a` at the Day 6 checkpoint review. Obtain explicit approval for publication.
+
+For setup and evidence, read the [Days 7–8 verification guide](documentation/testing/days-7-8-verification.md), [ADR-004](documentation/architecture/decisions/ADR-004-remittance-and-connect-settlement.md), [progress report](PROJECT_PROGRESS.md) and [permanent audit registers](documentation/audit/FINTRANS_FEATURE_COMPLETENESS_MATRIX.md). Apply 023–028 after the verified Day 6 migrations. Use separate simulator and administrative database roles with externally injected keys. Preserve the named test database safeguards.
+
+Next review the backend checkpoint with the project owner. The remaining operational and commercial work is listed in the [gap register](documentation/audit/FINTRANS_GAP_REGISTER.md). Start Days 9–11 frontend work only after backend review.

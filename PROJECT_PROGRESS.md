@@ -1004,3 +1004,27 @@ The [FX API](documentation/api/fx-quotes.md) exposes funding, conversion, revers
 ### Checkpoint and remaining boundaries
 
 Verified local checkpoints are `2dd1479` for Milestone 5 and `33acab7` for rates and quotes. The settlement package covers the remaining monolith Day 6 milestones. Next is Day 7 international remittance. Verification is limited to synthetic cloud test databases. Production deployment, live rails, microservices parity, the universal receipt engine and functional-currency valuation remain outside this checkpoint. The supplementary requirements remain in the master specification.
+
+## 11 December 2026 — Days 7–8 backend checkpoint
+
+### Day 6 publication review
+
+Reviewed `fb9190a..371293b`. The working tree was clean at inspection and live `origin/develop` pointed to `fb9190a`, the ancestor of all three Day 6 commits. Migrations 020–022 were additive and their isolated replay evidence was checked against the Day 6 logs. The financial review confirmed database-controlled settlement and completion, explicit prefunding, exact reversals, isolated administrative privileges, and preserved allowance consumption. The API-to-database actor trust boundary remains documented. The committed-additions credential-pattern scan matched zero strings. Archived the raw Day 6 verification logs and SHA-256 manifest outside Git at `/workspace/.fintrans-evidence/day6`. Publication awaits explicit owner approval.
+
+### Implemented Days 7–8 scope
+
+- Migrations 023–028 and API commit `25560a4` add [receipts](documentation/api/receipts.md), [remittance](documentation/api/remittance.md), [Connect funding](documentation/api/connect-funding.md), sessions and enrolled authentication factors. Remittance uses exact rate snapshots, active country/currency corridors, owned synthetic bank or mobile-money beneficiaries, eligibility, single and cumulative transaction limits, separate payout reserves, signed outcomes and atomic postings.
+- Internal Banking funding reuses the ordinary Banking ledger. External Connect funding accepts only matching, authenticated provider events and reclassifies the corresponding debit as a simulated provider asset. Confirmed payout failure returns principal and fee and restores payout reserves. The consumed remittance allowance remains recorded.
+- Banking, FX, remittance and settled Connect references expose authoritative receipts with masked account information, linked original operations where applicable and PDF downloads.
+- Day 8 includes one-hour revocable JWT sessions, current database roles, enrolled TOTP and PIN step-up, bounded per-process authentication limits, redacted API errors, production signing-secret validation and an [OpenAPI catalogue](documentation/api/openapi.json). The final `npm audit` reported zero findings after replacing nodemon with Node watch mode.
+
+### Exact verification
+
+- Applied the final additive migration chain in disposable PostgreSQL databases. The Banking/FX regression command `FINTRANS_TEST_FX=true npm test` reported 115 test entries, 112 passed, zero failures and three expected skips. `FINTRANS_TEST_DAY78=true node --test tests/integration/day7-foundations.test.js` passed one integrated scenario separately. The inactive-ZMW fixture prepare and verify phases completed, with two tests passed in the verify phase and 24 currencies restored to active.
+- The integrated scenario covered bank and mobile money payout, payout denial without liquidity, confirmed failure with exact fee refund, Banking and signed external funding, forged and replayed provider events, wallet success/failure outcomes, ownership and invalid corridors, receipts including PDF and linked reversals, logout, TOTP replay and transaction PIN enforcement.
+- SQL checks reconciled 651 Banking/FX customer balances and all 24 clearing currencies in the rollback database. In its separate fixture database, 15 customer balances and the FX, remittance payout reserves, failed-payment refunds, allowances and Connect posting families reconciled. The Banking allowance verifier reconciled 698 originals and 1,238 period usage rows on the rollback database.
+- Raw regression, focused, audit, migration and reconciliation evidence is in `/workspace/.fintrans-evidence/days7-8` with a SHA-256 manifest. Test container rules report local and host trust entries alongside host SCRAM. Host authentication remained as configured.
+
+### Backend review gate
+
+The verified work is a simulated monolith checkpoint. The [gap register](documentation/audit/FINTRANS_GAP_REGISTER.md) records factor recovery and mandatory policy, distributed throttling, advanced fraud workflows, post-payout disputes, commercial products, Help Centre and independent security review. Microservices parity, live providers and commercial readiness remain unverified. Days 9–11 frontend implementation awaits owner review.

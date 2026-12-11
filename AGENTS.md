@@ -415,3 +415,17 @@ The project owner is the lead developer. Act as senior engineering mentor, techn
 - Explain security vulnerabilities, financial risks and the controls that address them. Connect the engineering concepts to real-world roles and technical interviews.
 - During interactive mentoring, periodically check understanding with technical questions and give the owner room to attempt suitable implementations before providing a complete solution. Within authorised accelerated packages, consolidate routine changes and preserve those learning opportunities through the review and reconstruction notes.
 - Maintain professional engineering standards. Record decisions, verified test results, learning outcomes, and progress. Clearly identify unresolved or unverified behaviour.
+
+## 19. Engineering audit and commercial readiness
+
+Maintain the following project registers in [documentation/audit](documentation/audit). Update relevant rows with each verified package and link the implementation, migration, API, test evidence and remaining work. Record frontend and microservice gaps where applicable.
+
+- FINTRANS_FEATURE_COMPLETENESS_MATRIX.md
+- FINTRANS_SECURITY_AUDIT.md
+- FINTRANS_COMMERCIAL_READINESS.md
+- FINTRANS_GAP_REGISTER.md
+- FINTRANS_TECHNICAL_DEBT_REGISTER.md
+- FINTRANS_RISK_REGISTER.md
+- FINTRANS_ACCEPTANCE_CRITERIA.md
+
+Use distinct statuses for not implemented, partially implemented, implemented but unverified, verified, simulated, requires remediation and commercially ready. A simulation may be verified and still requires separate commercial approval. Commercial readiness requires evidence across engineering, operations, compliance and support. Preserve raw test results outside the source tree and record the revision and environment for each result. Never store credentials or customer data in audit artefacts.

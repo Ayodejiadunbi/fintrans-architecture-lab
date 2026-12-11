@@ -60,6 +60,7 @@ export const loginUser = async (email, password, otp) => {
         {
             sub: user.id,
             role: user.role,
+            mfa: verified,
             iat: issuedAt,
             exp: expiry
         },

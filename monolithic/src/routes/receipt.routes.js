@@ -4,7 +4,7 @@ import { authenticate } from '../middleware/auth.middleware.js';
 import { renderReceiptPdf } from '../services/receipt-pdf.js';
 
 const router = express.Router();
-const referencePattern = /^FT-[BXRU]-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const referencePattern = /^FT-[BXPVRU]-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 router.use(authenticate);
 
 router.get('/:reference', async (req, res, next) => {
@@ -12,7 +12,9 @@ router.get('/:reference', async (req, res, next) => {
     if (!referencePattern.test(reference)) return res.status(404).json({ message: 'Receipt unavailable' });
     try {
         const normalizedReference = reference.slice(0, 5).toUpperCase() + reference.slice(5).toLowerCase();
-        const statement = /^FT-[RU]-/.test(normalizedReference)
+        let statement = (normalizedReference.startsWith('FT-P-') || normalizedReference.startsWith('FT-V-'))
+            ? 'SELECT * FROM public.get_pay_receipt($1, $2)' : null;
+        statement ??= /^FT-[RU]-/.test(normalizedReference)
             ? 'SELECT * FROM public.get_remittance_receipt($1, $2)'
             : 'SELECT * FROM public.get_transaction_receipt($1, $2)';
         const { rows: [receipt] } = await pool.query(statement, [req.user.sub, normalizedReference]);

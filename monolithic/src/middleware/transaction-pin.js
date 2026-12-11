@@ -1,12 +1,18 @@
 import { authThrottle } from './auth-throttle.js';
 import { compareTransactionPin, readAuthFactors } from '../services/auth-factors.service.js';
 
+const financialRate = authThrottle({ windowMs: 60_000, limit: 60, key: req => req.user.sub });
 const attempt = authThrottle({ windowMs: 60_000, limit: 8, key: req => req.user.sub });
 
-export const requireTransactionPin = async (req, res, next) => {
+const verifyPin = async (req, res, next) => {
     try {
         const { pin_hash: hash } = await readAuthFactors(req.user.sub);
-        if (!hash) return next();
+        if (!hash) {
+            if (process.env.AUTH_REQUIRE_TRANSACTION_PIN === 'true') {
+                return res.status(403).json({ message: 'Transaction PIN enrollment required' });
+            }
+            return next();
+        }
         attempt(req, res, async () => {
             try {
                 const pin = req.get('X-Transaction-Pin');
@@ -22,3 +28,5 @@ export const requireTransactionPin = async (req, res, next) => {
         next(error);
     }
 };
+
+export const requireTransactionPin = [financialRate, verifyPin];

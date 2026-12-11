@@ -8,6 +8,9 @@ import fxRoutes from './routes/fx.routes.js';
 import receiptRoutes from './routes/receipt.routes.js';
 import remittanceRoutes from './routes/remittance.routes.js';
 import connectRoutes from './routes/connect.routes.js';
+import supportRoutes from './routes/support.routes.js';
+import securityRoutes from './routes/security.routes.js';
+import productsRoutes from './routes/products.routes.js';
 // Import the account routes responsible for
 // bank account creation, retrieval and balance enquiries.
 import accountRoutes from './routes/account.routes.js';
@@ -28,6 +31,9 @@ app.use('/api/fx', fxRoutes);
 app.use('/api/receipts', receiptRoutes);
 app.use('/api/remittance', remittanceRoutes);
 app.use('/api/connect', connectRoutes);
+app.use('/api/support', supportRoutes);
+app.use('/api/security', securityRoutes);
+app.use('/api', productsRoutes);
 
 // Authentication routes
 app.use('/api/auth', authRoutes);

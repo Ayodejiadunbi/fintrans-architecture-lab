@@ -15,3 +15,8 @@ For this checkpoint, require a migration replay, default financial regression, s
 ## Mandatory security verification checkpoint
 
 The isolated monolith passed the listed recovery transitions, factor and session checks, mixed Banking/Pay contention, callback workflow regression, PostgreSQL least-privilege checks and independent ledger reconciliation. Complete the [remaining priority checks](FINTRANS_SECURITY_AUDIT.md) before the parity gate. The research workload and deployment remain subject to owner approval. [Verification record](FINTRANS_SECURITY_PACKAGE_VERIFICATION.md)
+
+## Independent acceptance decisions
+
+- Dissertation readiness follows the [owner-approved workload](FINTRANS_RESEARCH_BASELINE_APPROVAL.md) with verified functional equivalence, deployment, pilot and preserved evidence. Supplementary results are reported separately.
+- Simulated product functionality follows the [completeness matrix](FINTRANS_FEATURE_COMPLETENESS_MATRIX.md) for all eight applications and shared services in both architectures, with frontend, security and financial acceptance. Any deadline-driven deferral requires explicit owner approval.

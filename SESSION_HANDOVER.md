@@ -1167,3 +1167,23 @@ Read the verification record for the exact invocation, checksums, results and re
 ## 11 December 2026 — Final security entry review
 
 Use the [security entry evidence](documentation/audit/FINTRANS_SECURITY_ENTRY_GATE.md) for test counts, exact reruns, checksums, the ownership review and the remaining target-deployment gaps. Prepare the isolated target TLS/SCRAM and denial-alert rehearsal next. Resolve the research baseline with the owner independently. Frontend remains gated on the owner-supplied design references. Preserve all eight commercial applications and keep the next publication subject to separate approval.
+
+## 11 December 2026 — Research approval and frontend entry preparation
+
+The Banking workload is owner-approved for measurement after verified parity, deployment and pilot. Keep product acceptance separate across all eight applications. The tentative dates remain 29 December for parity and 17 January 2027 for submission. Raise any deadline conflict before deferring functionality.
+
+Next review the owner's original desktop and mobile images against the screen-to-API map as soon as they arrive. Until then, continue approved backend preparation by defining the account freeze and allowed incoming-credit contract around the shared ledger and product-specific recovery rules for owner review. Finish the target-specific deployment rehearsal when its DNS, proxy and alert delivery configuration is available. Request separate owner approval before publishing through `ae1ffc1`. [Mapping](documentation/frontend/FINTRANS_INITIAL_SCREEN_API_MAP.md) · [Rehearsal](documentation/audit/FINTRANS_DEPLOYMENT_REHEARSAL.md) · [Backend packages](documentation/audit/FINTRANS_BACKEND_PACKAGE_SEQUENCE.md)
+
+## 11 December 2026 — Account freeze and asset-independent frontend work
+
+Apply migration 037 to an authorised rehearsal deployment before exercising the new route. The migration is already applied in the two disposable databases. Verify the assigned operator and distinct reviewer identities and test their intake through the approved operations channel. The simulated product still requires an integrated operations case view and verified microservice equivalence.
+
+Next implement the server-side portfolio valuation read model from its proposed contract after confirming the approved rate freshness, selection and snapshot policies. Integrate verified account APIs into the approved frontend shell while the original artwork is transferred. Keep publication subject to separate approval. [Valuation contracts](documentation/api/dashboard-valuation.md) · [Visual archive](documentation/frontend/approved-designs/README.md)
+
+## 11 December 2026 — Frontend dashboard checkpoint
+
+Local merge `78b7155` incorporates the published design archive `3617658`. Frontend and earlier freeze, valuation and documentation changes remain local and uncommitted. Read the frontend run guide and test the dashboard with the authorised API. The next task is to build the Connect funding and remittance form flows on the verified contracts, then exercise the same routes against the target architecture gateway. Follow the separate valuation and operator acceptance decisions. [Frontend run guide](frontend/README.md)
+
+## 11 December 2026 — Dashboard and workflow verification
+
+Migration 038 ran in the disposable integration database. The live frontend uses the monolith. Rehearse 038 in the intended isolated deployment, exercise each new form against seeded admissible data and deploy the gateway parity contract before claiming equivalence. The next valuation decision covers protected-fund beneficial ownership and the historical snapshot cut. The next product task is the merchant and protected-payment operator workflow. [Live review](documentation/frontend/FINTRANS_LIVE_REVIEW.md)

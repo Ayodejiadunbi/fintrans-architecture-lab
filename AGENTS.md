@@ -435,3 +435,15 @@ Use distinct statuses for not implemented, partially implemented, implemented bu
 Require owner-supervised manual identity review for every password reset and lost-authenticator recovery. Require separate case approval for each credential type. Grant approval capability only to explicitly authorised operators through the dedicated database privilege group. Use synthetic identity evidence. Keep evidence and plaintext grants out of application records, logs, tickets and Git.
 
 Recovery grants must be short-lived, single-use, randomly generated and stored only as hashes. Apply throttling, revoke sessions on redemption, require new MFA enrolment when the authenticator was lost, and issue customer notifications and audit events. Any future refresh-token implementation must revoke refresh grants in the same recovery transaction. The customer chooses their password. Email access and security questions cannot authorise recovery. Follow the [approved policy](documentation/security/simulated-account-recovery.md).
+
+## 21. Approved research and simulated product acceptance
+
+FinTrans Banking is the primary measured dissertation workload, subject to functional equivalence and verified deployment. Maintain separate acceptance records for dissertation readiness and complete simulated product functionality. All eight approved applications, in their approved order, and all shared services remain in scope for both architectures and the approved frontend. Continue these workstreams toward completion before submission wherever feasible. Escalate any scope or schedule conflict and obtain explicit owner approval before deferring functionality.
+
+Follow the approved supplementary experiments and preserve raw research evidence. Formal measurement requires verified equivalence and a pilot that assesses shared throttling and transaction limits. Frontend implementation requires review of the original approved desktop and mobile references. [Research approval](documentation/audit/FINTRANS_RESEARCH_BASELINE_APPROVAL.md)
+
+## 22. Account restriction and dashboard value governance
+
+Use the [approved freeze policy](documentation/audit/FINTRANS_ACCOUNT_FREEZE_PROPOSAL.md) for customer, administrative, fraud and regulatory restrictions. Keep individual card freeze separate. Any new financial application or ledger path must honour the authoritative outgoing restriction under the same lock as settlement. Preserve regulatory checks, eligible credits and existing commitments. Verify role-separated review and immutable auditing.
+
+Use verified financial APIs and exact server-side calculations for dashboard values. Keep account currency, valuation currency, rate versions, time and booked, available, protected and restricted funds explicit. The [dashboard valuation proposal](documentation/api/dashboard-valuation.md) identifies the remaining contract decisions. Original image archival remains separate from asset-independent frontend work.

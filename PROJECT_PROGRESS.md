@@ -1054,3 +1054,25 @@ The owner must approve the proposed experimental baseline before decomposition o
 ## 11 December 2026 — Security entry gate
 
 Added database-backed shared throttling, redacted denial events and verified PostgreSQL TLS support. Completed the route-by-route review and seven mixed-ledger race scenarios. The integration suite passed 109 tests, and the eight rollback-specific cases passed separately. Reconciled 2,048 customer balances across the test databases. The local technical gate passed for the named workflows. The target deployment and frontend entry gates remain open. [Security entry evidence](documentation/audit/FINTRANS_SECURITY_ENTRY_GATE.md)
+
+## 11 December 2026 — Research scope approval and deployment rehearsal
+
+Owner approved FinTrans Banking as the primary benchmark, subject to verified equivalence and deployment. Approved supplementary research remains separately reported. The product target remains all eight simulated applications in both architectures, with separate acceptance and no deferral without owner approval.
+
+The disposable SCRAM/TLS rehearsal, trusted proxy checks, shared budget cleanup and synthetic alert delivery passed. The focused TLS regression passed five suites and reconciled 947 customer balances. Reviewed local publication range `1dc0c94` through `ae1ffc1`. Publication awaits explicit approval. The desktop and mobile mapping is ready to review against the original images, and frontend implementation remains gated. [Deployment review](documentation/audit/FINTRANS_DEPLOYMENT_REHEARSAL.md) · [Research approval](documentation/audit/FINTRANS_RESEARCH_BASELINE_APPROVAL.md)
+
+## 11 December 2026 — Account freeze and dashboard contracts
+
+The owner approved distinct customer, administrative, fraud, regulatory and card restrictions. Migration 037 enforces outgoing account restrictions on the authoritative account row without changing existing holds or automatic refund processing. The customer route requires fresh MFA. Staff release is separated from customer unfreeze, with a distinct reviewer for fraud and regulatory cases.
+
+Prepared the dashboard valuation contracts and a shared same-origin frontend client for authentication, enrolment, account data and activity. Original images are still pending archival. The Payments tab decision and approved layouts and branding remain binding. [Account freeze policy](documentation/audit/FINTRANS_ACCOUNT_FREEZE_PROPOSAL.md) · [Dashboard contracts](documentation/api/dashboard-valuation.md)
+
+Verification passed with 109 monolith regressions, six separate rollback tests, three frontend client tests and 2,359 reconciled customer accounts. Eight database-specific cases were skipped in the integration run. Two inactive-ZMW cases were not repeated in this package. The feature matrix and handover preserve provider, operator and microservices work still required.
+
+## 11 December 2026 — Verified design archive and frontend implementation
+
+Integrated published design commit `3617658` into local develop with all previous commits and uncommitted work preserved. Verified the three original assets against the supplied hashes and archive manifest. The React, Vite and Tailwind dashboard now uses cropped artwork, the approved eight destinations, Payments navigation, and mobile Security and Help entry points. Signed-in views use the existing backend. Valuation totals and outstanding product capabilities remain itemised rather than using illustrative amounts. [Frontend implementation](frontend/README.md)
+
+## 11 December 2026 — Live frontend review and valuation
+
+Opened the dashboard in cloud Chromium and captured the signed-in synthetic multi-currency workspace at desktop and mobile widths. Added confirmation, PIN and retry handling to financial flows, plus scoped receipts and notification actions. Implemented current server-side valuation and preference endpoints with published-rate provenance. Protected totals and historical changes remain unavailable. [Live review](documentation/frontend/FINTRANS_LIVE_REVIEW.md) · [Valuation](documentation/api/dashboard-valuation.md)

@@ -1,5 +1,7 @@
 # Proposed dissertation research baseline
 
+**Decision recorded 11 December 2026.** The owner approved the Banking baseline and supplementary scope subject to the separate equivalence and deployment gates. The wording below records the original proposal. [Approval record](FINTRANS_RESEARCH_BASELINE_APPROVAL.md)
+
 Owner approval is required before service decomposition and formal experimentation. The full commercial product specification and all eight applications remain in scope for product development. This proposal defines which workflows contribute to measured comparisons.
 
 | Included scope | API contract relative to `/api` | Required matching behaviour |

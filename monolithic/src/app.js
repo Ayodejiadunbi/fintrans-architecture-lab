@@ -4,6 +4,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import authRoutes from './routes/auth.routes.js';
 import transactionRoutes from './routes/transaction.routes.js';
+import fxRoutes from './routes/fx.routes.js';
 // Import the account routes responsible for
 // bank account creation, retrieval and balance enquiries.
 import accountRoutes from './routes/account.routes.js';
@@ -19,6 +20,7 @@ app.use(helmet());
 app.use(cors());
 app.use(express.json());
 app.use('/api/transactions', transactionRoutes); // Register transaction routes
+app.use('/api/fx', fxRoutes);
 
 // Authentication routes
 app.use('/api/auth', authRoutes);

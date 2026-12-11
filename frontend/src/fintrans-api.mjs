@@ -1,0 +1,118 @@
+export class FinTransApiError extends Error {
+    constructor(status, retryAfter) {
+        super('FinTrans request failed');
+        this.name = 'FinTransApiError';
+        this.status = status;
+        this.retryAfter = retryAfter;
+    }
+}
+
+export function createFinTransApi(fetchRequest = globalThis.fetch) {
+    let token;
+    let sessionRevision = 0;
+
+    async function request(path, { method = 'GET', body, signal, idempotencyKey, pin, format, accessToken = token } = {}) {
+        const revision = sessionRevision;
+        const headers = { Accept: format === 'pdf' ? 'application/pdf' : 'application/json' };
+        if (body !== undefined) headers['Content-Type'] = 'application/json';
+        if (idempotencyKey) headers['Idempotency-Key'] = idempotencyKey;
+        if (pin) headers['X-Transaction-Pin'] = pin;
+        if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+        const response = await fetchRequest(`/api${path}`, {
+            method, headers, body: body === undefined ? undefined : JSON.stringify(body), signal,
+            cache: 'no-store', redirect: 'error', credentials: 'same-origin'
+        });
+        if (!response.ok) {
+            if (response.status === 401 && accessToken && token === accessToken) {
+                token = undefined;
+                sessionRevision++;
+            }
+            throw new FinTransApiError(response.status, response.headers.get('Retry-After'));
+        }
+        const payload = response.status === 204 ? undefined : format === 'pdf' ? await response.blob() : await response.json();
+        if (accessToken && path !== '/auth/logout' && revision !== sessionRevision) {
+            throw new DOMException('Session changed', 'AbortError');
+        }
+        return payload;
+    }
+
+    async function login(credentials, signal) {
+        token = undefined;
+        const revision = ++sessionRevision;
+        const session = await request('/auth/login', { method: 'POST', body: credentials, signal });
+        if (revision !== sessionRevision) throw new DOMException('Sign-in superseded', 'AbortError');
+        if (typeof session.token !== 'string' || !session.token) throw new Error('Invalid sign-in response');
+        token = session.token;
+        return { user: session.user, mfaEnrollmentRequired: session.mfa_enrollment_required };
+    }
+
+    async function logout() {
+        const accessToken = token;
+        token = undefined;
+        sessionRevision++;
+        if (accessToken) await request('/auth/logout', { method: 'POST', accessToken });
+    }
+
+    return {
+        login,
+        logout,
+        me: signal => request('/auth/me', { signal }),
+        beginMfaEnrollment: password => request('/auth/mfa/enrollment', { method: 'POST', body: { password } }),
+        async confirmMfaEnrollment(otp) {
+            const accessToken = token;
+            await request('/auth/mfa/enrollment/confirm', { method: 'POST', body: { otp }, accessToken });
+            if (token === accessToken) {
+                token = undefined;
+                sessionRevision++;
+            }
+        },
+        setAccountFreeze(accountId, frozen, otp) {
+            if (!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(accountId)) {
+                throw new RangeError('Invalid account reference');
+            }
+            return request(`/security/accounts/${accountId}/freeze`, { method: 'PUT', body: { frozen, otp } });
+        },
+        configurePin: body => request('/auth/transaction-pin', { method: 'POST', body }),
+        payment(operation, body, pin, idempotencyKey) {
+            if (!['deposit', 'withdrawal', 'transfer'].includes(operation)) throw new RangeError('Invalid payment operation');
+            return request(`/transactions/${operation}`, { method: 'POST', body, pin, idempotencyKey });
+        },
+        createAccount: body => request('/accounts', { method: 'POST', body }),
+        sessions: signal => request('/security/sessions', { signal }),
+        revokeSession: id => request(`/security/sessions/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+        supportCases: signal => request('/support/cases', { signal }),
+        openSupportCase: body => request('/support/cases', { method: 'POST', body }),
+        assistant: topic => request('/support/assistant', { method: 'POST', body: { topic } }),
+        fxPairs: signal => request('/fx/pairs', { signal }),
+        cards: signal => request('/cards', { signal }),
+        payOperations: signal => request('/pay/operations', { signal }),
+        remittanceTransfers: signal => request('/remittance/transfers', { signal }),
+        portfolio: signal => request('/dashboard/portfolio', { signal }),
+        setReportingCurrency: reporting_currency => request('/dashboard/preferences', { method: 'PUT', body: { reporting_currency } }),
+        fxQuote: (body, idempotencyKey) => request('/fx/quotes', { method: 'POST', body, idempotencyKey }),
+        convertFx: (body, pin, idempotencyKey) => request('/fx/conversions', { method: 'POST', body, pin, idempotencyKey }),
+        beneficiaries: signal => request('/remittance/beneficiaries', { signal }),
+        corridors: signal => request('/remittance/corridors', { signal }),
+        addBeneficiary: body => request('/remittance/beneficiaries', { method: 'POST', body }),
+        revokeBeneficiary: id => request(`/remittance/beneficiaries/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+        remittanceQuote: (body, idempotencyKey) => request('/remittance/quotes', { method: 'POST', body, idempotencyKey }),
+        remit: (body, pin, idempotencyKey) => request('/remittance/transfers', { method: 'POST', body, pin, idempotencyKey }),
+        fund: (body, pin, idempotencyKey) => request('/connect/funding-intents', { method: 'POST', body, pin, idempotencyKey }),
+        fundingStatus: id => request(`/connect/funding-intents/${encodeURIComponent(id)}`),
+        executeFunding: (id, pin) => request(`/connect/funding-intents/${encodeURIComponent(id)}/execute`, { method: 'POST', pin }),
+        checkout: id => request(`/pay/intents/${encodeURIComponent(id)}`),
+        capture: (id, body, pin, idempotencyKey) => request(`/pay/intents/${encodeURIComponent(id)}/capture`, { method: 'POST', body, pin, idempotencyKey }),
+        createCard: (body, pin) => request('/cards', { method: 'POST', body, pin }),
+        changeCard: (id, body, pin) => request(`/cards/${encodeURIComponent(id)}`, { method: 'PATCH', body, pin }),
+        receipt: reference => request(`/receipts/${encodeURIComponent(reference)}`),
+        receiptPdf: reference => request(`/receipts/${encodeURIComponent(reference)}?format=pdf`, { format: 'pdf' }),
+        markNotification: id => request(`/notifications/${encodeURIComponent(id)}/read`, { method: 'PATCH' }),
+        accounts: signal => request('/accounts', { signal }),
+        transactions: signal => request('/transactions', { signal }),
+        notifications: signal => request('/notifications', { signal }),
+        spending(month, signal) {
+            if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new RangeError('Invalid spending month');
+            return request(`/insights/monthly/${month}`, { signal });
+        }
+    };
+}

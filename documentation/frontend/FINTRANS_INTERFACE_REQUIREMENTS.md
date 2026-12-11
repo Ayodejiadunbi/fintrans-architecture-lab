@@ -219,3 +219,7 @@ Apply the [mandatory supplementary requirements](../governance/FINTRANS_SUPPLEME
 - FinTrans Connect Add Money lists FinTrans Banking, Domestic Bank, Apple Pay and Google Pay with eligibility, fees, status and processing estimates. Show unsupported methods as unavailable. Label simulated interactions clearly.
 
 These acceptance requirements are pending implementation and verification.
+
+## 11. Approved visual references
+
+Follow the [approved visual references and archive index](approved-designs/README.md) for desktop and mobile layout, the worldwide connectivity artwork and authoritative financial data. Review the separate promotional reference for banner artwork when its original is available.

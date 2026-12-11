@@ -1999,6 +1999,446 @@
           }
         }
       }
+    },
+    "/support/channels": {
+      "get": {
+        "summary": "Read configured support contacts",
+        "tags": [
+          "Support"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "description": "Invalid input, ownership, eligibility or operation state"
+          }
+        }
+      }
+    },
+    "/support/assistant": {
+      "post": {
+        "summary": "Read simulated guidance and escalation options",
+        "tags": [
+          "Support"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "description": "Invalid input, ownership, eligibility or operation state"
+          }
+        }
+      }
+    },
+    "/support/cases": {
+      "get": {
+        "summary": "List customer support cases",
+        "tags": [
+          "Support"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "description": "Invalid input, ownership, eligibility or operation state"
+          }
+        }
+      },
+      "post": {
+        "summary": "Open a customer support case",
+        "tags": [
+          "Support"
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful response"
+          },
+          "default": {
+            "description": "Invalid input, ownership, eligibility or operation state"
+          }
+        }
+      }
+    },
+    "/support/cases/{id}": {
+      "get": {
+        "summary": "Read an authorised thread",
+        "tags": [
+          "Support"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "description": "Invalid input, ownership, eligibility or operation state"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/support/cases/{id}/actions": {
+      "post": {
+        "summary": "Apply an authorised case action",
+        "tags": [
+          "Support"
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful response"
+          },
+          "default": {
+            "description": "Invalid input, ownership, eligibility or operation state"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/support/queue": {
+      "get": {
+        "summary": "List the active agent queue",
+        "tags": [
+          "Support"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "description": "Invalid input, ownership, eligibility or operation state"
+          }
+        }
+      }
+    },
+    "/security/sessions": {
+      "get": {
+        "summary": "List owned sessions",
+        "tags": [
+          "Security"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "description": "Invalid input, ownership, eligibility or operation state"
+          }
+        }
+      }
+    },
+    "/security/sessions/{id}": {
+      "delete": {
+        "summary": "Revoke an owned session or all owned sessions",
+        "tags": [
+          "Security"
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful response"
+          },
+          "default": {
+            "description": "Invalid input, ownership, eligibility or operation state"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/insights/monthly/{month}": {
+      "get": {
+        "summary": "Read monthly Banking outflows and budgets",
+        "tags": [
+          "Insights"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "description": "Invalid input, ownership, eligibility or operation state"
+          }
+        },
+        "parameters": [
+          {
+            "name": "month",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/insights/categories/{transaction}": {
+      "put": {
+        "summary": "Classify an owned Banking outflow",
+        "tags": [
+          "Insights"
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful response"
+          },
+          "default": {
+            "description": "Invalid input, ownership, eligibility or operation state"
+          }
+        },
+        "parameters": [
+          {
+            "name": "transaction",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/insights/budgets": {
+      "put": {
+        "summary": "Set a monthly currency budget",
+        "tags": [
+          "Insights"
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful response"
+          },
+          "default": {
+            "description": "Invalid input, ownership, eligibility or operation state"
+          }
+        }
+      }
+    },
+    "/cards": {
+      "get": {
+        "summary": "List owned simulated cards",
+        "tags": [
+          "Cards"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "description": "Invalid input, ownership, eligibility or operation state"
+          }
+        }
+      },
+      "post": {
+        "summary": "Issue an eligible simulated card",
+        "tags": [
+          "Cards"
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful response"
+          },
+          "default": {
+            "description": "Invalid input, ownership, eligibility or operation state"
+          }
+        }
+      }
+    },
+    "/cards/{id}": {
+      "patch": {
+        "summary": "Update an owned card status or limit",
+        "tags": [
+          "Cards"
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful response"
+          },
+          "default": {
+            "description": "Invalid input, ownership, eligibility or operation state"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/pay/intents": {
+      "get": {
+        "summary": "List owned checkout intents",
+        "tags": [
+          "Pay"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "description": "Invalid input, ownership, eligibility or operation state"
+          }
+        }
+      },
+      "post": {
+        "summary": "Create an idempotent checkout intent",
+        "tags": [
+          "Pay"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "description": "Invalid input, ownership, eligibility or operation state"
+          }
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/pay/intents/{id}": {
+      "get": {
+        "summary": "Read immutable checkout terms",
+        "tags": [
+          "Pay"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "description": "Invalid input, ownership, eligibility or operation state"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/pay/intents/{id}/capture": {
+      "post": {
+        "summary": "Capture a simulated checkout",
+        "tags": [
+          "Pay"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "description": "Invalid input, ownership, eligibility or operation state"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/pay/operations": {
+      "get": {
+        "summary": "List owned or merchant payment operations",
+        "tags": [
+          "Pay"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "description": "Invalid input, ownership, eligibility or operation state"
+          }
+        }
+      }
+    },
+    "/pay/operations/{id}/actions": {
+      "post": {
+        "summary": "Release, settle or refund an eligible payment",
+        "tags": [
+          "Pay"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "description": "Invalid input, ownership, eligibility or operation state"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
     }
   }
 }

@@ -1028,3 +1028,11 @@ Reviewed `fb9190a..371293b`. The working tree was clean at inspection and live `
 ### Backend review gate
 
 The verified work is a simulated monolith checkpoint. The [gap register](documentation/audit/FINTRANS_GAP_REGISTER.md) records factor recovery and mandatory policy, distributed throttling, advanced fraud workflows, post-payout disputes, commercial products, Help Centre and independent security review. Microservices parity, live providers and commercial readiness remain unverified. Days 9–11 frontend implementation awaits owner review.
+
+## 11 December 2026 — Backend acceptance review
+
+Added migrations 029–031 and the simulated Help Centre, Security Centre, Insights, Cards and Pay API slices. Merchant payments use the approved payable/hold model, immutable double-entry postings, payment idempotency and same-currency settlement. See the [acceptance report](documentation/audit/FINTRANS_BACKEND_ACCEPTANCE_REPORT.md), [feature matrix](documentation/audit/FINTRANS_FEATURE_COMPLETENESS_MATRIX.md) and [API catalogue](documentation/api/openapi.json).
+
+Final verification reported 112 default Node passes with zero failures and four fixture skips. The four skipped scenarios passed separately. Independent SQL reconciliation and migration replay passed. On resumption ZMW was already active, all 24 currencies were active, and the four temporary fault triggers were absent. Raw evidence is archived with SHA-256 checksums.
+
+The tested monolith checkpoint is ready for owner review. Full backend acceptance remains open. The acceptance report records remaining scope, a 23–40 engineering-day estimate, and the proposed sequence. Frontend entry and publication remain owner gates.

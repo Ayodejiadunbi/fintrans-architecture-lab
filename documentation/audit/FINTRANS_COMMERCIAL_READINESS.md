@@ -8,3 +8,5 @@ Current decision is **simulation only**. Engineering tests demonstrate specified
 | Settlement and liquidity | Verified simulated Banking and FX. Bank and mobile-money simulation payouts, internal and external Connect settlement and the failed-payout refund passed. Live provider settlement and operational payout reconciliation remain open. |
 | Security controls | Partial. Enrolled MFA and transaction PINs passed. Mandatory factor policy, recovery, distributed protection and independent manual review remain open. |
 | Operations and compliance | Commercial readiness unverified. No real funds or live provider credentials are authorised. |
+
+The acceptance package demonstrates captured and protected payments, funded simulated cards and scoped staff case operations. Real merchant onboarding, shipment evidence, regulatory approvals, scheme/provider certification and independently verified security operations remain launch gates. See [acceptance status](FINTRANS_BACKEND_ACCEPTANCE_REPORT.md).

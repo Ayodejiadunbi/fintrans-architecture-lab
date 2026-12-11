@@ -8,3 +8,5 @@
 | Short-lived workspace evidence | Raw logs are currently archived on the cloud workspace filesystem. | Preserve in an approved private evidence store with hashes and access controls. |
 | Factor key rotation and recovery | Test enrolment is one-way. Existing encrypted factors depend on the configured key. | Implement a reviewed rotation and recovery process before production. |
 | Rich receipt delivery | PDF uses a dependency-free structured layout. | Validate accessibility, international typography and future delivery channels. |
+
+The approved protected-release decision currently comes from the authenticated purchaser. Delivery integrations, delegated approval, milestone sequencing and dispute recovery require their own authenticated evidence model. Pay emits immutable single-currency postings with a shared chart; unified reporting across all posting families remains a follow-up.

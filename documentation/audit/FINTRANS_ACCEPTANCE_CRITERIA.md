@@ -8,3 +8,5 @@
 | Receipts | An authoritative completed operation produces stable amounts and an immutable reference, masked account details and linked reversal. Other customers and pending operations cannot retrieve a successful receipt. Verify PDF output. |
 | Day 8 | Test active, expired, revoked and elevated identities, MFA recovery and PIN step-up, throttling, malformed inputs, forged confirmations and information redaction. Record scanners and manual checks separately. |
 | Frontend entry | Obtain owner review of the backend checkpoint with the gap register and acceptance evidence. |
+
+For this checkpoint, require a migration replay, default financial regression, separate Day 7–8 and acceptance integration runs, and independent SQL reconciliation of merchant payables, protected holds, transaction allowances and customer balances. An implemented simulated route passes only its tested scenario; feature completeness and frontend entry remain separate sign-offs.

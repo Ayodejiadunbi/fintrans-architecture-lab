@@ -1147,3 +1147,7 @@ Local `develop` includes Day 6 commits `2dd1479`, `33acab7`, `371293b`, database
 For setup and evidence, read the [Days 7–8 verification guide](documentation/testing/days-7-8-verification.md), [ADR-004](documentation/architecture/decisions/ADR-004-remittance-and-connect-settlement.md), [progress report](PROJECT_PROGRESS.md) and [permanent audit registers](documentation/audit/FINTRANS_FEATURE_COMPLETENESS_MATRIX.md). Apply 023–028 after the verified Day 6 migrations. Use separate simulator and administrative database roles with externally injected keys. Preserve the named test database safeguards.
 
 Next review the backend checkpoint with the project owner. The remaining operational and commercial work is listed in the [gap register](documentation/audit/FINTRANS_GAP_REGISTER.md). Start Days 9–11 frontend work only after backend review.
+
+## 11 December 2026 — Resumed backend acceptance handover
+
+Resumed from the saved fixture and reconciliation logs. Confirmed the rollback database has all 24 currencies active, including ZMW, and no temporary failure triggers. The independent replay, default suite, separate fixtures and reconciliation results are in the [backend acceptance report](documentation/audit/FINTRANS_BACKEND_ACCEPTANCE_REPORT.md). The current monolith slice is verified. Full backend acceptance and frontend entry remain open pending review of the feature gaps. Remote `develop` remains at `fb9190a`.

@@ -12,3 +12,7 @@
 | Additional verification | ZAP, Burp Suite, CodeQL, SonarQube, Trivy and Gitleaks coverage remains outstanding. Pattern scans are limited to recognisable credentials. Plan authorised manual review of authentication bypass, object-level access, injection, session fixation and revocation, tampering and privileged workflows. |
 
 [Acceptance evidence](FINTRANS_ACCEPTANCE_CRITERIA.md) · [Risk register](FINTRANS_RISK_REGISTER.md)
+
+## Backend acceptance update
+
+The scoped tests exercised cross-customer case and receipt denial, agent assignment and private notes, card ownership/freeze/limit, checkout idempotency, protected release authorisation, settlement and refund ordering, session revocation and configurable MFA/PIN gates. Application-level throttles remain instance-local. Transaction posting and callback procedures continue to trust authenticated actors supplied by the API. Case text is handled as user data and is excluded from assistant inputs and audit metadata; robust DLP, retention, secure attachments and monitoring remain open. The [SCRAM cutover](../security/postgresql-scram-cutover.md) requires owner approval before host changes.

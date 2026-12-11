@@ -1,0 +1,3 @@
+e1138caab6679cde76c3b5ac1ff00ef2d6ec545e9601f82b5b0bd1edda7d2f98  fintrans-desktop-approved.png
+726d514b8c1d0490e297f0bfca956863e22191eb91f25b98ab1609d35fa052cd  fintrans-mobile-approved.png
+deec7b0d0aff0db491911cf85d9c03e2eba526feb2f0d2d34e157f063d41e7ae  fintrans-promotional-branding.webp

@@ -352,8 +352,7 @@ BEGIN
 
     BEGIN
 
-        -- The application has UPDATE permission on transactions.
-        -- However, completed transactions must remain immutable.
+        -- The application role cannot modify completed transactions.
 
         UPDATE public.transactions
 
@@ -379,9 +378,9 @@ BEGIN
 
     EXCEPTION
 
-        -- SQLSTATE 55000 is used by our immutability trigger.
-
-        WHEN SQLSTATE '55000' THEN
+        -- Legacy schemas reject via the trigger. Hardened schemas deny
+        -- the column update before PostgreSQL reaches the trigger.
+        WHEN object_not_in_prerequisite_state OR insufficient_privilege THEN
 
             v_passed_tests := v_passed_tests + 1;
 

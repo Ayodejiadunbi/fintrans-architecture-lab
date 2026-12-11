@@ -16,6 +16,8 @@ BEGIN;
 DO $$
 
 DECLARE
+    v_has_settlement BOOLEAN :=
+        to_regprocedure('public.settle_financial_transaction(uuid,uuid)') IS NOT NULL;
 
     -- Store existing customer and ledger identifiers.
 
@@ -55,13 +57,22 @@ BEGIN
     -- SECTION 1: PREPARE TEST FIXTURES
     -- ========================================================
 
-    -- Retrieve an existing customer.
+    IF v_has_settlement THEN
+        SELECT customer.user_id INTO STRICT v_user_id
+        FROM public.customer_regulatory_profiles AS customer
+        WHERE customer.risk_level = 'low'
+          AND public.is_customer_service_eligible(customer.user_id, 'DEPOSIT')
+        ORDER BY customer.user_id
+        LIMIT 1;
+    ELSE
+        -- Retrieve an existing customer.
 
-    SELECT id
-    INTO STRICT v_user_id
-    FROM public.users
-    ORDER BY id
-    LIMIT 1;
+        SELECT id
+        INTO STRICT v_user_id
+        FROM public.users
+        ORDER BY id
+        LIMIT 1;
+    END IF;
 
 
     -- Retrieve an existing GBP journal.
@@ -419,8 +430,7 @@ BEGIN
         currency,
         status,
         description,
-        idempotency_key,
-        completed_at
+        idempotency_key
     )
     VALUES (
         'POSTING-TEST-' || gen_random_uuid()::TEXT,
@@ -428,12 +438,18 @@ BEGIN
         'deposit',
         1500,
         'JPY',
-        'completed',
+        'pending',
         'Temporary JPY accounting test',
-        gen_random_uuid(),
-        NOW()
+        gen_random_uuid()
     )
     RETURNING id INTO v_jpy_transaction_id;
+
+    IF v_has_settlement THEN
+        PERFORM public.settle_financial_transaction(v_jpy_transaction_id, v_user_id);
+    ELSE
+        UPDATE public.transactions SET status = 'completed', completed_at = clock_timestamp()
+        WHERE id = v_jpy_transaction_id;
+    END IF;
 
 
     -- Create the accounting journal for the deposit.
@@ -481,11 +497,13 @@ BEGIN
 
     -- Update the operational customer account balance.
 
-    UPDATE public.accounts
-    SET
-        balance = balance + 1500,
-        updated_at = NOW()
-    WHERE id = v_jpy_account_id;
+    IF NOT v_has_settlement THEN
+        UPDATE public.accounts
+        SET
+            balance = balance + 1500,
+            updated_at = NOW()
+        WHERE id = v_jpy_account_id;
+    END IF;
 
 
     -- Force all deferred financial constraints to execute.

@@ -209,3 +209,13 @@ supported by recorded implementation and test evidence.
 
 FinTrans Global remains an academic prototype.
 No real customer funds may be processed.
+
+## 10. Supplementary interface acceptance requirements
+
+Apply the [mandatory supplementary requirements](../governance/FINTRANS_SUPPLEMENTARY_REQUIREMENTS.md) within the approved desktop and mobile layouts.
+
+- The Help Centre includes AI and direct human chat, call and email options, website access, support submission and tracking, fraud reporting, FAQs, complaints and disputes.
+- Applicable transactions offer receipt viewing, PDF download, sharing, email, print and transaction-specific support from confirmation and history.
+- FinTrans Connect Add Money lists FinTrans Banking, Domestic Bank, Apple Pay and Google Pay with eligibility, fees, status and processing estimates. Show unsupported methods as unavailable. Label simulated interactions clearly.
+
+These acceptance requirements are pending implementation and verification.

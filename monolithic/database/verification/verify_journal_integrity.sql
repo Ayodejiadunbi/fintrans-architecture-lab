@@ -15,6 +15,9 @@ BEGIN;
 DO $$
 
 DECLARE
+    v_has_settlement BOOLEAN :=
+        to_regprocedure('public.settle_financial_transaction(uuid,uuid)') IS NOT NULL;
+    v_user_id UUID;
 
     -- Store existing customer and system account identifiers.
 
@@ -45,6 +48,15 @@ BEGIN
     -- SECTION 1: PREPARE TEST DATA
     -- ========================================================
 
+    IF v_has_settlement THEN
+        SELECT customer.user_id INTO STRICT v_user_id
+        FROM public.customer_regulatory_profiles AS customer
+        WHERE customer.risk_level = 'low'
+          AND public.is_customer_service_eligible(customer.user_id, 'DEPOSIT') AND EXISTS (SELECT 1 FROM public.accounts WHERE user_id = customer.user_id AND currency = 'GBP' AND is_active)
+        ORDER BY customer.user_id
+        LIMIT 1;
+    END IF;
+
     -- Retrieve an existing GBP customer account
     -- and its associated liability ledger.
 
@@ -65,6 +77,7 @@ BEGIN
     WHERE a.currency = 'GBP'
 
     AND a.is_active = TRUE
+    AND (NOT v_has_settlement OR a.user_id = v_user_id)
 
     AND la.account_scope = 'customer'
 
@@ -123,8 +136,7 @@ BEGIN
                 currency,
                 status,
                 description,
-                idempotency_key,
-                completed_at
+                idempotency_key
 
             )
 
@@ -143,15 +155,20 @@ BEGIN
 
                 'GBP',
 
-                'completed',
+                'pending',
 
                 'Temporary financial integrity test',
 
-                gen_random_uuid(),
-
-                NOW()
+                gen_random_uuid()
 
             );
+
+            IF v_has_settlement THEN
+                PERFORM public.settle_financial_transaction(v_transaction_id, v_user_id);
+            ELSE
+                UPDATE public.transactions SET status = 'completed', completed_at = clock_timestamp()
+                WHERE id = v_transaction_id;
+            END IF;
 
 
             -- ================================================
@@ -298,7 +315,7 @@ BEGIN
             -- For the valid test, update the operational
             -- account balance to match the temporary deposit.
 
-            IF v_test_number = 7 THEN
+            IF v_test_number = 7 AND NOT v_has_settlement THEN
 
                 UPDATE public.accounts
 
@@ -368,6 +385,18 @@ BEGIN
 
                 END IF;
 
+
+                IF NOT (CASE v_test_number
+                    WHEN 1 THEN v_error_message LIKE 'Completed transaction % requires exactly one journal.'
+                    WHEN 2 THEN v_error_message LIKE 'Journal % must contain exactly one debit and one credit.'
+                    WHEN 3 THEN v_error_message LIKE 'Journal % must contain exactly one debit and one credit.'
+                    WHEN 4 THEN v_error_message LIKE 'Unbalanced journal %'
+                    WHEN 5 THEN v_error_message LIKE 'Journal % does not match transaction %'
+                    WHEN 6 THEN v_error_message LIKE 'Journal % does not match transaction %'
+                    ELSE FALSE
+                END) THEN
+                    RAISE;
+                END IF;
 
                 -- Count the successfully rejected operation.
 

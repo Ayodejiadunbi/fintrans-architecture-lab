@@ -21,9 +21,16 @@ SECURITY INVOKER
 SET search_path = pg_catalog, public, pg_temp
 AS $$
 BEGIN
-    -- Reject customer liability ledger creation in ZMW.
+    -- Reject ZMW ledger creation only for the marked test customer.
     IF NEW.account_scope = 'customer'
-       AND NEW.currency = 'ZMW' THEN
+       AND NEW.currency = 'ZMW'
+       AND EXISTS (
+           SELECT 1 FROM public.accounts AS a
+           JOIN public.users AS u ON u.id = a.user_id
+           WHERE a.id = NEW.account_id
+             AND u.email LIKE 'test-account-ledger-%@example.com'
+             AND u.full_name = 'FinTrans Integration Test Customer'
+       ) THEN
 
         -- Simulate an unexpected database failure.
         RAISE EXCEPTION 'Simulated customer ledger creation failure'

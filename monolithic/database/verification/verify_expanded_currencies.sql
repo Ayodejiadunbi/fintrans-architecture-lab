@@ -48,6 +48,8 @@ $$;
 DO $$
 
 DECLARE
+    v_has_settlement BOOLEAN :=
+        to_regprocedure('public.settle_financial_transaction(uuid,uuid)') IS NOT NULL;
 
     -- Store each currency definition.
     v_currency RECORD;
@@ -79,12 +81,21 @@ DECLARE
 
 BEGIN
 
-    -- Retrieve an existing customer for temporary testing.
-    SELECT id
-    INTO STRICT v_user_id
-    FROM public.users
-    ORDER BY id
-    LIMIT 1;
+    IF v_has_settlement THEN
+        SELECT customer.user_id INTO STRICT v_user_id
+        FROM public.customer_regulatory_profiles AS customer
+        WHERE customer.risk_level = 'low'
+          AND public.is_customer_service_eligible(customer.user_id, 'DEPOSIT')
+        ORDER BY customer.user_id
+        LIMIT 1;
+    ELSE
+        -- Retrieve an existing customer for temporary testing.
+        SELECT id
+        INTO STRICT v_user_id
+        FROM public.users
+        ORDER BY id
+        LIMIT 1;
+    END IF;
 
 
     -- Process every active supported currency.
@@ -274,8 +285,7 @@ BEGIN
             currency,
             status,
             description,
-            idempotency_key,
-            completed_at
+            idempotency_key
         )
         VALUES (
             'CURRENCY-TEST-' || gen_random_uuid()::TEXT,
@@ -283,12 +293,18 @@ BEGIN
             'deposit',
             v_valid_amount,
             v_currency.code,
-            'completed',
+            'pending',
             'Temporary expanded currency verification',
-            gen_random_uuid(),
-            NOW()
+            gen_random_uuid()
         )
         RETURNING id INTO v_transaction_id;
+
+        IF v_has_settlement THEN
+            PERFORM public.settle_financial_transaction(v_transaction_id, v_user_id);
+        ELSE
+            UPDATE public.transactions SET status = 'completed', completed_at = clock_timestamp()
+            WHERE id = v_transaction_id;
+        END IF;
 
 
         -- Create the accounting journal.
@@ -333,11 +349,13 @@ BEGIN
 
 
         -- Update the operational customer account balance.
-        UPDATE public.accounts
-        SET
-            balance = balance + v_valid_amount,
-            updated_at = NOW()
-        WHERE id = v_account_id;
+        IF NOT v_has_settlement THEN
+            UPDATE public.accounts
+            SET
+                balance = balance + v_valid_amount,
+                updated_at = NOW()
+            WHERE id = v_account_id;
+        END IF;
 
 
         -- Execute all deferred financial constraints.

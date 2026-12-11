@@ -20,9 +20,8 @@ import {
     lockAccount,
     findTransactionByIdempotencyKey,
     createTransaction,
-    creditAccount,
-    completeTransaction,
-    debitAccount,
+    settleTransaction,
+    readSettledAccount,
     lockTransferAccounts,
     findTransactionsByUserId,
     findTransactionById,
@@ -101,6 +100,25 @@ const isValidUUID = (value) => {
 };
 
 
+
+// Translate only deliberate settlement outcomes. Unexpected database
+// errors propagate to the caller and roll back the entire transaction.
+const settleTransactionForActor = async (client, id, actorId, fundsMessage) => {
+    try {
+        return await settleTransaction(client, id, actorId);
+    } catch (error) {
+        switch (error.code) {
+            case 'FT001':
+                throw createServiceError('Transaction is not permitted', 403);
+            case 'FT002':
+                throw createServiceError('Transaction limit exceeded', 409);
+            case 'FT003':
+                throw createServiceError(fundsMessage, 409);
+            default:
+                throw error;
+        }
+    }
+};
 
 /**
  * FUNCTION: validateCurrencyAmount
@@ -441,46 +459,14 @@ export const depositMoney = async (depositData) => {
         }
 
 
-        // Increase the customer's account balance
-        // using exact PostgreSQL decimal arithmetic.
-        const updatedAccount = await creditAccount(
+        const completedTransaction = await settleTransactionForActor(
             client,
-            normalizedAccountId,
+            transaction.id,
             userId,
-            validatedAmount
+            'Insufficient funds'
         );
+        const updatedAccount = await readSettledAccount(client, normalizedAccountId);
 
-
-        // Ensure that the account update succeeded.
-        if (!updatedAccount) {
-
-            throw createServiceError(
-                'Unable to update account balance',
-                500
-            );
-        }
-
-
-        // Mark the financial transaction as completed.
-        const completedTransaction =
-            await completeTransaction(
-                client,
-                transaction.id
-            );
-
-
-        // Ensure that the transaction status
-        // was successfully updated.
-        if (!completedTransaction) {
-
-            throw createServiceError(
-                'Unable to complete transaction',
-                500
-            );
-        }
-
-
-        // Create balanced accounting entries for the deposit.
         await recordFinancialTransaction(
             client,
             completedTransaction
@@ -767,40 +753,14 @@ export const withdrawMoney = async (withdrawalData) => {
             };
         }
 
-        // Deduct the requested amount from the account.
-        // The database model prevents negative balances.
-        const updatedAccount = await debitAccount(
+        const completedTransaction = await settleTransactionForActor(
             client,
-            normalizedAccountId,
+            transaction.id,
             userId,
-            validatedAmount
+            'Insufficient funds'
         );
+        const updatedAccount = await readSettledAccount(client, normalizedAccountId);
 
-        // Reject the withdrawal if sufficient funds
-        // are not available.
-        if (!updatedAccount) {
-            throw createServiceError(
-                'Insufficient funds',
-                409
-            );
-        }
-
-        // Mark the withdrawal transaction as completed.
-        const completedTransaction =
-            await completeTransaction(
-                client,
-                transaction.id
-            );
-
-        // Ensure the transaction was successfully completed.
-        if (!completedTransaction) {
-            throw createServiceError(
-                'Unable to complete transaction',
-                500
-            );
-        }
-
-        // Create balanced accounting entries for the withdrawal.
         await recordFinancialTransaction(
             client,
             completedTransaction
@@ -1130,62 +1090,15 @@ export const transferMoney = async (transferData) => {
             };
         }
 
-        // Deduct money from the source account.
-        const updatedSourceAccount = await debitAccount(
+        const completedTransaction = await settleTransactionForActor(
             client,
-            sourceId,
+            transaction.id,
             userId,
-            validatedAmount
+            'Insufficient funds'
         );
+        const updatedSourceAccount = await readSettledAccount(client, sourceId);
+        const updatedDestinationAccount = await readSettledAccount(client, destinationId);
 
-        // Reject the transfer if sufficient funds are unavailable.
-        if (!updatedSourceAccount) {
-            throw createServiceError(
-                'Insufficient funds',
-                409
-            );
-        }
-
-
-
-
-
-
-
-        // Credit the recipient using the actual account owner's ID.
-        // Obtain this ID from the locked database record,
-        // never from customer-supplied request data.
-        const updatedDestinationAccount = await creditAccount(
-            client,
-            destinationId,
-            destinationAccount.user_id,
-            validatedAmount
-        );
-
-        // Abort the entire transfer if the credit operation fails.
-        if (!updatedDestinationAccount) {
-            throw createServiceError(
-                'Unable to credit destination account',
-                500
-            );
-        }
-
-        // Mark the transfer as successfully completed.
-        const completedTransaction =
-            await completeTransaction(
-                client,
-                transaction.id
-            );
-
-        // Ensure the transaction record was successfully updated.
-        if (!completedTransaction) {
-            throw createServiceError(
-                'Unable to complete transfer',
-                500
-            );
-        }
-
-        // Create balanced accounting entries for the transfer.
         await recordFinancialTransaction(
             client,
             completedTransaction
@@ -1778,59 +1691,13 @@ export const reverseTransaction = async (reversalData) => {
             };
         }
 
-        // Deduct funds when the reversal has a source account.
-        if (sourceAccount) {
-
-            const debited = await debitAccount(
-                client,
-                sourceAccount.id,
-                sourceAccount.user_id,
-                details.amount
-            );
-
-            // Prevent the reversal from creating an overdraft.
-            if (!debited) {
-                throw createServiceError(
-                    'Insufficient funds for reversal',
-                    409
-                );
-            }
-        }
-
-        // Credit funds when the reversal has a destination account.
-        if (destinationAccount) {
-
-            const credited = await creditAccount(
-                client,
-                destinationAccount.id,
-                destinationAccount.user_id,
-                details.amount
-            );
-
-            // Abort if the destination cannot be credited.
-            if (!credited) {
-                throw createServiceError(
-                    'Unable to credit reversal account',
-                    409
-                );
-            }
-        }
-
-        // Mark the compensating transaction as completed.
-        const completed = await completeTransaction(
+        const completed = await settleTransactionForActor(
             client,
-            pending.id
+            pending.id,
+            request.userId,
+            'Insufficient funds for reversal'
         );
 
-        // Ensure the transaction was completed successfully.
-        if (!completed) {
-            throw createServiceError(
-                'Unable to complete reversal',
-                500
-            );
-        }
-
-        // Create the balanced double-entry ledger records.
         await recordFinancialTransaction(
             client,
             completed

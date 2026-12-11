@@ -55,11 +55,9 @@ export const createAccount = async (
             user_id,
             account_number,
             account_type,
-            balance,
-            currency,
-            is_active
+            currency
         )
-        VALUES ($1, $2, $3, 0.00, $4, TRUE)
+        VALUES ($1, $2, $3, $4)
 
         RETURNING
             id,

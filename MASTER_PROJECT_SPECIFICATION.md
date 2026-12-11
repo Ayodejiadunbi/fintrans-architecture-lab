@@ -207,3 +207,9 @@ transactions.
 
 Only Ayodeji Sunday Adunbi, the project owner,
 may authorise amendments to these requirements.
+
+## Approved supplementary functionality — 11 December 2026
+
+The [mandatory supplementary requirements](documentation/governance/FINTRANS_SUPPLEMENTARY_REQUIREMENTS.md) govern the shared Help Centre, universal receipt engine and FinTrans Connect multi-source funding. The eight approved applications and their order remain binding. The Help Centre supports every application and the official website, including desktop and mobile.
+
+These requirements are approved scope. Their implementation follows the Day 6 transaction-limit and FX gates and the accelerated research schedule. Where a feature is included in formal experiments, both architectures must implement equivalent business rules, security controls and simulated workloads.

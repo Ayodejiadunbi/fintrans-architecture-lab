@@ -43,14 +43,12 @@ BEGIN
             user_id,
             account_number,
             account_type,
-            balance,
             currency
         )
         VALUES (
             (SELECT id FROM public.users LIMIT 1),
             '9900000091',
             'current',
-            0,
             'GBP'
         );
 
@@ -96,14 +94,12 @@ BEGIN
         user_id,
         account_number,
         account_type,
-        balance,
         currency
     )
     VALUES (
         (SELECT id FROM public.users LIMIT 1),
         '9900000092',
         'current',
-        0,
         'GBP'
     )
     RETURNING id INTO v_account_id;

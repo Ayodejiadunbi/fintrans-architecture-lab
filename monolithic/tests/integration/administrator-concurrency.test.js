@@ -22,7 +22,7 @@ const privilegedUser = process.env.TEST_ADMIN_DB_USER;
 function createConnection(user, password) {
     return new Client({
         host: '127.0.0.1',
-        port: 5433,
+        port: Number(process.env.TEST_ADMIN_DB_PORT ?? 5433),
         database,
         user,
         password,

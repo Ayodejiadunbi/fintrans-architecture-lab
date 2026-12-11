@@ -36,3 +36,7 @@ Names and order are carried forward from the latest register stated in this conv
 Implement incrementally in both architectures. Simulate external regulated rails and courier integrations during research. Reuse the authoritative double-entry ledger. No real customer funds. Revised schedule and research scope require review; implementation is not verified. Preserve approved UI designs and obtain approval for layout changes.
 
 Historical interface labels above are retained as design history, not authority to rename or omit products. Reconcile any layout conflict with the owner before implementation.
+
+## Approved supplementary scope — 11 December 2026
+
+The [mandatory supplementary requirements](FINTRANS_SUPPLEMENTARY_REQUIREMENTS.md) add a common Help Centre across the eight applications, including FinTrans AI assistance and direct access to human support, plus a universal receipt engine for applicable financial transactions. FinTrans Connect supports eligible funding from FinTrans Banking, domestic banks, Apple Pay and Google Pay, with controlled external simulations during the dissertation. This scope is approved and awaiting implementation.

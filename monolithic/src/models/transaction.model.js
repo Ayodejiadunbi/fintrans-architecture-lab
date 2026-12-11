@@ -175,139 +175,28 @@ export const createTransaction = async (
 
 
 /**
- * FUNCTION: creditAccount
- *
- * PURPOSE:
- * Increases the balance of an active account.
- *
- * @param {object} client - PostgreSQL client.
- * @param {string} accountId - Account UUID.
- * @param {string} userId - Customer UUID.
- * @param {string} amount - Validated decimal amount.
- * @returns {object|undefined} Updated account.
+ * Settles the pending transaction while retaining the caller's transaction
+ * boundary. PostgreSQL owns allowance consumption, balances and completion.
  */
-export const creditAccount = async (
-    client,
-    accountId,
-    userId,
-    amount
-) => {
-
-    // Increase the balance using exact
-    // PostgreSQL NUMERIC arithmetic.
-    //
-    // Update the account modification timestamp.
-    //
-    // Verify ownership and active status again.
+export const settleTransaction = async (client, transactionId, actorId) => {
     const result = await client.query(
-        `
-        UPDATE accounts
-        SET
-            balance = balance + $1::NUMERIC,
-            updated_at = NOW()
-        WHERE id = $2
-          AND user_id = $3
-          AND is_active = TRUE
-        RETURNING
-            id,
-            account_number,
-            balance,
-            currency,
-            updated_at
-        `,
-        [amount, accountId, userId]
+        'SELECT * FROM public.settle_financial_transaction($1, $2)',
+        [transactionId, actorId]
     );
 
-    // Return the updated account information.
     return result.rows[0];
 };
 
-
-/**
- * FUNCTION: completeTransaction
- *
- * PURPOSE:
- * Marks a pending financial transaction
- * as successfully completed.
- *
- * @param {object} client - PostgreSQL client.
- * @param {string} transactionId - Transaction UUID.
- * @returns {object|undefined} Completed transaction.
- */
-export const completeTransaction = async (
-    client,
-    transactionId
-) => {
-
-    // Change the transaction status to completed.
-    //
-    // Only pending transactions can be completed.
-    // Record the exact completion timestamp.
+export const readSettledAccount = async (client, accountId) => {
     const result = await client.query(
-        `
-        UPDATE transactions
-        SET
-            status = 'completed',
-            completed_at = clock_timestamp()
-        WHERE id = $1
-          AND status = 'pending'
-        RETURNING *
-        `,
-        [transactionId]
+        `SELECT id, account_number, balance, currency, updated_at
+         FROM public.accounts WHERE id = $1`,
+        [accountId]
     );
 
-    // Return the completed transaction record.
     return result.rows[0];
 };
 
-/**
- * Deducts money from an active customer account.
- *
- * The operation uses the existing PostgreSQL
- * transaction connection to maintain atomicity.
- *
- * @param {Object} client - PostgreSQL transaction client.
- * @param {string} accountId - Account UUID.
- * @param {string} userId - Authenticated customer UUID.
- * @param {string} amount - Validated withdrawal amount.
- *
- * @returns {Promise<Object|undefined>}
- * Updated account details, or undefined if no
- * eligible account could be debited.
- */
-export const debitAccount = async (
-    client,
-    accountId,
-    userId,
-    amount
-) => {
-
-    // Deduct the requested amount directly in PostgreSQL.
-    // Using NUMERIC avoids JavaScript floating-point errors.
-    const result = await client.query(
-        `
-        UPDATE accounts
-        SET
-            balance = balance - $1::NUMERIC,
-            updated_at = NOW()
-        WHERE
-            id = $2
-            AND user_id = $3
-            AND is_active = TRUE
-            AND balance >= $1::NUMERIC
-        RETURNING
-            id,
-            account_number,
-            balance,
-            currency,
-            updated_at
-        `,
-        [amount, accountId, userId]
-    );
-
-    // Return the updated account if the deduction succeeds.
-    return result.rows[0];
-};
 /**
  * Locks both accounts involved in a money transfer.
  *

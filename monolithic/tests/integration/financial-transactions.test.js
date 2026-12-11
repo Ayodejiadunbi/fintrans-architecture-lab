@@ -6,7 +6,7 @@
 // Import Node.js testing and assertion functions.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { changeSyntheticUserRole } from '../fixtures/privileged-user.fixture.js';
+import { changeSyntheticUserRole, verifySyntheticCustomer } from '../fixtures/privileged-user.fixture.js';
 
 // Define the permitted test database.
 // Define the only databases permitted for automated testing.
@@ -185,9 +185,14 @@ import { randomUUID, randomBytes } from 'node:crypto';
  *
  * @returns {Promise<Object>} Customer ID and JWT token.
  */
-async function createTestCustomer() {
+async function createTestCustomer({
+    eligible = true,
+    riskLevel = 'low',
+    accountLedgerFailure = false
+} = {}) {
     // Generate a unique email and secure temporary password.
-    const email = `test-${randomUUID()}@example.com`;
+    const prefix = accountLedgerFailure ? 'test-account-ledger-' : 'test-';
+    const email = `${prefix}${randomUUID()}@example.com`;
     const password = randomBytes(24).toString('hex');
 
     // Register the synthetic customer through the API.
@@ -209,6 +214,10 @@ async function createTestCustomer() {
         registration.body.user.password_hash,
         undefined
     );
+
+    if (eligible) {
+        await verifySyntheticCustomer(TEST_DATABASE, registration.body.user.id, email, riskLevel);
+    }
 
     // Authenticate using the registered credentials.
     const login = await request('/api/auth/login', {
@@ -393,6 +402,60 @@ async function getBalance(customer, accountId) {
 
     return response.body.account.balance;
 }
+
+test('Ineligible customer cannot move funds or leave a transaction behind', async () => {
+    const customer = await createTestCustomer({ eligible: false });
+    const account = await createTestAccount(customer);
+    const key = randomUUID();
+
+    const result = await submitTransaction(customer, 'deposit', {
+        account_id: account.id,
+        amount: '10.00'
+    }, key);
+
+    assert.equal(result.status, 403);
+    assert.equal(Number(await getBalance(customer, account.id)), 0);
+    const transaction = await pool.query(
+        'SELECT id FROM public.transactions WHERE idempotency_key = $1',
+        [key]
+    );
+    assert.equal(transaction.rowCount, 0);
+});
+
+test('Concurrent deposits on separate accounts share one daily allowance', async () => {
+    const customer = await createTestCustomer({ riskLevel: 'medium' });
+    const accounts = [await createTestAccount(customer), await createTestAccount(customer, 'savings')];
+    const keys = [randomUUID(), randomUUID()];
+    const payloads = accounts.map(account => ({ account_id: account.id, amount: '60.00' }));
+
+    const results = await Promise.all(payloads.map((payload, index) =>
+        submitTransaction(customer, 'deposit', payload, keys[index])
+    ));
+
+    assert.deepEqual(results.map(result => result.status).sort(), [201, 409]);
+    assert.equal(results.find(result => result.status === 409).body.message, 'Transaction limit exceeded');
+
+    const winner = results.findIndex(result => result.status === 201);
+    const replay = await submitTransaction(customer, 'deposit', payloads[winner], keys[winner]);
+    assert.equal(replay.status, 200);
+    assert.equal(replay.body.transaction.id, results[winner].body.transaction.id);
+
+    const balanceAmounts = await Promise.all(accounts.map(account => getBalance(customer, account.id)));
+    assert.deepEqual(balanceAmounts.map(Number).sort((a, b) => a - b), [0, 60]);
+});
+
+test('Application role cannot change balances or completion timestamps directly', async () => {
+    const statements = [
+        'UPDATE public.accounts SET balance = 1 WHERE false',
+        'INSERT INTO public.accounts (balance) VALUES (1)',
+        'UPDATE public.transactions SET completed_at = now() WHERE false',
+        "UPDATE public.transactions SET status = 'completed' WHERE false"
+    ];
+
+    for (const statement of statements) {
+        await assert.rejects(pool.query(statement), { code: '42501' });
+    }
+});
 
 /**
  * Verify deposit processing and double-entry accounting.
@@ -4071,7 +4134,7 @@ test('Ledger failure rolls back multi-currency account creation', async (t) => {
     }
 
     // Create an independent synthetic customer.
-    const customer = await createTestCustomer();
+    const customer = await createTestCustomer({ accountLedgerFailure: true });
 
     // Request a ZMW account to activate the failure trigger.
     const response = await request('/api/accounts', {

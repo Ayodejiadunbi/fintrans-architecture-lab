@@ -57,6 +57,58 @@ export async function changeSyntheticUserRole({
         'Unsupported test role transition'
     );
 
+    return withPrivilegedTestClient(database, async client => {
+        const result = await client.query(
+            `UPDATE public.users
+             SET role = $1
+             WHERE id = $2 AND email = $3 AND role = $4
+               AND full_name = 'FinTrans Test Administrator'
+             RETURNING id, role`,
+            [newRole, userId, email, expectedRole]
+        );
+
+        assert.equal(result.rowCount, 1);
+        assert.equal(result.rows[0].id, userId);
+        assert.equal(result.rows[0].role, newRole);
+        return result;
+    });
+}
+
+export async function verifySyntheticCustomer(database, userId, email, riskLevel) {
+    assert.ok(UUID_PATTERN.test(userId));
+    const prefix = email.startsWith('test-account-ledger-') ? 'test-account-ledger-' : 'test-';
+    assert.ok(email.startsWith(prefix) && email.endsWith('@example.com'));
+    assert.ok(UUID_PATTERN.test(email.slice(prefix.length, -12)));
+    assert.ok(['low', 'medium'].includes(riskLevel));
+
+    return withPrivilegedTestClient(database, async client => {
+        const result = await client.query(
+            `UPDATE public.customer_regulatory_profiles AS customer
+             SET residence_country_code = 'GB',
+                 nationality_country_code = 'GB',
+                 kyc_status = 'verified',
+                 aml_status = 'cleared',
+                 risk_level = $3,
+                 kyc_verified_at = clock_timestamp() - interval '1 day',
+                 kyc_expires_at = clock_timestamp() + interval '30 days',
+                 aml_screened_at = clock_timestamp() - interval '1 day'
+             FROM public.users AS u
+             WHERE customer.user_id = u.id AND u.id = $1 AND u.email = $2
+               AND customer.kyc_status = 'pending' AND u.role = 'customer'
+               AND u.full_name = 'FinTrans Integration Test Customer'
+             RETURNING customer.user_id`,
+            [userId, email, riskLevel]
+        );
+
+        assert.equal(result.rowCount, 1);
+    });
+}
+
+async function withPrivilegedTestClient(database, operation) {
+    assert.equal(process.env.FINTRANS_ALLOW_PRIVILEGED_FIXTURES, 'true');
+    assert.ok(ALLOWED_DATABASES.has(database));
+    assert.equal(database, process.env.DB_NAME);
+
     const privilegedUser = process.env.TEST_ADMIN_DB_USER;
 
     assert.ok(
@@ -66,7 +118,7 @@ export async function changeSyntheticUserRole({
 
     const client = new Client({
         host: '127.0.0.1',
-        port: 5433,
+        port: Number(process.env.TEST_ADMIN_DB_PORT ?? 5433),
         database,
         user: privilegedUser,
         password: process.env.TEST_ADMIN_DB_PASSWORD,
@@ -110,22 +162,7 @@ export async function changeSyntheticUserRole({
         assert.equal(connected.port, 5433);
         assert.equal(connected.table_owner, privilegedUser);
 
-        const result = await client.query(
-            `
-            UPDATE public.users
-            SET role = $1
-            WHERE id = $2
-              AND email = $3
-              AND role = $4
-              AND full_name = 'FinTrans Test Administrator'
-            RETURNING id, role
-            `,
-            [newRole, userId, email, expectedRole]
-        );
-
-        assert.equal(result.rowCount, 1);
-        assert.equal(result.rows[0].id, userId);
-        assert.equal(result.rows[0].role, newRole);
+        const result = await operation(client);
 
         await client.query('COMMIT');
         transactionStarted = false;

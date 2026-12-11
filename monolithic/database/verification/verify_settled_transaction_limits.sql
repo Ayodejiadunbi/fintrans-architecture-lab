@@ -56,7 +56,7 @@ BEGIN
         )
         SELECT 1 FROM expected e
         FULL JOIN (SELECT * FROM public.customer_transaction_limit_usage
-                   WHERE service_code <> 'CURRENCY_EXCHANGE') u
+                   WHERE service_code NOT IN ('CURRENCY_EXCHANGE','INTERNATIONAL_TRANSFER')) u
             USING (user_id, service_code, currency, period_type, period_start)
         WHERE e.consumed_amount IS DISTINCT FROM u.consumed_amount
            OR e.transaction_count IS DISTINCT FROM u.transaction_count

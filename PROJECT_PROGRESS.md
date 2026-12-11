@@ -1036,3 +1036,21 @@ Added migrations 029–031 and the simulated Help Centre, Security Centre, Insig
 Final verification reported 112 default Node passes with zero failures and four fixture skips. The four skipped scenarios passed separately. Independent SQL reconciliation and migration replay passed. On resumption ZMW was already active, all 24 currencies were active, and the four temporary fault triggers were absent. Raw evidence is archived with SHA-256 checksums.
 
 The tested monolith checkpoint is ready for owner review. Full backend acceptance remains open. The acceptance report records remaining scope, a 23–40 engineering-day estimate, and the proposed sequence. Frontend entry and publication remain owner gates.
+
+## 11 December 2026 — Publication review and development recovery
+
+Reviewed the eight commits from `fb9190a` through `d188518`. At inspection the branch was clean and remote `develop` was still at the base. The eight commit checks, migration history, evidence manifests, and live verification of 24 active currencies and absent fault triggers in both disposable databases passed. No common credential or private-filename pattern matched. Publication approval was pending at that checkpoint.
+
+The [recovery report](documentation/audit/FINTRANS_RECOVERY_PLAN.md) clarifies the 23–40 focused human engineering-day estimate, audits remaining features and P1 controls, and proposes an owner-reviewed research baseline and calendar protecting experiments and writing. The report and these continuity updates are local working changes outside the proposed eight-commit push.
+
+## 11 December 2026 — Published checkpoint and mandatory security verification
+
+The owner-approved eight-commit fast-forward is live on `origin/develop` at `d18851837e0ddee2aa0bcaef1cd6cd1870a10bb2`. The local tracking branch matches. The working-tree report and continuity edits were preserved during publication, then reviewed and updated locally in this package.
+
+Implemented mandatory MFA and PIN outside isolated fixtures, supervised recovery and authenticator replacement, database-bound session checks, a restricted approval role and security notifications. The full integration run passed 108 tests with eight fixture skips. Six fault-injection tests passed separately. The concurrent MFA test, SCRAM rehearsal, financial reconciliation and currency checks passed. Remaining simulated backend estimate is 21–38 focused human engineering days. [Verification](documentation/audit/FINTRANS_SECURITY_PACKAGE_VERIFICATION.md) · [Recovery policy](documentation/security/simulated-account-recovery.md)
+
+The owner must approve the proposed experimental baseline before decomposition or formal experiments. Frontend awaits original approved desktop and mobile images. The 29 December parity decision remains at risk until the baseline, entry controls and equivalent environment are verified. [Research proposal](documentation/audit/FINTRANS_RESEARCH_BASELINE_PROPOSAL.md)
+
+## 11 December 2026 — Security entry gate
+
+Added database-backed shared throttling, redacted denial events and verified PostgreSQL TLS support. Completed the route-by-route review and seven mixed-ledger race scenarios. The integration suite passed 109 tests, and the eight rollback-specific cases passed separately. Reconciled 2,048 customer balances across the test databases. The local technical gate passed for the named workflows. The target deployment and frontend entry gates remain open. [Security entry evidence](documentation/audit/FINTRANS_SECURITY_ENTRY_GATE.md)

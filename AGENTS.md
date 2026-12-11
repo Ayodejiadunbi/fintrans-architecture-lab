@@ -429,3 +429,9 @@ Maintain the following project registers in [documentation/audit](documentation/
 - FINTRANS_ACCEPTANCE_CRITERIA.md
 
 Use distinct statuses for not implemented, partially implemented, implemented but unverified, verified, simulated, requires remediation and commercially ready. A simulation may be verified and still requires separate commercial approval. Commercial readiness requires evidence across engineering, operations, compliance and support. Preserve raw test results outside the source tree and record the revision and environment for each result. Never store credentials or customer data in audit artefacts.
+
+## 20. Simulated account recovery governance
+
+Require owner-supervised manual identity review for every password reset and lost-authenticator recovery. Require separate case approval for each credential type. Grant approval capability only to explicitly authorised operators through the dedicated database privilege group. Use synthetic identity evidence. Keep evidence and plaintext grants out of application records, logs, tickets and Git.
+
+Recovery grants must be short-lived, single-use, randomly generated and stored only as hashes. Apply throttling, revoke sessions on redemption, require new MFA enrolment when the authenticator was lost, and issue customer notifications and audit events. Any future refresh-token implementation must revoke refresh grants in the same recovery transaction. The customer chooses their password. Email access and security questions cannot authorise recovery. Follow the [approved policy](documentation/security/simulated-account-recovery.md).

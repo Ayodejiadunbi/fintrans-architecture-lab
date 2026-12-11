@@ -1151,3 +1151,19 @@ Next review the backend checkpoint with the project owner. The remaining operati
 ## 11 December 2026 — Resumed backend acceptance handover
 
 Resumed from the saved fixture and reconciliation logs. Confirmed the rollback database has all 24 currencies active, including ZMW, and no temporary failure triggers. The independent replay, default suite, separate fixtures and reconciliation results are in the [backend acceptance report](documentation/audit/FINTRANS_BACKEND_ACCEPTANCE_REPORT.md). The current monolith slice is verified. Full backend acceptance and frontend entry remain open pending review of the feature gaps. Remote `develop` remains at `fb9190a`.
+
+## 11 December 2026 — Owner review and publication gate
+
+Read the [backend publication and recovery plan](documentation/audit/FINTRANS_RECOVERY_PLAN.md). The proposed publication range is exactly `fb9190a..d188518`. Remote ancestry, migration history, evidence summaries and disposable fixture state were checked. Revalidate the live remote immediately before any explicitly approved push. The report and continuity edits remain separate from the reviewed commit range.
+
+At that checkpoint the outstanding owner decisions covered publication, the research baseline and P1 gates. Preserve existing functionality and the commercial specification.
+
+## 11 December 2026 — Security package handover
+
+Local `develop` and live `origin/develop` agree at `d18851837e0ddee2aa0bcaef1cd6cd1870a10bb2`. Migrations 032–035 and security API, tests, reports and governance changes are local and uncommitted. Preserve the separately reviewed publication report and continuity edits. Use only synthetic evidence for supervised recovery. The database recovery-role membership must be explicitly provisioned per authorised operator before use.
+
+Read the verification record for the exact invocation, checksums, results and remaining limitations. The next engineering task is to extend mixed-operation concurrency and object authorisation coverage with FX, Remittance and Pay/card contention against the same funds, then reconcile the resulting ledger. Ask the owner to review the pending changes and proposed experimental baseline independently. Resume frontend planning only after the approved desktop and mobile images arrive. [Verification](documentation/audit/FINTRANS_SECURITY_PACKAGE_VERIFICATION.md) · [Experimental baseline](documentation/audit/FINTRANS_RESEARCH_BASELINE_PROPOSAL.md)
+
+## 11 December 2026 — Final security entry review
+
+Use the [security entry evidence](documentation/audit/FINTRANS_SECURITY_ENTRY_GATE.md) for test counts, exact reruns, checksums, the ownership review and the remaining target-deployment gaps. Prepare the isolated target TLS/SCRAM and denial-alert rehearsal next. Resolve the research baseline with the owner independently. Frontend remains gated on the owner-supplied design references. Preserve all eight commercial applications and keep the next publication subject to separate approval.

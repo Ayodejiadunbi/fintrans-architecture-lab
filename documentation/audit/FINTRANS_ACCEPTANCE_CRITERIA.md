@@ -10,3 +10,8 @@
 | Frontend entry | Obtain owner review of the backend checkpoint with the gap register and acceptance evidence. |
 
 For this checkpoint, require a migration replay, default financial regression, separate Day 7–8 and acceptance integration runs, and independent SQL reconciliation of merchant payables, protected holds, transaction allowances and customer balances. An implemented simulated route passes only its tested scenario; feature completeness and frontend entry remain separate sign-offs.
+
+
+## Mandatory security verification checkpoint
+
+The isolated monolith passed the listed recovery transitions, factor and session checks, mixed Banking/Pay contention, callback workflow regression, PostgreSQL least-privilege checks and independent ledger reconciliation. Complete the [remaining priority checks](FINTRANS_SECURITY_AUDIT.md) before the parity gate. The research workload and deployment remain subject to owner approval. [Verification record](FINTRANS_SECURITY_PACKAGE_VERIFICATION.md)

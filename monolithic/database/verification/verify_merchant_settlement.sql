@@ -12,6 +12,14 @@ BEGIN
         WITH stages AS (
             SELECT id,payer_id,'capture' AS action FROM public.pay_operations
             UNION ALL SELECT operation_id,actor_id,action FROM public.pay_operation_actions
+            UNION ALL
+            SELECT r.operation_id,a.approver_id,'split_refund'
+            FROM public.pay_dispute_reviews r
+            JOIN public.pay_dispute_approvals a USING(operation_id)
+            WHERE r.outcome='split'
+            UNION ALL
+            SELECT DISTINCT resource_id,user_id,'settled_refund'
+            FROM public.audit_logs WHERE action='SIMULATED_SETTLED_PAY_REFUND' AND details->>'result'='refunded'
         ), expected AS (
             SELECT e.* FROM stages s CROSS JOIN LATERAL public.expected_pay_posting(s.id,s.action) e
         )
@@ -24,9 +32,10 @@ BEGIN
             SELECT i.currency,
                 CASE WHEN i.mode IN ('protected_purchase','protected_milestone') AND r.id IS NULL
                      THEN 'protected_hold' ELSE 'merchant_payable' END AS kind,
-                sum(i.amount) AS balance
+                sum(i.amount-coalesce(s.amount,0)) AS balance
             FROM public.pay_operations o JOIN public.pay_checkout_intents i ON i.id = o.intent_id
             LEFT JOIN public.pay_operation_actions r ON r.operation_id = o.id AND r.action = 'release'
+            LEFT JOIN public.pay_postings s ON s.operation_id=o.id AND s.stage='split_refund'
             WHERE NOT EXISTS (
                 SELECT 1 FROM public.pay_operation_actions WHERE operation_id = o.id AND action IN ('refund','settle')
             )

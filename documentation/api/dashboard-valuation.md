@@ -24,3 +24,17 @@ The monolith exposes the current portfolio endpoint and reporting preferences. M
 The response distinguishes booked balance, available balance under outgoing-account restrictions, and the difference within the scoped account balances. Protected payment entitlement attribution and historical snapshots are still unavailable, so their fields return null. The proposed historical-change and expanded spending routes remain pending. Confirm how liable parties should see protected balances and approve the comparable historical snapshot cut before implementing those figures.
 
 The frontend consumes the same HTTP routes through either architecture. `frontend/test/gateway-parity.test.mjs` accepts `FINTRANS_PARITY_ORIGIN` and a private synthetic MFA session in `FINTRANS_PARITY_TOKEN`. The contract probe checks unauthenticated denial and authorised account and valuation response shapes. Expand it with the same fixed ledger and rate fixtures on both architectures before claiming results, amounts or timings are equivalent.
+
+## Attributable position and monthly close
+
+Migration 040 extends `GET /api/dashboard/portfolio` with `attributable_total`, `protected_total`, `merchant_payable_total`, `pending_merchant_total` and per-currency restricted amounts. Booked and available totals remain distinct. Use the attributable total in the headline. Conditional amounts are informative only for merchants.
+
+When a sealed previous close exists, `closing_position` exposes boundary and rate provenance. `historical_change` reports absolute and optional percentage change with `basis: portfolio_balance_change`. `history_status` distinguishes `missing_close`, `missing_rate` and `valued`. The movement classifier and automatic production close workflow are still open. [Accounting decision](../architecture/decisions/ADR-006-portfolio-attribution-and-closing-position.md)
+
+### Isolated monthly-close rehearsal
+
+The reconciliation runner in `monolithic/scripts/reconcile-portfolio-close.mjs` takes two JSON export paths. Each export carries a stable `source` identifier, the same exclusive UTC month `boundary` (for example `2026-12-01T00:00:00Z`) and a `customers` array. Each customer has a `user_id` and `positions` array with one entry per currency. Each entry contains `currency` and exact decimal strings for `booked`, `restricted`, `protected` and `merchant_payable`.
+
+The runner canonicalises exact decimal values and compares all customer and currency rows before it opens the database connection. It records the SHA-256 of the canonical evidence and serialises imports by boundary using a PostgreSQL transaction lock. Matching retries are safe, a conflicting seal is rejected, and a failed row rolls back the entire batch. Run only against `fintrans_integration_test` as its owner using the repository's existing test environment variables and synthetic exports.
+
+Source identifiers record provenance supplied by the caller. Operational scheduling and independent export provenance must be established before deployment. Historical ledger reconstruction, complete population checks, restriction history and attribution of changes to flows and exchange rates remain open. Never generate a historical closing position by copying today's balances.

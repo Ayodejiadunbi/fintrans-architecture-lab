@@ -2415,6 +2415,268 @@
         }
       }
     },
+    "/pay/operations/{id}/dispute/open": {
+      "post": {
+        "summary": "Open protected payment dispute",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Completed"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Verification required"
+          },
+          "404": {
+            "description": "Unavailable"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        }
+      }
+    },
+    "/pay/operations/{id}/dispute/review": {
+      "post": {
+        "summary": "Review protected payment dispute",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "outcome"
+                ],
+                "properties": {
+                  "outcome": {
+                    "type": "string",
+                    "enum": [
+                      "release",
+                      "refund",
+                      "split"
+                    ]
+                  },
+                  "refund_amount": {
+                    "type": "string",
+                    "pattern": "^[0-9]{1,15}(?:\\.[0-9]{1,3})?$",
+                    "description": "Required only for split. The amount must be positive and smaller than the captured principal."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Completed"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Verification required"
+          },
+          "404": {
+            "description": "Unavailable"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        }
+      }
+    },
+    "/pay/operations/{id}/settled-refund/authorise": {
+      "post": {
+        "summary": "Authorise the full refund of the settled merchant amount",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Transaction-Pin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{6}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorised, reviewed, outstanding or refunded"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Verification required"
+          },
+          "404": {
+            "description": "Unavailable or ineligible"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        }
+      }
+    },
+    "/pay/operations/{id}/settled-refund/review": {
+      "post": {
+        "summary": "Review the full refund of the settled merchant amount",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorised, reviewed, outstanding or refunded"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Verification required"
+          },
+          "404": {
+            "description": "Unavailable or ineligible"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        }
+      }
+    },
+    "/pay/operations/{id}/settled-refund/approve": {
+      "post": {
+        "summary": "Approve the full refund of the settled merchant amount",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Transaction-Pin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{6}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorised, reviewed, outstanding or refunded"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Verification required"
+          },
+          "404": {
+            "description": "Unavailable or ineligible"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        }
+      }
+    },
+    "/pay/operations/{id}/dispute/approve": {
+      "post": {
+        "summary": "Approve protected payment dispute resolution",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Transaction-Pin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{6}$"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Completed"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Verification required"
+          },
+          "404": {
+            "description": "Unavailable"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        }
+      }
+    },
     "/pay/operations/{id}/actions": {
       "post": {
         "summary": "Release, settle or refund an eligible payment",
@@ -2650,6 +2912,146 @@
           },
           "429": {
             "description": "Too many attempts"
+          }
+        }
+      }
+    },
+    "/dashboard/portfolio": {
+      "get": {
+        "summary": "Read the attributable financial position and sealed previous close",
+        "parameters": [
+          {
+            "name": "reporting_currency",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Owned position, rate provenance and optional portfolio balance changes"
+          },
+          "400": {
+            "description": "Unsupported reporting currency"
+          },
+          "401": {
+            "description": "Authentication required"
+          }
+        }
+      }
+    },
+    "/pay/disputes/queue": {
+      "get": {
+        "summary": "List cases for the designated independent reviewer or approver",
+        "responses": {
+          "200": {
+            "description": "Scoped pending cases"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "404": {
+            "description": "Resource unavailable"
+          }
+        }
+      }
+    },
+    "/pay/operations/{id}/settled-case": {
+      "post": {
+        "summary": "Open a case without moving funds on a settled protected payment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Recorded"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "404": {
+            "description": "Resource unavailable"
+          },
+          "409": {
+            "description": "Payment state conflict"
+          }
+        }
+      }
+    },
+    "/pay/operations/{id}/shipment-evidence": {
+      "post": {
+        "summary": "Record merchant shipment evidence for an owned protected payment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "reference"
+                ],
+                "properties": {
+                  "reference": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Recorded"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "404": {
+            "description": "Resource unavailable"
+          },
+          "409": {
+            "description": "Payment state conflict"
+          }
+        }
+      }
+    },
+    "/pay/workspace": {
+      "get": {
+        "summary": "List payment activity with the authorised buyer or merchant relationship",
+        "responses": {
+          "200": {
+            "description": "Scoped payment lifecycle status, participant role and dispute_status (suspended, resolved or null)"
+          },
+          "401": {
+            "description": "Authentication required"
           }
         }
       }

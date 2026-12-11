@@ -103,6 +103,10 @@ router.post('/pay/intents/:id/capture', requireTransactionPin, run(async (req, r
         [req.user.sub, req.params.id, account, card, key]);
     res.json({ payment, simulated: true });
 }));
+router.get('/pay/workspace', run(async (req, res) => {
+    const { rows } = await pool.query('SELECT * FROM public.read_pay_workspace_with_disputes($1)', [req.user.sub]);
+    res.json({ payments: rows, simulated: true });
+}));
 router.get('/pay/operations', run(async (req, res) => {
     const { rows } = await pool.query('SELECT * FROM public.read_pay_operations($1)', [req.user.sub]);
     res.json({ payments: rows, simulated: true });
@@ -116,5 +120,46 @@ router.post('/pay/operations/:id/actions', requireTransactionPin, run(async (req
         [req.user.sub, req.params.id, action, account, reference]);
     res.json({ action: result, simulated: true });
 }));
+
+const disputeStep = step => run(async (req, res) => {
+    const { outcome = null, refund_amount: refund = null } = req.body ?? {};
+    if (!id(req.params.id)
+        || (step === 'review' ? !['release', 'refund', 'split'].includes(outcome) : outcome !== null)
+        || (outcome === 'split' ? !money(refund) : refund !== null)) return invalid(res);
+    await pool.query('SELECT public.process_pay_dispute($1,$2,$3,$4,$5)',
+        [req.user.sub, req.params.id, step, outcome, refund]);
+    res.sendStatus(204);
+});
+router.post('/pay/operations/:id/dispute/open', disputeStep('open'));
+router.post('/pay/operations/:id/dispute/review', disputeStep('review'));
+router.post('/pay/operations/:id/dispute/approve', requireTransactionPin, disputeStep('approve'));
+
+router.post('/pay/operations/:id/shipment-evidence', run(async (req, res) => {
+    const { reference } = req.body ?? {};
+    if (!id(req.params.id) || typeof reference !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/.test(reference)) return invalid(res);
+    await pool.query('SELECT public.submit_pay_shipment_evidence($1,$2,$3)', [req.user.sub, req.params.id, reference]);
+    res.sendStatus(204);
+}));
+
+router.get('/pay/disputes/queue', run(async (req, res) => {
+    const { rows } = await pool.query('SELECT * FROM public.read_pay_dispute_queue($1)', [req.user.sub]);
+    res.set('Cache-Control', 'private, no-store').json({ cases: rows });
+}));
+
+router.post('/pay/operations/:id/settled-case', run(async (req, res) => {
+    if (!id(req.params.id)) return invalid(res);
+    await pool.query('SELECT public.open_settled_pay_case($1,$2)', [req.user.sub, req.params.id]);
+    res.sendStatus(204);
+}));
+
+const settledRefundStep = step => run(async (req, res) => {
+    if (!id(req.params.id)) return invalid(res);
+    const { rows: [refund] } = await pool.query('SELECT public.process_settled_pay_refund($1,$2,$3) AS status',
+        [req.user.sub, req.params.id, step]);
+    res.json(refund);
+});
+router.post('/pay/operations/:id/settled-refund/authorise', requireTransactionPin, settledRefundStep('authorise'));
+router.post('/pay/operations/:id/settled-refund/review', settledRefundStep('review'));
+router.post('/pay/operations/:id/settled-refund/approve', requireTransactionPin, settledRefundStep('approve'));
 
 export default router;

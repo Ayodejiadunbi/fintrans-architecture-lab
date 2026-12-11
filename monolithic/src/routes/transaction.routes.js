@@ -7,6 +7,7 @@
 
 // Import Express to create a modular router.
 import express from 'express';
+import { requireTransactionPin } from '../middleware/transaction-pin.js';
 
 // Import controllers responsible for financial operations.
 import {
@@ -31,18 +32,18 @@ const router = express.Router();
 router.use(authenticate);
 
 // POST: Deposit money into a customer's account.
-router.post('/deposit', deposit);
+router.post('/deposit', requireTransactionPin, deposit);
 
 // POST: Withdraw money from a customer's account.
-router.post('/withdrawal', withdraw);
+router.post('/withdrawal', requireTransactionPin, withdraw);
 
 // POST: Transfer money between customer accounts.
-router.post('/transfer', transfer);
+router.post('/transfer', requireTransactionPin, transfer);
 
 // POST: Reverse a completed financial transaction.
 // JWT authentication is enforced by router.use(authenticate).
 // Active administrator privileges are verified by the service.
-router.post('/:transactionId/reverse', reverse);
+router.post('/:transactionId/reverse', requireTransactionPin, reverse);
 
 // GET: Retrieve the authenticated customer's transaction history.
 router.get('/', getTransactions);

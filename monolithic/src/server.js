@@ -1,8 +1,10 @@
 
-import dotenv from 'dotenv';
+import 'dotenv/config';
 import app from './app.js';
 
-dotenv.config();
+if (process.env.NODE_ENV === 'production' && Buffer.byteLength(process.env.JWT_SECRET ?? '') < 32) {
+    throw new Error('Production requires an injected JWT signing secret of at least 32 bytes');
+}
 
 const PORT = process.env.PORT || 5001;
 

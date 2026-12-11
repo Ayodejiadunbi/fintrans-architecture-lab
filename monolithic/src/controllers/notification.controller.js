@@ -30,7 +30,7 @@ const handleNotificationError = (res, error) => {
     }
 
     // Record unexpected errors internally.
-    console.error('Notification error:', error.message);
+    console.error('Notification error:', { code: error.code });
 
     // Prevent disclosure of internal database information.
     return res.status(500).json({

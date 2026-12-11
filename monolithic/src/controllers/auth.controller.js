@@ -75,7 +75,7 @@ export const register = async (req, res) => {
             });
         }
 
-        console.error('Registration error:', error.message);
+        console.error('Registration error:', { code: error.code });
 
         return res.status(500).json({
             message: 'Internal server error'
@@ -88,7 +88,7 @@ export const register = async (req, res) => {
 
 export const login = async (req, res) => {
     try {
-        const { email, password } = req.body ?? {};
+        const { email, password, otp } = req.body ?? {};
 
         // Validate login credentials
         if (
@@ -106,7 +106,8 @@ export const login = async (req, res) => {
         // Authenticate customer
         const result = await loginUser(
             email.trim().toLowerCase(),
-            password
+            password,
+            otp
         );
 
         return res.status(200).json({
@@ -123,7 +124,7 @@ export const login = async (req, res) => {
             });
         }
 
-        console.error('Login error:', error.message);
+        console.error('Login error:', { code: error.code });
 
         return res.status(500).json({
             message: 'Internal server error'

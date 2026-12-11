@@ -1,0 +1,24 @@
+import { authThrottle } from './auth-throttle.js';
+import { compareTransactionPin, readAuthFactors } from '../services/auth-factors.service.js';
+
+const attempt = authThrottle({ windowMs: 60_000, limit: 8, key: req => req.user.sub });
+
+export const requireTransactionPin = async (req, res, next) => {
+    try {
+        const { pin_hash: hash } = await readAuthFactors(req.user.sub);
+        if (!hash) return next();
+        attempt(req, res, async () => {
+            try {
+                const pin = req.get('X-Transaction-Pin');
+                if (!/^\d{6}$/.test(pin ?? '') || !await compareTransactionPin(req.user.sub, pin, hash)) {
+                    return res.status(403).json({ message: 'Transaction verification required' });
+                }
+                next();
+            } catch (error) {
+                next(error);
+            }
+        });
+    } catch (error) {
+        next(error);
+    }
+};

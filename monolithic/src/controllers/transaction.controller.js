@@ -64,7 +64,7 @@ const handleTransactionError = (res, error) => {
     // exposed directly to customers.
     console.error(
         'Transaction operation error:',
-        error.message
+        { code: error.code }
     );
 
 

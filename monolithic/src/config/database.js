@@ -17,7 +17,7 @@ const pool = new Pool({
 });
 
 pool.on('error', (error) => {
-    console.error('Unexpected database error:', error.message);
+    console.error('Unexpected database error:', { code: error.code });
 });
 
 export default pool;

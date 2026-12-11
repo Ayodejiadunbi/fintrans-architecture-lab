@@ -81,7 +81,7 @@ const handleAccountError = (res, error) => {
 
     // Record unexpected errors on the server.
     // Do not expose database errors to customers.
-    console.error('Account operation error:', error.message);
+    console.error('Account operation error:', { code: error.code });
 
     // Return a generic server error response.
     return res.status(500).json({

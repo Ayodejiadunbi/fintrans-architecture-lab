@@ -1,4 +1,5 @@
 import express from 'express';
+import { requireTransactionPin } from '../middleware/transaction-pin.js';
 import pg from 'pg';
 import pool from '../config/database.js';
 import { authenticate } from '../middleware/auth.middleware.js';
@@ -51,7 +52,7 @@ const operationFields = `id, 'FX-' || id::TEXT AS reference, kind, quote_id, rev
     source_currency, destination_currency, principal, fee, total_debit, destination_credit, rate, completed_at`;
 
 let adminPool;
-const adminQuery = (statement, params) => {
+export const adminQuery = (statement, params) => {
     if (!adminPool) {
         const { DB_FX_ADMIN_USER: user, DB_FX_ADMIN_PASSWORD: password } = process.env;
         if (!user || !password || user === process.env.DB_USER) {
@@ -135,7 +136,7 @@ router.get('/treasury', execute(async (req, res) => {
     res.json({ treasury: rows });
 }));
 
-router.post('/treasury/funding', execute(async (req, res) => {
+router.post('/treasury/funding', requireTransactionPin, execute(async (req, res) => {
     const { currency: code, amount } = req.body ?? {};
     const key = req.get('Idempotency-Key');
     if (!is(currency, code) || !is(decimal, amount) || !is(uuid, key)) return badInput(res);
@@ -147,7 +148,7 @@ router.post('/treasury/funding', execute(async (req, res) => {
     res.json({ operation: rows[0], simulated: true });
 }));
 
-router.post('/conversions', execute(async (req, res) => {
+router.post('/conversions', requireTransactionPin, execute(async (req, res) => {
     const { quote_id: quote, source_account_id: source, destination_account_id: destination } = req.body ?? {};
     const key = req.get('Idempotency-Key');
     if (![quote, source, destination, key].every(value => is(uuid, value))) return badInput(res);
@@ -159,7 +160,7 @@ router.post('/conversions', execute(async (req, res) => {
     res.json({ operation: rows[0] });
 }));
 
-router.post('/conversions/:id/reversals', execute(async (req, res) => {
+router.post('/conversions/:id/reversals', requireTransactionPin, execute(async (req, res) => {
     const { reason } = req.body ?? {};
     const key = req.get('Idempotency-Key');
     if (!is(uuid, req.params.id) || !is(uuid, key) || typeof reason !== 'string'

@@ -509,7 +509,7 @@ export const depositMoney = async (depositData) => {
 
             console.error(
                 'Transaction rollback failed:',
-                rollbackError.message
+                { code: rollbackError.code }
             );
         }
 
@@ -801,7 +801,7 @@ export const withdrawMoney = async (withdrawalData) => {
 
             console.error(
                 'Withdrawal rollback failed:',
-                rollbackError.message
+                { code: rollbackError.code }
             );
         }
 
@@ -1145,7 +1145,7 @@ export const transferMoney = async (transferData) => {
 
             console.error(
                 'Transfer rollback failed:',
-                rollbackError.message
+                { code: rollbackError.code }
             );
         }
 

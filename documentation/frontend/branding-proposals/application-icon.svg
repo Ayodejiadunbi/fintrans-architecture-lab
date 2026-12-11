@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="FinTrans Global">
+<defs>
+<linearGradient id="upper" x1="0%" y1="0%" x2="100%" y2="72%"><stop stop-color="#D265FA"/><stop offset=".53" stop-color="#951CDD"/><stop offset="1" stop-color="#510099"/></linearGradient>
+<linearGradient id="lower" x1="2%" y1="0%" x2="76%" y2="100%"><stop stop-color="#AA37E7"/><stop offset=".52" stop-color="#720DB9"/><stop offset="1" stop-color="#360073"/></linearGradient>
+</defs>
+<rect width="120" height="120" rx="23" fill="#f1e1ff"/>
+
+<path d="M20 49C24 24 43 12 68 12H112C109 24 100 33 88 33H51C38 33 27 39 20 49Z" fill="url(#upper)"/>
+<path d="M7 103L18 65C23 49 36 40 53 40H91C87 53 79 60 66 60H58C45 60 39 68 36 78C32 94 21 103 7 103Z" fill="url(#lower)"/>
+</svg>

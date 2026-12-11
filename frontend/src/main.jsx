@@ -15,7 +15,7 @@ import { spendingChart } from './spending.mjs';
 import promoPhone from './assets/promo-phone.png';
 import { applications } from './navigation.mjs';
 import artwork from './assets/worldwide-connectivity.png';
-import mark from './assets/fintrans-mark.png';
+import { BrandIdentity } from './Brand.jsx';
 import assistant from './assets/assistant.png';
 import './styles.css';
 
@@ -522,7 +522,7 @@ function App() {
     const title = current?.name ?? ({ payments: 'Payments', security: 'Security Centre', help: 'Help Centre', notifications: 'Notifications', more: 'More' })[route];
     const matches = search.trim() && applications.filter(app => app.name.toLowerCase().includes(search.trim().toLowerCase()));
     if (showSignIn) return <main className="auth-shell">
-        <Authentication api={api} onboarding={CustomerOnboarding}
+        <Authentication api={api} onboarding={CustomerOnboarding} brand={<div className="brand auth-brand"><BrandIdentity /></div>}
             onClose={() => { setShowSignIn(false); void api.logout().catch(() => {}); }}
             onSignIn={identity => { setUser(identity); setShowSignIn(false); setSessionMessage(''); }} />
     </main>;
@@ -533,8 +533,7 @@ function App() {
         }}>Skip to main content</a>
         <header className="top-bar">
             <RouteLink route="home" className="brand">
-                <img src={mark} alt="" /><span><strong>FinTrans <span>Global</span></strong>
-                    <small>Digital Banking for a Borderless World</small></span>
+                <BrandIdentity />
             </RouteLink>
             <div className="search-wrap">
                 <label className="search"><Search size={20} /><input value={search} onChange={event => setSearch(event.target.value)}

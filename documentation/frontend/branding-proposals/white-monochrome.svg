@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 424 112" role="img" aria-label="FinTrans Global">
+
+<path d="M20 49C24 24 43 12 68 12H112C109 24 100 33 88 33H51C38 33 27 39 20 49Z" fill="#ffffff"/>
+<path d="M7 103L18 65C23 49 36 40 53 40H91C87 53 79 60 66 60H58C45 60 39 68 36 78C32 94 21 103 7 103Z" fill="#ffffff"/>
+<g font-family="Arial, Helvetica, sans-serif">
+<text x="124" y="58" fill="#ffffff" font-size="39" font-weight="700" letter-spacing="-1.3">FinTrans <tspan fill="#ffffff">Global</tspan></text>
+<text x="125" y="83" fill="#ffffff" font-size="13.7" font-weight="600">Digital Banking for a Borderless World</text>
+</g>
+</svg>

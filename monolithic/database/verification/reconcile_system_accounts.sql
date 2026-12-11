@@ -14,6 +14,8 @@
 
 -- Ensure that all verification queries use the same snapshot.
 
+\ir reconciliation_postings.sql
+
 BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY;
 
 
@@ -114,9 +116,9 @@ customer_balances AS (
 
         currency,
 
-        SUM(balance) AS total_customer_balance
+        SUM(a.balance - COALESCE(fx.delta, 0)) AS total_customer_balance
 
-    FROM public.accounts
+    FROM public.accounts a LEFT JOIN pg_temp.fintrans_fx_customer_deltas fx ON fx.account_id = a.id
 
     GROUP BY currency
 

@@ -1117,3 +1117,25 @@ confirmation.
 
 Accelerated development is required, but financial integrity,
 security and research validity remain non-negotiable.
+
+## 11 December 2026 — Milestone 5 review checkpoint
+
+Continue from local `develop` at base commit `fb9190a` with uncommitted Milestone 5 changes. Preserve the working tree. See the latest [project progress](PROJECT_PROGRESS.md) for the verified counts and [test guide](documentation/testing/transaction-limit-verification.md) for replay and regression prerequisites.
+
+The cloud test PostgreSQL server listens internally on port 5433 and is published locally on 55433. The clean migration baseline and populated rollback database serve distinct verification suites. A separate disposable replay verified nonempty historical usage. Only the cloud test databases were migrated.
+
+The [supplementary scope](documentation/governance/FINTRANS_SUPPLEMENTARY_REQUIREMENTS.md) is approved and scheduled after the Day 6 gates. The next engineering step is to review the [FX accounting and quote proposal](documentation/architecture/decisions/ADR-003-fx-accounting-proposal.md), then implement the versioned rate and currency-pair schema within the existing financial boundary.
+
+## 11 December 2026 — Reviewed Milestone 5 and FX quote checkpoint
+
+The clean replay confirmed migrations 014–020 and retained all 24 currencies. The existing migration files are unchanged from the WIP base. The local milestone and FX changes are pending review on `develop` at `fb9190a`.
+
+Rates and quotation are implemented in migration 021 and the authenticated FX router. Use the [FX API reference](documentation/api/fx-quotes.md) and [test instructions](documentation/testing/transaction-limit-verification.md). The next step is to approve the simulated contributed capital offset and fee refund policy, reconcile posting signs and inventory, then design additive FX-specific ledger validators. Existing banking journal and allowance semantics remain in force.
+
+Fresh combined regression reported 111 passes, zero failures and two expected skips. Both skip scenarios have separate passing evidence from Milestone 5. The final FX package also passed a focused run against its final migration on a separate clone. The replay retained 24 active currencies. Final customer and system reconciliation passed, and temporary failure triggers were removed.
+
+## 11 December 2026 — Day 6 settlement checkpoint
+
+Day 6 monolith settlement is implemented and verified. Read the [migration and verification guide](documentation/testing/fx-settlement-verification.md) for migration 022, the separate FX administration login and the synthetic policy fixtures. The final checks passed 112 Node tests plus the two inactive-currency tests in a separate phase. Banking and FX reconciliation passed. Temporary fault fixtures were removed.
+
+Local commits `2dd1479` and `33acab7` separate transaction limits from rate and quote infrastructure. Keep the FX settlement package as its own checkpoint. Start Day 7 international remittance from the verified local `develop` branch. Preserve the eight applications and supplementary governance. Maintain the agreed equivalent synthetic funding conditions when implementing and comparing the microservices architecture.

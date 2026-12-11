@@ -1,8 +1,8 @@
-# ADR-003 — FX accounting and quote proposal
+# ADR-003 — FX accounting, quotation and settlement
 
 ## Status
 
-Treasury, rounding and allowance direction approved by the project owner on 11 December 2026. Rate and quote implementation is the first package. Ledger integration has a separate design gate.
+The project owner approved prefunded simulated treasury, contributed capital, half-even rounding, total-debit allowances, and full original-fee refunds. Migrations 021 and 022 implement the quote and settlement design for the monolith.
 
 ## Existing constraints
 
@@ -21,23 +21,25 @@ The [journal consistency migration](../../../monolithic/database/migrations/001j
 - Calculate using PostgreSQL NUMERIC and round-half-even at the destination currency precision. Preserve the unrounded amount and the signed rounding difference alongside the authoritative credit. An approved exception needs its own documented currency or corridor rule.
 - Measure FX allowances on source total debit, including fees. Snapshot principal, fee, total debit and destination credit separately. Consume an allowance once with settlement. Reversal applies the existing rule that does not restore allowances automatically.
 
-## Ledger design gate
-
-The current ledger recognises deposits, withdrawals and domestic transfers, with mandatory journals validated against those transaction types. The current limit engine derives a service from those same types. FX needs an explicit conversion identity and FX-aware leg validation with one source-currency allowance event. Routing a conversion through deposit and withdrawal semantics would misclassify the legs and allowance.
-
-The conversion design must specify the simulated funding offset account and source of opening funds, the fee account and fee-refund rule, and the valuation basis for translating treasury exposures. Preserve the rounding difference as quote evidence. Any separate posting for that difference requires an approved accounting treatment and a currency in which it can be posted at the supported precision. Establish these rules before introducing FX settlement or reversal postings.
-
-### Proposed posting treatment for review
-
-Existing system ledger accounts are restricted to assets. Each completed transaction has one journal with one debit and one credit. A fee retained as revenue therefore cannot fit inside the principal journal or be represented accurately as a treasury asset. A funding credit likewise needs an explicit offset outside the current asset-only system account taxonomy.
+## Settlement journals and liquidity
 
 | Event | Debit | Credit |
 |---|---|---|
-| Simulated treasury funding | FX treasury asset in the funded currency | Simulated contributed capital in the same currency |
-| Source principal | Source customer liability | Source FX position |
-| Destination credit | Destination FX position | Destination customer liability |
-| Source fee | Source customer liability | Source fee revenue |
+| Simulated treasury funding | Treasury asset | Simulated contributed capital |
+| Source conversion | Source customer liability for principal plus fee | Source FX position for principal and source fee revenue for fee |
+| Destination conversion | Destination FX position | Destination customer liability |
+| Full reversal | Original credits, in their original currencies | Original debits, in their original currencies |
 
-The FX position accounts represent internal currency exposures. A separate reserve record tracks how much funded treasury liquidity remains available for conversion. Allocating liquidity to back the destination customer credit reduces that reserve. Surrendering a source customer balance releases its backing to the source reserve. The internal conversion leaves simulated cash unchanged. Reconcile treasury funding, outstanding customer liabilities, position balances and reserve movements independently. Prove the proposed chart with a funded opening balance, a conversion and its reversal before implementation. Fee-bearing conversions need an additional linked journal. Zero-fee conversions need only their two principal journals. The transaction-limit record would reference the conversion once and capture the combined source debit.
+Assets have a normal debit balance. Customer liabilities, contributed capital and fee revenue have normal credit balances. FX positions use debit-normal asset accounts. A credit position is recorded and reconciled as a signed internal exposure, independently of spendable treasury liquidity.
 
-The project owner must confirm the simulated funding offset and whether a reversal refunds the fee. The next design step is to reconcile the posting signs and liquidity inventory model against the expected opening and closing trial balances.
+FX journals share the chart of accounts and have their own strict validation. Each journal balances inside one currency. A fee-bearing source journal has three postings. The validator derives the exact accounts, sides and amounts from the immutable operation. Existing banking journals keep their original rules. One atomic settlement produces both FX journals, the balances, the single quote claim, the allowance movement and the notification.
+
+Treasury funding begins at zero and requires an authorised, idempotent synthetic contribution. Each conversion releases the source principal into the source reserve and allocates the destination credit from the destination reserve. The funding entry changes simulated cash. An internal conversion changes reserve allocation and position balances. It leaves the recorded simulated cash unchanged. The destination reserve is locked and cannot become negative. Use equivalent synthetic contribution manifests in both architectures for dissertation runs.
+
+Full reversals refund the exact source debit, collect the exact destination credit, and reverse the original fee revenue using the original journal values. They never replenish allowance. An unrecoverable destination balance or unavailable source reserve records an authorised exception for controlled resolution.
+
+The signed rounding difference remains in the quote as evidence of the difference between exact and booked destination amounts. Only the booked destination credit is posted. Rounding differences receive no fee-revenue entry. Reconcile original-currency journals, liabilities, fee revenue, reserve movements and allowance independently. Functional-currency translation, valuation and profit reporting require separate rate-at-valuation policies and are outside this settlement package.
+
+## Authorization trust boundary
+
+The customer database role can execute controlled conversion and customer read routines. A separate FX administrator database login with the narrow `fintrans_fx_admin` role is required for rates, treasury funding and reversals. The API supplies the authenticated actor and the procedures check current role eligibility. Direct application-role writes to balances, reserves, operations and postings, and direct calls to the internal quote and allowance routines, are denied. The procedures trust the authenticated actor supplied by the API. A compromise of a service credential remains a service trust-boundary breach.

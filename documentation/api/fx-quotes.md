@@ -12,4 +12,18 @@ All paths require a FinTrans bearer token. Pair maintenance and rate publication
 
 Send monetary values and rates as decimal strings. A quote includes the source principal, fee and total debit, the rate version, the two currencies, and the authoritative destination credit. It also preserves the unrounded credit and the signed rounding difference in destination currency. PostgreSQL uses exact NUMERIC arithmetic and defaults to half-even at the destination currency precision. Quote lifetime is 60 seconds at most and ends earlier when its rate expires. Superseding a rate leaves prior quote terms intact until expiry. Disabling a pair prevents internal claims.
 
-A quote is an indicative simulation with no funding, eligibility approval or allowance consumption. The internal claim routine is reserved for an atomic conversion transaction, where settlement must recheck eligibility, allowance and liquidity.
+A quote is an indicative simulation. Conversion checks account ownership, active currencies, current regulatory eligibility, total-debit allowance and treasury liquidity. The posting transaction claims the quote once.
+
+## Settlement endpoints
+
+| Method and path | Request | Result |
+|---|---|---|
+| `GET /api/fx/treasury` | Administrator | Available simulated reserves by currency. |
+| `POST /api/fx/treasury/funding` | Administrator, currency, decimal amount and UUID `Idempotency-Key` | Explicit contribution with a stable operation ID. |
+| `POST /api/fx/conversions` | Quote ID, owned source and destination account IDs, UUID `Idempotency-Key` | Settled conversion with authoritative principal, fee, debit and credit. |
+| `POST /api/fx/conversions/:id/reversals` | Administrator, reason and UUID `Idempotency-Key` | Full linked compensating operation, including the original fee. |
+| `GET /api/fx/operations` and `GET /api/fx/operations/:id` | Authenticated customer | Recent owned operations or a specific owned operation. |
+
+Settled operations also appear in banking transaction history. Notifications include the optional FX operation ID. `FX-<operation UUID>` is a stable receipt reference. The committed operation references the original quote and, for reversals, the original conversion so the future universal receipt engine can render exact historical terms.
+
+Identical retries return the committed operation. Conflicting reuse, insufficient liquidity, insufficient customer funds, exhausted allowance and reversal exceptions return 409. Expired or unavailable quotes return 404. Regulatory or administrative denial returns 403. The API records unrecoverable reversals for controlled resolution.

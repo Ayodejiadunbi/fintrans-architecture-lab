@@ -18,6 +18,8 @@
 -- ============================================================
 
 
+\ir reconciliation_postings.sql
+
 BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY;
 
 
@@ -326,13 +328,11 @@ BEGIN
         -- Inactive accounts are included because their funds
         -- remain financial liabilities.
 
-        SELECT COALESCE(SUM(balance), 0)
-
+        SELECT COALESCE(SUM(a.balance - COALESCE(fx.delta, 0)), 0)
         INTO v_customer_balance
-
-        FROM public.accounts
-
-        WHERE currency = v_currency.code;
+        FROM public.accounts a
+        LEFT JOIN pg_temp.fintrans_fx_customer_deltas fx ON fx.account_id = a.id
+        WHERE a.currency = v_currency.code;
 
 
         -- ====================================================

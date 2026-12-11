@@ -947,3 +947,60 @@ confirmation.
 
 Accelerated development is required, but financial integrity,
 security and research validity remain non-negotiable.
+
+## 11 December 2026 — Day 6 Milestone 5 cloud verification
+
+The cloud checkout started at `main` commit `5440fe5`. The project continued on local `develop` from `fb9190a`, the published WIP successor to `8bd8f37`. The checkout matched the fetched WIP before this package began. These changes are pending owner review in the local working tree.
+
+### Implementation and security
+
+- [Migration 020](monolithic/database/migrations/020_enable_transaction_limit_enforcement.sql) routes restricted-role settlement through a single PostgreSQL operation. It locks accounts in UUID order, derives the amount and account roles from the pending transaction, applies regulatory and allowance decisions for original transactions, updates balances and assigns the completion timestamp. Reversals recheck active administrator status and leave allowances intact.
+- [The transaction service](monolithic/src/services/transaction.service.js) retains idempotency and the enclosing database transaction. [The transaction model](monolithic/src/models/transaction.model.js) calls settlement and reads the resulting balances. [The account model](monolithic/src/models/account.model.js) uses the database default opening balance. Deferred checks, journals, postings, notifications and reversal audit records remain inside the commit boundary.
+- The application role lost direct balance updates, initial balance inserts, and direct transaction completion privileges. The account lock still requires a narrow update grant on `updated_at`. As before, the trusted application validates authenticated user identity before passing the actor ID to PostgreSQL.
+- The [integration test guide](documentation/testing/transaction-limit-verification.md) lists the fixtures and verification commands. The SQL fixtures now use the pending lifecycle and assert the expected rejection reason. The ZMW account fault fixture affects one marked synthetic identity.
+- The [supplementary governance requirements](documentation/governance/FINTRANS_SUPPLEMENTARY_REQUIREMENTS.md) are recorded in the permanent scope. Implementation is pending through the accelerated roadmap.
+
+### Verified results
+
+- Migrations through 020 were exercised on disposable PostgreSQL 17.12 instances. Migration 019 passed 12 assertions. The historical replay attributed a committed GBP 42.50 deposit to daily and monthly usage with zero retrospective policy-consumption records.
+- Node regression on `fintrans_rollback_test`: 112 tests reported, 110 passed, zero failures, and two expected inactive-currency skips. The two skipped scenarios passed in a separate run after preparing and temporarily deactivating ZMW. All 24 currencies were restored to active.
+- SQL suites 1–14 passed on the populated rollback database. Suite 15 needs inactive regulatory reference data and passed all 12 checks on the clean replay database. Additional clean-baseline SQL checks passed for policies (30), atomic allowances (14), customer eligibility (40), regulatory behaviour (29), and user privileges (17).
+- Final reconciliation matched 426 customer balances, passed all six system assertions across 24 currencies, and reconciled 460 completed original transactions to 814 daily and monthly usage rows. Counts include synthetic records from multiple runs.
+- Application tests exposed missing synthetic administrator setup and an overly broad ZMW fault fixture. The rerun after correcting fixture scope had zero failures. SQL regression required completed-insert fixture changes and separate regulatory baseline handling.
+
+### Next task
+
+Present the verified Milestone 5 package for review. Day 6 Milestone 6 starts with exchange rate schema and versioning. The [FX accounting proposal](documentation/architecture/decisions/ADR-003-fx-accounting-proposal.md) records the decisions required before adding conversion or reversal transaction types. Migration 020 has a test-only guard. Rollout against the main development database, production authentication changes, commits and publication require owner approval.
+
+## 11 December 2026 — Milestone 5 review and FX rates and quotes
+
+Reviewed the local working changes before committing. Confirmed that migration 020 removes application writes to account balances and completion timestamps and that the sole application settlement routine sets the timestamp in PostgreSQL. Reviewed allowance locking, idempotency, rollback and reversal semantics. The shared database role relies on the service to pass the authenticated actor. The existing migrations were unchanged in Git. Replayed 014–020 from a clean PostgreSQL instance, with a committed synthetic historical deposit.
+
+Updated `AGENTS.md` with the approved mentoring requirements. Preserved the eight approved product requirements and the previously recorded supplementary scope.
+
+Migration 021 adds directional pairs, immutable simulated rate versions, exact PostgreSQL quotations and an internal quote claim. The authenticated [FX routes](monolithic/src/routes/fx.routes.js) validate strings and bind the authenticated actor. [ADR-003](documentation/architecture/decisions/ADR-003-fx-accounting-proposal.md) records the approved treasury, half-even, and source total-debit measurement decisions and the remaining ledger choices.
+
+Proposed Milestone 5 commit message: `feat(finance): enforce regulatory transaction limits during settlement`. Milestone 5 and the FX package remain local and uncommitted for review.
+
+Review verification covered the final FX migration and router with a focused Node run on a separate fresh clone. The combined regression reported 113 tests, 111 passed, zero failures and two expected inactive-currency skips, which passed in their separate phase during the Milestone 5 checkpoint. The fresh run matched 215 customer balances and passed all six system reconciliation assertions across 24 currencies. The PostgreSQL privilege checks returned false for inserting or updating account balances, inserting or updating completion timestamps, and updating transaction status as `fintrans_app`. No common credential patterns appeared in the changed files. Administrative and customer fixture identities were synthetic.
+
+The focused FX test covers quotes and the internal claim barrier. Conversion, treasury accounting, FX reversals and end-to-end FX reconciliation await the posting decisions in ADR-003. The current verification scope is local and simulated.
+
+## 11 December 2026 — Day 6 FX settlement verified
+
+The owner approved simulated contributed capital for treasury funding and a full refund of the original fee on reversal. [Migration 022](monolithic/database/migrations/022_enable_fx_settlement.sql) adds currency-specific reserve and posting records, FX treasury and contributed capital accounts, fee revenue, dual-currency settlement, and original-term reversals. The journals share the existing chart and use exact operation-specific validation. The database creates no opening balances. Explicit authorised synthetic contributions fund the test treasury.
+
+The [FX API](documentation/api/fx-quotes.md) exposes funding, conversion, reversal and customer history. The existing transaction history includes conversions and reversals. Notifications and stable operation references link committed transactions to a future universal receipt engine.
+
+### Verification
+
+- Applied final migrations 021–022 on a separate replay of the database through 020, including synthetic historical usage.
+- Ran `FINTRANS_TEST_FX=true node --test tests/integration/fx-quotes.test.js tests/integration/fx-settlement.test.js`. Both FX tests passed. Covered expired and unauthorised quotes, duplicate and concurrent claims, exact rounding, balance and liquidity denial, regulatory and allowance denial, idempotency, complete fee refund, reversal denial after destination funds were spent, and forced ledger rollback.
+- Ran `FINTRANS_TEST_FX=true npm test`. The final run reported 114 tests, 112 passed, zero failed and two expected fixture-phase skips. The two inactive-ZMW tests passed separately, then ZMW was restored.
+- Passed populated SQL suites 1–14. The default-deny suite passed separately against the clean baseline, as did the policy, allowance, customer eligibility, regulatory behaviour and privilege checks.
+- Reconciled 233 customer balances, verified all six banking clearing assertions across 24 currencies, and independently reconciled 12 FX operations, including treasury reserves, claim links, fee postings and allowance movements.
+- Verified that the application role cannot modify account balances or FX postings, execute treasury funding, or inherit FX administration. Removed the rollback fault fixtures. A credential-pattern scan of the changed files found zero matches.
+
+### Checkpoint and remaining boundaries
+
+Verified local checkpoints are `2dd1479` for Milestone 5 and `33acab7` for rates and quotes. The settlement package covers the remaining monolith Day 6 milestones. Next is Day 7 international remittance. Verification is limited to synthetic cloud test databases. Production deployment, live rails, microservices parity, the universal receipt engine and functional-currency valuation remain outside this checkpoint. The supplementary requirements remain in the master specification.

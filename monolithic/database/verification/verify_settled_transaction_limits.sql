@@ -55,7 +55,8 @@ BEGIN
             GROUP BY c.user_id, c.service_code, c.currency, period.period_type, period.period_start
         )
         SELECT 1 FROM expected e
-        FULL JOIN public.customer_transaction_limit_usage u
+        FULL JOIN (SELECT * FROM public.customer_transaction_limit_usage
+                   WHERE service_code <> 'CURRENCY_EXCHANGE') u
             USING (user_id, service_code, currency, period_type, period_start)
         WHERE e.consumed_amount IS DISTINCT FROM u.consumed_amount
            OR e.transaction_count IS DISTINCT FROM u.transaction_count

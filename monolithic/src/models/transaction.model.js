@@ -247,6 +247,22 @@ export const lockTransferAccounts = async (
 };
 
 
+async function findFxTransactions(userId, id = null) {
+    const { rows } = await pool.query(
+        `SELECT o.id, 'FX-' || o.id::TEXT AS reference,
+                o.reversal_of AS reversal_of_transaction_id,
+                CASE o.kind WHEN 'reversal' THEN 'fx_reversal' ELSE 'fx_conversion' END AS transaction_type,
+                o.source_account_id, o.destination_account_id,
+                o.total_debit AS amount, o.source_currency AS currency,
+                o.principal, o.fee, o.destination_currency, o.destination_credit, o.rate, o.quote_id,
+                'completed' AS status, NULL::TEXT AS description,
+                o.completed_at AS created_at, o.completed_at
+         FROM public.get_fx_operations($1, $2) o`,
+        [userId, id]
+    );
+    return rows;
+}
+
 /**
  * Retrieves transactions belonging to an authenticated customer.
  *
@@ -292,8 +308,12 @@ export const findTransactionsByUserId = async (userId) => {
         [userId]
     );
 
-    // Return the transaction records retrieved from PostgreSQL.
-    return result.rows;
+    const fxTransactions = await findFxTransactions(userId);
+    if (!fxTransactions.length) return result.rows;
+
+    return [...result.rows, ...fxTransactions]
+        .sort((left, right) => right.created_at - left.created_at || right.id.localeCompare(left.id))
+        .slice(0, 100);
 };
 
 
@@ -347,7 +367,9 @@ export const findTransactionById = async (
 
     // Return the matching transaction or undefined
     // if the customer does not own the transaction.
-    return result.rows[0];
+    if (result.rows[0]) return result.rows[0];
+    const [fxTransaction] = await findFxTransactions(userId, transactionId);
+    return fxTransaction;
 };
 
 /**

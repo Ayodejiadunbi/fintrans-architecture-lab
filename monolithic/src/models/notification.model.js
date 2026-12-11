@@ -77,6 +77,7 @@ export const findNotificationsByUserId = async (
         SELECT
             id,
             transaction_id,
+            fx_operation_id,
             title,
             message,
             notification_type,
@@ -152,6 +153,7 @@ export const markNotificationAsRead = async (
         RETURNING
             id,
             transaction_id,
+            fx_operation_id,
             title,
             message,
             notification_type,

@@ -12,6 +12,8 @@
 
 -- Use a consistent database snapshot throughout verification.
 
+\ir reconciliation_postings.sql
+
 BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY;
 
 
@@ -79,7 +81,7 @@ WITH customer_ledger_balances AS (
 
     -- Retrieve all accounting postings for the ledger.
 
-    LEFT JOIN public.ledger_postings AS lp
+    LEFT JOIN pg_temp.fintrans_customer_postings AS lp
 
         ON lp.ledger_account_id = la.id
 
@@ -224,7 +226,7 @@ BEGIN
 
             )
 
-            FROM public.ledger_postings AS lp
+            FROM pg_temp.fintrans_customer_postings AS lp
 
             WHERE lp.ledger_account_id = la.id
 

@@ -1,3 +1,4 @@
+import { monitorSecurityDenials } from './middleware/security-monitor.js';
 
 import express from 'express';
 import cors from 'cors';
@@ -25,6 +26,7 @@ const app = express();
 app.use(helmet());
 const allowedOrigins = new Set((process.env.CORS_ALLOWED_ORIGINS ?? '').split(',').map(value => value.trim()));
 app.use(cors({ origin: (origin, callback) => callback(null, Boolean(origin && allowedOrigins.has(origin))) }));
+app.use(monitorSecurityDenials);
 app.use(express.json({ limit: '32kb' }));
 app.use('/api/transactions', transactionRoutes); // Register transaction routes
 app.use('/api/fx', fxRoutes);

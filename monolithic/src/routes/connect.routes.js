@@ -1,6 +1,7 @@
 import express from 'express';
 import { requireTransactionPin } from '../middleware/transaction-pin.js';
 import pg from 'pg';
+import { databaseTlsOptions } from '../config/database-tls.js';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import pool from '../config/database.js';
 import { authenticate } from '../middleware/auth.middleware.js';
@@ -33,6 +34,7 @@ async function recordConfirmation(values, remittance = false) {
         const { DB_CONNECT_CONFIRM_USER: user, DB_CONNECT_CONFIRM_PASSWORD: password } = process.env;
         if (!user || !password || user === process.env.DB_USER) return false;
         confirmations = new pg.Pool({
+            ...databaseTlsOptions(),
             host: process.env.DB_HOST, port: Number(process.env.DB_PORT),
             database: process.env.DB_NAME, user, password, max: 3, allowExitOnIdle: true,
             connectionTimeoutMillis: 5000
@@ -88,7 +90,7 @@ function simulatorEvent(remittance) {
 router.post('/simulator/:method/events', simulatorEvent(false));
 router.post('/simulator/remittance/:method/events', simulatorEvent(true));
 
-router.post('/funding-intents', authenticate, run(async (req, res) => {
+router.post('/funding-intents', authenticate, requireTransactionPin, run(async (req, res) => {
     const { account_id: account, source_account_id: source = null, method, amount } = req.body ?? {};
     const key = req.get('Idempotency-Key');
     if (![account, key].every(value => valid(uuid, value)) || (source !== null && !valid(uuid, source))

@@ -1,38 +1,28 @@
-import { createHash } from 'node:crypto';
+import { createHmac } from 'node:crypto';
+import pool from '../config/database.js';
 
-export function authThrottle({ windowMs, limit, key }) {
-    const attempts = new Map();
-    let cleanAfter = 0;
+export const privilegedFixturesEnabled = () => process.env.NODE_ENV !== 'production'
+    && process.env.FINTRANS_ALLOW_PRIVILEGED_FIXTURES === 'true'
+    && ['fintrans_integration_test', 'fintrans_rollback_test'].includes(process.env.DB_NAME);
 
-    return (req, res, next) => {
-        if (process.env.NODE_ENV !== 'production'
-            && process.env.FINTRANS_ALLOW_PRIVILEGED_FIXTURES === 'true'
-            && ['fintrans_integration_test', 'fintrans_rollback_test'].includes(process.env.DB_NAME)) return next();
+export function authThrottle({ scope, key }) {
+    return async (req, res, next) => {
+        if (privilegedFixturesEnabled()) return next();
 
-        const now = Date.now();
-        if (now >= cleanAfter) {
-            for (const [entry, record] of attempts) {
-                if (record.reset <= now) attempts.delete(entry);
-            }
-            cleanAfter = now + windowMs;
-        }
-
-        const id = createHash('sha256').update(String(key(req))).digest('hex');
-        let attempt = attempts.get(id);
-        if (!attempt || attempt.reset <= now) {
-            if (attempts.size >= 10_000 && !attempt) {
-                return res.set('Retry-After', String(Math.ceil(windowMs / 1000)))
+        try {
+            const digest = createHmac('sha256', process.env.SECURITY_THROTTLE_KEY ?? process.env.JWT_SECRET)
+                .update(scope).update('\0').update(String(key(req))).digest('hex');
+            const { rows: [result] } = await pool.query(
+                'SELECT public.consume_security_budget($1,$2) AS retry_after', [scope, digest]
+            );
+            if (result.retry_after > 0) {
+                return res.set('Retry-After', String(result.retry_after))
                     .status(429).json({ message: 'Too many authentication attempts' });
             }
-            attempt = { count: 0, reset: now + windowMs };
-            attempts.set(id, attempt);
+            next();
+        } catch {
+            // Sensitive operations fail closed if shared enforcement is unavailable.
+            return res.status(503).json({ message: 'Security verification unavailable' });
         }
-
-        attempt.count++;
-        if (attempt.count > limit) {
-            return res.set('Retry-After', String(Math.max(1, Math.ceil((attempt.reset - now) / 1000))))
-                .status(429).json({ message: 'Too many authentication attempts' });
-        }
-        next();
     };
 }

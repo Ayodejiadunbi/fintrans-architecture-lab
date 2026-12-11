@@ -1,10 +1,12 @@
 
 import 'dotenv/config';
 import pg from 'pg';
+import { databaseTlsOptions } from './database-tls.js';
 
 const { Pool } = pg;
 
 const pool = new Pool({
+    ...databaseTlsOptions(),
     host: process.env.DB_HOST,
     port: Number(process.env.DB_PORT),
     database: process.env.DB_NAME,

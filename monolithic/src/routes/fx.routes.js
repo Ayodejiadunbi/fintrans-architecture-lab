@@ -1,6 +1,7 @@
 import express from 'express';
 import { requireTransactionPin } from '../middleware/transaction-pin.js';
 import pg from 'pg';
+import { databaseTlsOptions } from '../config/database-tls.js';
 import pool from '../config/database.js';
 import { authenticate } from '../middleware/auth.middleware.js';
 
@@ -59,6 +60,7 @@ export const adminQuery = (statement, params) => {
             throw Object.assign(new Error('FX administrative connection unavailable'), { code: 'FX008' });
         }
         adminPool = new pg.Pool({
+            ...databaseTlsOptions(),
             host: process.env.DB_HOST, port: Number(process.env.DB_PORT),
             database: process.env.DB_NAME, user, password,
             max: 5, connectionTimeoutMillis: 5000, allowExitOnIdle: true
@@ -79,7 +81,7 @@ router.get('/pairs', execute(async (_req, res) => {
     res.json({ pairs: rows });
 }));
 
-router.put('/pairs', execute(async (req, res) => {
+router.put('/pairs', requireTransactionPin, execute(async (req, res) => {
     const { source_currency: source, destination_currency: destination, is_active: active } = req.body ?? {};
     if (!is(currency, source) || !is(currency, destination) || typeof active !== 'boolean') {
         return badInput(res);
@@ -92,7 +94,7 @@ router.put('/pairs', execute(async (req, res) => {
     res.json({ pair: rows[0] });
 }));
 
-router.post('/pairs/:id/rates', execute(async (req, res) => {
+router.post('/pairs/:id/rates', requireTransactionPin, execute(async (req, res) => {
     const { rate, fee, source_reference: reference, valid_until: until } = req.body ?? {};
     if (!is(uuid, req.params.id) || !is(decimal, rate) || !is(decimal, fee)
         || typeof reference !== 'string' || reference.trim().length < 1 || reference.length > 120

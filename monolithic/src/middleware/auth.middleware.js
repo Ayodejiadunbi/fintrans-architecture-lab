@@ -1,5 +1,6 @@
 import jwt from 'jsonwebtoken';
 import pool from '../config/database.js';
+import { privilegedFixturesEnabled } from './auth-throttle.js';
 
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const enrollmentRoutes = new Set([
@@ -22,10 +23,7 @@ export const authenticate = async (req, res, next) => {
             audience: 'fintrans-api',
             maxAge: '1h'
         });
-        const fixtureToken = process.env.NODE_ENV !== 'production'
-            && process.env.FINTRANS_ALLOW_PRIVILEGED_FIXTURES === 'true'
-            && claims.jti === undefined
-            && ['fintrans_integration_test', 'fintrans_rollback_test'].includes(process.env.DB_NAME);
+        const fixtureToken = privilegedFixturesEnabled() && claims.jti === undefined;
         if (typeof claims.sub !== 'string' || !uuid.test(claims.sub) || !Number.isInteger(claims.exp)
             || (!fixtureToken && (typeof claims.jti !== 'string' || !uuid.test(claims.jti)))) {
             return res.status(401).json({ message: 'Invalid or expired token' });
@@ -39,7 +37,7 @@ export const authenticate = async (req, res, next) => {
             [claims.sub, claims.jti ?? null]);
         if (!rows.length) return res.status(401).json({ message: 'Invalid or expired token' });
         const route = req.method + ' ' + (req.baseUrl + req.path).replace(/\/$/, '');
-        if (process.env.AUTH_REQUIRE_MFA === 'true' && claims.mfa !== true && !enrollmentRoutes.has(route)) {
+        if ((!privilegedFixturesEnabled() || process.env.AUTH_REQUIRE_MFA === 'true') && claims.mfa !== true && !enrollmentRoutes.has(route)) {
             return res.status(403).json({ message: 'Multi-factor authentication required' });
         }
 

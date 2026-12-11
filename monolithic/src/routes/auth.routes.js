@@ -6,7 +6,10 @@ import { authThrottle } from '../middleware/auth-throttle.js';
 
 import {
     register,
-    login
+    login,
+    recoverMfa,
+    resetPassword,
+    requestRecovery
 } from '../controllers/auth.controller.js';
 
 import {
@@ -16,13 +19,20 @@ import {
 const router = express.Router();
 
 // Public routes
-router.post('/register', authThrottle({ windowMs: 60_000, limit: 20, key: req => req.ip }), register);
-router.post('/login',
-    authThrottle({ windowMs: 60_000, limit: 60, key: req => req.ip }),
-    authThrottle({ windowMs: 60_000, limit: 8, key: req =>
+router.post('/register', authThrottle({ scope: 'register-ip', key: req => req.ip }), register);
+const loginThrottle = [
+    authThrottle({ scope: 'login-ip', key: req => req.ip }),
+    authThrottle({ scope: 'login-account', key: req =>
+        typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase().slice(0, 255) : '' })
+];
+router.post('/login', loginThrottle, login);
+router.post('/mfa/recover', loginThrottle, recoverMfa);
+router.post('/password/reset', loginThrottle, resetPassword);
+router.post('/recovery/requests',
+    authThrottle({ scope: 'recovery-request-ip', key: req => req.ip }),
+    authThrottle({ scope: 'recovery-request-account', key: req =>
         typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase().slice(0, 255) : '' }),
-    login
-);
+    requestRecovery);
 
 router.post('/logout', authenticate, async (req, res, next) => {
     try {
@@ -43,7 +53,7 @@ router.get('/me', authenticate, (req, res) => {
     });
 });
 
-const factorThrottle = authThrottle({ windowMs: 60_000, limit: 8, key: req => req.user.sub });
+const factorThrottle = authThrottle({ scope: 'factor-account', key: req => req.user.sub });
 
 async function reauthenticate(req) {
     const { password } = req.body ?? {};
@@ -66,16 +76,16 @@ const factorAction = action => async (req, res, next) => {
 router.post('/mfa/enrollment', authenticate, factorThrottle, factorAction(async (req, res) => {
     if (!await reauthenticate(req)) return res.status(403).json({ message: 'Reauthentication required' });
     const { secret, encrypted } = generateTotpEnrollment(req.user.sub);
-    const { rows: [result] } = await pool.query('SELECT public.begin_totp_enrollment($1,$2) AS accepted',
-        [req.user.sub, encrypted]);
+    const { rows: [result] } = await pool.query('SELECT public.begin_bound_totp_enrollment($1,$2,$3) AS accepted',
+        [req.user.sub, req.user.jti, encrypted]);
     if (!result.accepted) return res.status(409).json({ message: 'Authenticator already configured' });
     res.set('Cache-Control', 'no-store').status(201).json({ secret, algorithm: 'SHA1', digits: 6, period: 30 });
 }));
 
 router.post('/mfa/enrollment/confirm', authenticate, factorThrottle, factorAction(async (req, res) => {
     const factors = await readAuthFactors(req.user.sub);
-    if (!await verifyTotp(req.user.sub, factors, req.body?.otp, true)) {
-        return res.status(403).json({ message: 'Authenticator confirmation failed' });
+    if (!await verifyTotp(req.user.sub, factors, req.body?.otp, { enrollment: true, session: req.user.jti })) {
+        return res.status(403).json({ message: 'Authenticator verification failed' });
     }
     res.sendStatus(204);
 }));

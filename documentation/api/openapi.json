@@ -1722,7 +1722,8 @@
                 "type": "object",
                 "required": [
                   "password",
-                  "pin"
+                  "pin",
+                  "otp"
                 ],
                 "properties": {
                   "password": {
@@ -2438,6 +2439,145 @@
             }
           }
         ]
+      }
+    },
+    "/auth/recovery/requests": {
+      "post": {
+        "summary": "Request supervised account recovery",
+        "tags": [
+          "Sessions"
+        ],
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "email",
+                  "kind"
+                ],
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "password",
+                      "authenticator"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Recovery request accepted for review"
+          },
+          "default": {
+            "description": "Input, throttling or recovery verification failure"
+          }
+        }
+      }
+    },
+    "/auth/password/reset": {
+      "post": {
+        "summary": "Redeem an authorised password reset grant",
+        "tags": [
+          "Sessions"
+        ],
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "email",
+                  "reset_code",
+                  "new_password"
+                ],
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email"
+                  },
+                  "reset_code": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$",
+                    "writeOnly": true
+                  },
+                  "new_password": {
+                    "type": "string",
+                    "minLength": 12,
+                    "writeOnly": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Password changed and sessions revoked"
+          },
+          "default": {
+            "description": "Input, throttling or recovery verification failure"
+          }
+        }
+      }
+    },
+    "/auth/mfa/recover": {
+      "post": {
+        "summary": "Redeem an authorised authenticator replacement grant",
+        "tags": [
+          "Sessions"
+        ],
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "email",
+                  "password",
+                  "recovery_token"
+                ],
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email"
+                  },
+                  "password": {
+                    "type": "string",
+                    "writeOnly": true
+                  },
+                  "recovery_token": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$",
+                    "writeOnly": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Enrolment-only JWT issued"
+          },
+          "default": {
+            "description": "Input, throttling or recovery verification failure"
+          }
+        }
       }
     }
   }

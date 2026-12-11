@@ -1,6 +1,6 @@
 # Backend acceptance APIs
 
-All routes require an authenticated session. Security and monetary routes use the current database identity and the configured MFA or PIN policy.
+Protected routes require a current authenticated session. MFA is mandatory outside the designated enrolment and identity routes. Monetary and sensitive administration routes also require the transaction PIN.
 
 | Surface | Method and path | Contract |
 |---|---|---|
@@ -19,4 +19,6 @@ All routes require an authenticated session. Security and monetary routes use th
 | Pay operations | GET `/api/pay/operations`, POST `/api/pay/operations/:id/actions` | Scoped payment history. Authenticated payer release, merchant refund or eligible settlement. |
 | Pay receipts | GET `/api/receipts/:reference` | `FT-P-` capture and `FT-V-` refund receipts for the payer, including PDF. |
 
-Set `AUTH_REQUIRE_MFA=true` to restrict password-only sessions to enrolment, session identity and logout endpoints. Set `AUTH_REQUIRE_TRANSACTION_PIN=true` to require PIN enrolment before protected money movement. Neither mode provisions factors automatically. The payment middleware adds bounded per-process throttling. Distributed enforcement remains planned.
+The designated isolated fixtures can exercise ledger behaviour using synthetic credentials without enrolling factors in every scenario. Outside those fixtures, financial actions require an enrolled PIN via `X-Transaction-Pin`. This includes Banking movement and reversal, FX pair/rate administration, treasury funding, FX conversion and reversal, remittance initiation, Connect funding creation and execution, card mutations and Pay capture and settlement actions. Signed provider callbacks use their dedicated verification path and database identity.
+
+The recovery request and grant redemption endpoints are public entry points with throttling and uniform responses for unknown accounts. Approval uses an explicitly authorised operator database role. See the [approved simulated account recovery policy](../security/simulated-account-recovery.md).

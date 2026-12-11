@@ -1,7 +1,10 @@
+import pool from '../config/database.js';
 
 import {
     registerUser,
-    loginUser
+    loginUser,
+    recoverAuthenticator,
+    resetReviewedPassword
 } from '../services/auth.service.js';
 
 
@@ -110,9 +113,10 @@ export const login = async (req, res) => {
             otp
         );
 
-        return res.status(200).json({
+        return res.set('Cache-Control', 'no-store').status(200).json({
             message: 'Login successful',
             token: result.token,
+            mfa_enrollment_required: result.mfa_enrollment_required,
             user: result.user
         });
 
@@ -129,5 +133,54 @@ export const login = async (req, res) => {
         return res.status(500).json({
             message: 'Internal server error'
         });
+    }
+};
+
+export const recoverMfa = async (req, res, next) => {
+    const { email, password, recovery_token: code } = req.body ?? {};
+    if (typeof email !== 'string' || !email.trim() || email.length > 255 ||
+        typeof password !== 'string' || !password || Buffer.byteLength(password) > 72 ||
+        typeof code !== 'string' || !/^[0-9a-f]{64}$/.test(code)) {
+        return res.status(400).json({ message: 'Email, password and recovery token are required' });
+    }
+
+    try {
+        const result = await recoverAuthenticator(email.trim().toLowerCase(), password, code);
+        res.set('Cache-Control', 'no-store').json(result);
+    } catch (error) {
+        if (error.statusCode === 401) return res.status(401).json({ message: 'Recovery verification failed' });
+        next(error);
+    }
+};
+
+export const resetPassword = async (req, res, next) => {
+    const { email, reset_code: code, new_password: password } = req.body ?? {};
+    if (typeof email !== 'string' || !email.trim() || email.length > 255 ||
+        typeof password !== 'string' || password.length < 12 || Buffer.byteLength(password) > 72 ||
+        typeof code !== 'string' || !/^[0-9a-f]{64}$/.test(code)) {
+        return res.status(400).json({ message: 'Email, reset code and a valid replacement password are required' });
+    }
+
+    try {
+        if (!await resetReviewedPassword(email.trim().toLowerCase(), code, password)) {
+            return res.status(401).json({ message: 'Password recovery verification failed' });
+        }
+        res.set('Cache-Control', 'no-store').sendStatus(204);
+    } catch (error) {
+        next(error);
+    }
+};
+
+export const requestRecovery = async (req, res, next) => {
+    const { email, kind } = req.body ?? {};
+    if (typeof email !== 'string' || !email.trim() || email.length > 255 ||
+        !['password', 'authenticator'].includes(kind)) {
+        return res.status(400).json({ message: 'Email and recovery type are required' });
+    }
+    try {
+        await pool.query('SELECT public.request_account_recovery($1,$2)', [email.trim().toLowerCase(), kind]);
+        res.status(202).json({ message: 'Recovery request received' });
+    } catch (error) {
+        next(error);
     }
 };

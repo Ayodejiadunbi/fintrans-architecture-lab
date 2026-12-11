@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { createHmac, randomUUID } from 'node:crypto';
+import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { test } from 'node:test';
 import jwt from 'jsonwebtoken';
@@ -50,7 +50,8 @@ test('owned receipts, remittance quotation and session controls', {
                 return Buffer.from(await response.arrayBuffer()).toString();
             }
             const data = response.status === 204 ? null : await response.json();
-            assert.equal(response.status, status, `${path}: ${JSON.stringify(data)}`);
+            if (status === null) return { status: response.status, data };
+            assert.equal(response.status, status, path);
             return data;
         };
         const register = async () => {
@@ -196,9 +197,34 @@ test('owned receipts, remittance quotation and session controls', {
         const previousReserve = Number((await owner.query(
             "SELECT available FROM public.remittance_payout_reserves WHERE currency = 'JPY'"
         )).rows[0].available);
-        const unfundedQuote = (await request('/remittance/quotes', {
-            token, method: 'POST', body: { ...input, principal: '35' }, key: randomUUID()
-        })).quote;
+        // Keep the liquidity-denial scenario independent of repeat runs that prefund JPY.
+        await owner.query(`
+            UPDATE public.regulatory_profiles SET status='permitted', effective_from=now()-interval '1 day'
+            WHERE country_code='CH';
+            INSERT INTO public.service_eligibility(country_code,service_code,is_allowed,policy_reference,effective_from)
+            VALUES ('CH','INTERNATIONAL_TRANSFER',TRUE,'SIM-ENTRY',now()-interval '1 day')
+            ON CONFLICT (country_code,service_code) DO NOTHING;
+        `);
+        const { rows: [unfundedCorridor] } = await owner.query(`
+            INSERT INTO public.remittance_corridors (
+                source_country,destination_country,source_currency,destination_currency,channel,fee,delivery_minutes,policy_reference,is_active
+            ) VALUES ('GB','CH','GBP','CHF','bank',0.50,10,'SIM-ENTRY',TRUE)
+            ON CONFLICT (source_country,destination_country,source_currency,destination_currency,channel)
+            DO UPDATE SET is_active=TRUE RETURNING id
+        `);
+        const { rows: [unfundedPair] } = await owner.query(
+            "SELECT id FROM public.configure_fx_pair($1,'GBP','CHF',TRUE)", [admin.id]);
+        await owner.query(
+            "SELECT public.publish_fx_rate($1,$2,1.25,0.25,'SIM-ENTRY',now()+interval '4 minutes')",
+            [admin.id, unfundedPair.id]);
+        const { beneficiary: unfundedBeneficiary } = await request('/remittance/beneficiaries', {
+            token, method: 'POST', status: 201,
+            body: { ...draft, destination_country: 'CH', destination_currency: 'CHF' }
+        });
+        const { quote: unfundedQuote } = await request('/remittance/quotes', {
+            token, method: 'POST', key: randomUUID(),
+            body: { corridor_id: unfundedCorridor.id, beneficiary_id: unfundedBeneficiary.id, principal: '35' }
+        });
         const reserveDenial = await request(transferPath, { token, method: 'POST',
             body: { quote_id: unfundedQuote.id, source_account_id: account.id }, key: randomUUID(), status: 409 });
         assert.equal(reserveDenial.message, 'Insufficient payout liquidity');
@@ -354,6 +380,114 @@ test('owned receipts, remittance quotation and session controls', {
             'SELECT public.record_connect_provider_event(NULL,NULL,NULL,NULL,NULL,NULL)'
         ), { code: '42501' });
 
+        const paymentServices = ['MERCHANT_PAYMENT', 'PROTECTED_PAYMENT', 'MERCHANT_SETTLEMENT', 'CARD_ISSUANCE', 'CARD_PAYMENT'];
+        await owner.query('UPDATE public.financial_services SET is_active = TRUE WHERE code = ANY($1)', [paymentServices]);
+        await owner.query(`
+            INSERT INTO public.service_eligibility(country_code,service_code,is_allowed,policy_reference,effective_from)
+            SELECT 'GB',code,TRUE,'SIM-ENTRY',now()-interval '1 day' FROM unnest($1::text[]) code
+            ON CONFLICT (country_code,service_code) DO NOTHING
+        `, [paymentServices]);
+        await owner.query(`
+            INSERT INTO public.transaction_limit_policies(country_code,service_code,currency,risk_level,
+                single_transaction_limit,daily_limit,monthly_limit,policy_reference,is_active,effective_from)
+            SELECT 'GB',code,'GBP','low',50,100,200,'SIM-ENTRY',TRUE,now()-interval '1 day'
+            FROM unnest($1::text[]) code
+            WHERE NOT EXISTS (SELECT 1 FROM public.transaction_limit_policies p WHERE p.service_code=code AND p.currency='GBP')
+        `, [paymentServices]);
+        const merchantUser = await register();
+        await owner.query(`
+            UPDATE public.customer_regulatory_profiles f
+            SET residence_country_code=s.residence_country_code,nationality_country_code=s.nationality_country_code,
+                risk_level=s.risk_level,kyc_status=s.kyc_status,aml_status=s.aml_status,
+                kyc_verified_at=s.kyc_verified_at,kyc_expires_at=s.kyc_expires_at,aml_screened_at=s.aml_screened_at
+            FROM public.customer_regulatory_profiles s WHERE f.user_id=$1 AND s.user_id=$2
+        `, [merchantUser.id, sender.id]);
+        const merchantToken = await login(merchantUser);
+        const { rows: [merchant] } = await owner.query(
+            "INSERT INTO public.pay_merchants(owner_id,name,active) VALUES ($1,'Synthetic Entry Merchant',TRUE) RETURNING id",
+            [merchantUser.id]);
+        const { beneficiary: raceBeneficiary } = await request('/remittance/beneficiaries', {
+            token, method: 'POST', body: { ...draft, simulator_reference: 'SIM-RACE0001' }, status: 201
+        });
+        await request('/remittance/treasury/funding', { token: adminToken, method: 'POST',
+            body: { currency: 'JPY', amount: '100' }, key: randomUUID() });
+        await request('/fx/treasury/funding', { token: adminToken, method: 'POST',
+            body: { currency: 'JPY', amount: '100' }, key: randomUUID() });
+        await owner.query(
+            "SELECT public.publish_fx_rate($1,$2,2.5,0.25,'SIM-ENTRY',now()+interval '4 minutes')", [admin.id, pair.id]);
+
+        const post = (path, body, actor = token) => {
+            const idempotency = randomUUID();
+            return () => request(path, { token: actor, method: 'POST', body, key: idempotency, status: null });
+        };
+
+        const participants = [
+            ['bank', 'fx'], ['remittance', 'bank'], ['bank', 'pay'], ['card', 'bank'],
+            ['fx', 'remittance'], ['pay', 'card'], ['bank', 'fx', 'remittance', 'pay', 'card']
+        ];
+        for (const products of participants) {
+            const { account: source } = await request('/accounts', {
+                token, method: 'POST', body: { account_type: 'current', currency: 'GBP' }, status: 201
+            });
+            await request('/transactions/deposit', { token, method: 'POST', key: randomUUID(), status: 201,
+                body: { account_id: source.id, amount: '6.25' } });
+            const contenders = [];
+            for (const product of products) {
+                if (product === 'bank') {
+                    contenders.push(post('/transactions/withdrawal', { account_id: source.id, amount: '4.25' }));
+                } else if (product === 'fx') {
+                    const { quote: quoted } = await request('/fx/quotes', { token, method: 'POST', key: randomUUID(),
+                        body: { pair_id: pair.id, principal: '4.00' } });
+                    assert.equal(Number(quoted.destination_credit), 10);
+                    contenders.push(post('/fx/conversions', {
+                        quote_id: quoted.id, source_account_id: source.id, destination_account_id: yen.id
+                    }));
+                } else if (product === 'remittance') {
+                    const { quote: quoted } = await request('/remittance/quotes', { token, method: 'POST', key: randomUUID(),
+                        body: { ...input, beneficiary_id: raceBeneficiary.id, principal: '3.50' } });
+                    assert.equal(quoted.destination_credit, '9');
+                    assert.equal(quoted.total_debit, '4.25');
+                    contenders.push(post('/remittance/transfers', { quote_id: quoted.id, source_account_id: source.id }));
+                } else {
+                    const { intent } = await request('/pay/intents', { token: merchantToken, method: 'POST', key: randomUUID(),
+                        body: { merchant_id: merchant.id, currency: 'GBP', amount: '4.25', mode: 'protected_purchase' } });
+                    let cardId = null;
+                    if (product === 'card') {
+                        const { card } = await request('/cards', { token, method: 'POST', status: 201,
+                            body: { account_id: source.id, label: 'Entry gate', spending_limit: '10' } });
+                        cardId = card.id;
+                    }
+                    contenders.push(post('/pay/intents/' + intent.id + '/capture', { account_id: source.id, card_id: cardId }));
+                }
+            }
+            const results = await Promise.all(contenders.map(submit => submit()));
+            const label = products.join(' + ');
+            const winner = results.findIndex(result => [200, 201].includes(result.status));
+            assert.notEqual(winner, -1, label);
+            for (const [index, result] of results.entries()) {
+                if (index === winner) continue;
+                assert.equal(result.status, 409, label);
+                if (!['pay', 'card'].includes(products[index])) assert.match(result.data.message, /insufficient/i, label);
+            }
+            const replay = await contenders[winner]();
+            const identifier = result => (result.data.transaction ?? result.data.operation ?? result.data.transfer ?? result.data.payment).id;
+            assert.equal(identifier(replay), identifier(results[winner]), label);
+            const { rows: [state] } = await owner.query(`
+                SELECT a.balance,
+                    (SELECT count(*) FROM public.transactions t WHERE t.source_account_id=a.id AND t.status='completed')
+                    + (SELECT count(*) FROM public.fx_operations f WHERE f.source_account_id=a.id)
+                    + (SELECT count(*) FROM public.remittance_transfers r WHERE r.source_account_id=a.id)
+                    + (SELECT count(*) FROM public.pay_operations p WHERE p.source_account_id=a.id) AS debits,
+                    (SELECT count(*) FROM public.pay_postings q JOIN public.pay_operations p ON p.id=q.operation_id
+                        WHERE p.source_account_id=a.id AND q.stage='capture') AS protected_captures
+                FROM public.accounts a WHERE a.id=$1
+            `, [source.id]);
+            assert.equal(Number(state.balance), 2, label);
+            assert.equal(Number(state.debits), 1, label);
+            assert.equal(Number(state.protected_captures), ['pay', 'card'].includes(products[winner]) ? 1 : 0, label);
+            console.log('Mixed ledger verified', label, 'winner', products[winner]);
+        }
+
         process.env.FINTRANS_ALLOW_PRIVILEGED_FIXTURES = 'false';
         const badEmail = `limit-${randomUUID()}@example.invalid`;
         for (let attempt = 0; attempt < 9; attempt++) {
@@ -365,6 +499,7 @@ test('owned receipts, remittance quotation and session controls', {
 
         const factorUser = await register();
         const initial = await login(factorUser);
+        await request('/accounts', { token: initial, status: 403 });
         const enrollment = await request('/auth/mfa/enrollment', { token: initial, method: 'POST',
             body: { password: factorUser.credentials.password }, status: 201 });
         const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
@@ -381,11 +516,12 @@ test('owned receipts, remittance quotation and session controls', {
         await request('/auth/mfa/enrollment/confirm', { token: initial, method: 'POST',
             body: { otp: otp(counter - 1) }, status: 204 });
         await request('/auth/me', { token: initial, status: 401 });
-        await request('/auth/login', { method: 'POST', body: factorUser.credentials, status: 401 });
         const { token: verified } = await request('/auth/login', { method: 'POST',
             body: { ...factorUser.credentials, otp: otp(counter) } });
         await request('/auth/login', { method: 'POST',
             body: { ...factorUser.credentials, otp: otp(counter) }, status: 401 });
+        await request('/transactions/deposit', { token: verified, method: 'POST', key: randomUUID(), status: 403,
+            body: { account_id: account.id, amount: '1' } });
         const pin = '851642';
         await request('/auth/transaction-pin', { token: verified, method: 'POST',
             body: { password: factorUser.credentials.password, pin, otp: otp(counter + 1) }, status: 204 });
@@ -405,6 +541,57 @@ test('owned receipts, remittance quotation and session controls', {
         `, [factorUser.id,sender.id]);
         await request('/transactions/deposit', { token: verified, method: 'POST', key: randomUUID(), status: 201,
             headers: { 'X-Transaction-Pin': pin }, body: { account_id: protectedAccount.id, amount: '1' } });
+
+        const { rows: [expiryFixture] } = await owner.query(
+            'SELECT id FROM public.auth_sessions WHERE user_id = $1 AND revoked_at IS NULL', [factorUser.id]);
+        await owner.query("UPDATE public.auth_sessions SET created_at = now() - interval '2 hours', expires_at = now() - interval '1 hour' WHERE id = $1",
+            [expiryFixture.id]);
+        await request('/auth/me', { token: verified, status: 401 });
+        await owner.query("UPDATE public.auth_sessions SET expires_at = now() + interval '1 minute' WHERE id = $1",
+            [expiryFixture.id]);
+
+        await request('/auth/recovery/requests', { method: 'POST', status: 202,
+            body: { email: factorUser.credentials.email, kind: 'authenticator' } });
+        const { rows: [recoveryCase] } = await owner.query(
+            "SELECT id FROM public.account_recovery_requests WHERE user_id = $1 AND kind = 'authenticator'",
+            [factorUser.id]);
+        const grant = randomBytes(32).toString('hex');
+        const digest = createHash('sha256').update(grant).digest('hex');
+        const { rows: [approval] } = await owner.query(
+            "SELECT public.approve_account_recovery($1,'authenticator',$2,$3) AS accepted",
+            [recoveryCase.id, randomUUID(), digest]);
+        assert.equal(approval.accepted, true);
+        const recover = (password = factorUser.credentials.password, status = 200) =>
+            request('/auth/mfa/recover', { method: 'POST', status,
+                body: { ...factorUser.credentials, password, recovery_token: grant } });
+        await recover('incorrect password', 401);
+        const results = await Promise.all([recover(undefined, null), recover(undefined, null)]);
+        assert.deepEqual(results.map(result => result.status).sort(), [200, 401]);
+        const { token: recovered, mfa_enrollment_required: required } = results.find(result => result.status === 200).data;
+        assert.equal(required, true);
+        await request('/auth/me', { token: verified, status: 401 });
+        await request('/accounts', { token: recovered, status: 403 });
+        await request('/auth/login', { method: 'POST', body: factorUser.credentials, status: 401 });
+
+        const { secret: replacement } = await request('/auth/mfa/enrollment', { token: recovered, method: 'POST',
+            body: { password: factorUser.credentials.password }, status: 201 });
+        assert.notEqual(replacement, enrollment.secret);
+        const replacementBits = [...replacement].map(char => alphabet.indexOf(char).toString(2).padStart(5, '0')).join('');
+        Buffer.from(replacementBits.match(/.{8}/g).map(byte => parseInt(byte, 2))).copy(secret);
+        const replacementCounter = Math.floor(Date.now() / 30_000);
+        await request('/auth/mfa/enrollment/confirm', { token: recovered, method: 'POST',
+            body: { otp: otp(replacementCounter - 1) }, status: 204 });
+        await request('/auth/me', { token: recovered, status: 401 });
+        const { token: restored } = await request('/auth/login', { method: 'POST',
+            body: { ...factorUser.credentials, otp: otp(replacementCounter) } });
+        await request('/accounts', { token: restored });
+        const { rows: factorEvents } = await owner.query(
+            'SELECT action FROM public.audit_logs WHERE user_id = $1 AND resource_id IN ($1,$2) ORDER BY action',
+            [factorUser.id, recoveryCase.id]);
+        assert.deepEqual(factorEvents.map(row => row.action),
+            ['ACCOUNT_RECOVERY_APPROVED', 'ACCOUNT_RECOVERY_REQUESTED', 'AUTHENTICATOR_ACTIVATED',
+                'AUTHENTICATOR_ACTIVATED', 'AUTHENTICATOR_RECOVERY_COMPLETED', 'TRANSACTION_PIN_CONFIGURED']);
+        await assert.rejects(application.query('SELECT grant_digest FROM public.account_recovery_requests'), { code: '42501' });
 
 
     } finally {

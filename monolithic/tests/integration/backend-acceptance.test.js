@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { test } from 'node:test';
 import pg from 'pg';
@@ -164,6 +164,18 @@ test('platform, merchant postings and card controls enforce ownership and financ
         assert.deepEqual(Object.fromEntries(balances.rows.map(row => [row.id, Number(row.balance)])), { [source]: 48, [payout]: 7 });
         await assert.rejects(appPool.query('UPDATE public.pay_postings SET amount = 0'), { code: '42501' });
 
+        const { intent: concurrentIntent } = await createIntent('checkout', '30');
+        const [banking, pay] = await Promise.all([
+            request('/transactions/withdrawal', { token: payer.token, method: 'POST', key: randomUUID(),
+                status: null, body: { account_id: source, amount: '30' } }),
+            capture(payer.token, source, randomUUID(), null, null, concurrentIntent.id)
+        ]);
+        const bankingWon = banking.status === 201;
+        assert.equal(pay.status, bankingWon ? 409 : 200);
+        if (!bankingWon) assert.match(banking.payload.message, /insufficient funds/i);
+        const { rows: [remaining] } = await owner.query('SELECT balance FROM public.accounts WHERE id = $1', [source]);
+        assert.equal(Number(remaining.balance), 18);
+
         const { token: second } = await request('/auth/login', { method: 'POST', body: payer.credentials });
         const sessions = (await request('/security/sessions', { token: payer.token })).sessions;
         assert.equal(sessions.length, 2);
@@ -188,6 +200,51 @@ test('platform, merchant postings and card controls enforce ownership and financ
                 else process.env[name] = previous;
             }
         }
+
+        const resetCode = randomBytes(32).toString('hex');
+        const resetDigest = createHash('sha256').update(resetCode).digest('hex');
+        const review = randomUUID();
+        const resetBody = { email: payer.credentials.email, reset_code: resetCode, new_password: randomUUID() };
+        await request('/auth/password/reset', { method: 'POST', body: resetBody, status: 401 });
+        const startRecovery = () => request('/auth/recovery/requests', { method: 'POST', status: 202,
+            body: { email: payer.credentials.email, kind: 'password' } });
+        await Promise.all([startRecovery(), startRecovery()]);
+        const { rows: cases } = await owner.query(
+            "SELECT id FROM public.account_recovery_requests WHERE user_id = $1 AND kind = 'password'", [payer.id]);
+        assert.equal(cases.length, 1);
+        const recoveryId = cases[0].id;
+        const approve = "SELECT public.approve_account_recovery($1,$2,$3,$4) AS approved";
+        await assert.rejects(appPool.query(approve, [recoveryId, 'password', review, resetDigest]), { code: '42501' });
+        await owner.query('SET ROLE fintrans_password_recovery_operator');
+        try {
+            await assert.rejects(owner.query('SELECT password_hash FROM public.users LIMIT 1'), { code: '42501' });
+            const opposite = await owner.query(approve, [recoveryId, 'authenticator', review, resetDigest]);
+            assert.equal(opposite.rows[0].approved, false);
+            const approval = await owner.query(approve, [recoveryId, 'password', review, resetDigest]);
+            assert.equal(approval.rows[0].approved, true);
+            const duplicateApproval = await owner.query(approve, [recoveryId, 'password', randomUUID(), resetDigest]);
+            assert.equal(duplicateApproval.rows[0].approved, false);
+        } finally {
+            await owner.query('RESET ROLE');
+        }
+        await request('/auth/password/reset', { method: 'POST',
+            body: { ...resetBody, email: merchant.credentials.email }, status: 401 });
+        await owner.query('UPDATE public.account_recovery_requests SET expires_at = now() WHERE id = $1', [recoveryId]);
+        await request('/auth/password/reset', { method: 'POST', body: resetBody, status: 401 });
+        await owner.query("UPDATE public.account_recovery_requests SET expires_at = now() + interval '1 minute' WHERE id = $1", [recoveryId]);
+        const reset = () => request('/auth/password/reset', { method: 'POST', body: resetBody, status: null });
+        assert.deepEqual((await Promise.all([reset(), reset()])).map(result => result.status).sort(), [204, 401]);
+        await request('/auth/me', { token: payer.token, status: 401 });
+        await request('/auth/login', { method: 'POST', body: payer.credentials, status: 401 });
+        await request('/auth/login', { method: 'POST',
+            body: { email: resetBody.email, password: resetBody.new_password } });
+        const { rows: history } = await owner.query(
+            'SELECT action FROM public.audit_logs WHERE resource_id = $1 ORDER BY action', [recoveryId]);
+        assert.deepEqual(history.map(row => row.action),
+            ['ACCOUNT_RECOVERY_APPROVED', 'ACCOUNT_RECOVERY_REQUESTED', 'PASSWORD_RESET_COMPLETED']);
+        const { rowCount: notifications } = await owner.query(
+            "SELECT 1 FROM public.notifications WHERE user_id = $1 AND title = 'Account recovery'", [payer.id]);
+        assert.equal(notifications, 3);
     } finally {
         if (server) {
             server.close();

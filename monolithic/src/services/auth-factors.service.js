@@ -1,5 +1,5 @@
 import bcrypt from 'bcrypt';
-import { createCipheriv, createDecipheriv, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import pool from '../config/database.js';
 
 function factorKey() {
@@ -28,7 +28,7 @@ export function generateTotpEnrollment(userId) {
     return { secret: printable, encrypted: Buffer.concat([iv, cipher.getAuthTag(), payload]).toString('base64') };
 }
 
-export async function verifyTotp(userId, factors, code, enrollment = false) {
+export async function verifyTotp(userId, factors, code, { enrollment = false, session } = {}) {
     if (typeof code !== 'string' || !/^\d{6}$/.test(code) || !factors.encrypted_totp
         || Boolean(factors.totp_enabled) === enrollment) return false;
 
@@ -46,8 +46,11 @@ export async function verifyTotp(userId, factors, code, enrollment = false) {
         const offset = digest[digest.length - 1] & 15;
         const candidate = String((digest.readUInt32BE(offset) & 0x7fffffff) % 1_000_000).padStart(6, '0');
         if (!timingSafeEqual(Buffer.from(code), Buffer.from(candidate))) continue;
-        const { rows: [result] } = await pool.query('SELECT public.consume_totp_counter($1,$2,$3,$4) AS accepted',
-            [userId, factors.encrypted_totp, counter, enrollment]);
+        const { rows: [result] } = enrollment
+            ? await pool.query('SELECT public.confirm_bound_totp_enrollment($1,$2,$3,$4) AS accepted',
+                [userId, session, factors.encrypted_totp, counter])
+            : await pool.query('SELECT public.consume_login_totp($1,$2,$3) AS accepted',
+                [userId, factors.encrypted_totp, counter]);
         return result.accepted;
     }
     return false;
@@ -56,3 +59,5 @@ export async function verifyTotp(userId, factors, code, enrollment = false) {
 const pinInput = (userId, pin) => createHmac('sha256', factorKey()).update(`pin:${userId}:${pin}`).digest('base64');
 export const hashTransactionPin = (userId, pin) => bcrypt.hash(pinInput(userId, pin), 12);
 export const compareTransactionPin = (userId, pin, hash) => bcrypt.compare(pinInput(userId, pin), hash);
+
+export const recoveryDigest = code => createHash('sha256').update(code).digest('hex');

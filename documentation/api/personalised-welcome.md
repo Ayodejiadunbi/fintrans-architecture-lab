@@ -15,3 +15,16 @@ The gateway must expose the same protected routes and equivalent preference stor
 Publish by atomically replacing a reviewed JSON file at the path configured with `FINTRANS_WELCOME_CALENDAR_FILE`. Use a deployment-managed, read-only mount for the API process and retain previous versions and their SHA-256 manifests. The authenticated `GET /api/welcome/calendar` reloads the file, validates version, HTTPS source references, event scope and dates, and requires `reviewedOn` and an exclusive `reviewBy` no more than 366 days apart. Each event identifies its source key. Return 204 when the file is missing, invalid, unreadable or overdue. The app can still use its independently verified bundled calendar and falls back to ordinary greetings where no matching event exists. Religious observances have a separate opt-in. External source URLs are provenance references and are never fetched at startup.
 
 Priority is the country and territory mapping of NGN, GHS, ZAR, KES, UGX, TZS, RWF, EGP, MAD, ETB, ZMW, BWP, AOA, GMD, SLE, XOF and XAF from the project reference data. Review shared-currency jurisdictions individually. Then cover remaining supported currencies, remaining African countries and the rest of the verified reference framework. The South African government public-holiday source returned HTTP 403 in this environment. No dates from that inaccessible source were imported. Existing African territory entries for Mayotte and Réunion derive only from the pinned French government export. Other priority jurisdictions require review before publication.
+
+### Package a reviewed release
+
+The committed 2026–2027 source snapshot records the original source key on each of its 307 entries. Generate a new deployment artifact with the same schema used by the API:
+
+```sh
+node monolithic/scripts/package-welcome-calendar.mjs frontend/src/celebrations.json \
+  /tmp/fintrans-welcome-calendar.json gb-fr-public-holidays-2026-2027-v3 2026-12-11 2027-12-11
+```
+
+Run this example within the review window. The packager refuses an existing output file, validates against the API's rules and reports the reviewed cutoff, version, coverage and SHA-256. Deploy the resulting file through the existing read-only mount. For a later release, pass a separately reviewed input snapshot, version and dates. The dates record an actual editorial review. The packager checks metadata and schema, while the reviewer checks the official sources and each date. No frontend rebuild is required to use a revised deployment file.
+
+This release covers exactly 13 jurisdictions. The territory codes are BL, GF, GP, MF, MQ, NC, PF, PM, RE, WF and YT, alongside FR and GB. No African sovereign jurisdiction has verified entries yet. During the time-boxed expansion check, the network proxy denied the government of South Africa, South African Parliament, Ghana government, Kenya Law, the Canada Revenue Agency and the US Federal Reserve endpoints. No dates were added from those sources. Mayotte and Réunion retain their source-pinned French entries. The full 249-entry selector remains available independently of reviewed holiday coverage.

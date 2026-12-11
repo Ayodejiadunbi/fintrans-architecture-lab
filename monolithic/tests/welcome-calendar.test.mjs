@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { mkdtemp, rename, writeFile, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rename, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadCalendarRelease, validateCalendarRelease } from '../src/services/welcome-calendar.mjs';
@@ -35,4 +35,13 @@ test('reads a newly replaced release without an application restart and falls ba
         await writeFile(path, '{');
         assert.equal(await loadCalendarRelease(path, today), null);
     } finally { await rm(directory, { recursive: true }); }
+});
+
+test('the verified frontend snapshot can be packaged with per-event provenance', async () => {
+    const snapshot = JSON.parse(await readFile(new URL('../../frontend/src/celebrations.json', import.meta.url), 'utf8'));
+    const candidate = { ...snapshot, reviewedOn: today, reviewBy: '2027-12-11' };
+    assert.equal(validateCalendarRelease(candidate, today), candidate);
+    assert.equal(candidate.events.length, 307);
+    assert.deepEqual([...new Set(candidate.events.map(event => event.country))].sort(),
+        ['BL', 'FR', 'GB', 'GF', 'GP', 'MF', 'MQ', 'NC', 'PF', 'PM', 'RE', 'WF', 'YT']);
 });

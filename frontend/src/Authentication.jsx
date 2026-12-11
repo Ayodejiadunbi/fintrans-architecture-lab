@@ -25,7 +25,6 @@ export function Authentication({ api, onSignIn, onClose, onboarding: Onboarding,
     const [formStatus, setFormStatus] = useState({});
     const [pending, setPending] = useState(false);
     const [identity, setIdentity] = useState(null);
-    const initialCustomer = useRef(false);
     const inFlight = useRef(false);
     const heading = useRef(null);
 
@@ -55,7 +54,6 @@ export function Authentication({ api, onSignIn, onClose, onboarding: Onboarding,
                 } catch (error) {
                     if (error.status !== 409) throw error;
                 }
-                initialCustomer.current = true;
                 navigate('login', 'You can now try signing in. If you already have an account, use your existing password or request supervised recovery.');
             } else if (mode === 'login') {
                 const result = await api.login({ email: fields.email, password: fields.password, ...(fields.otp && { otp: fields.otp }) });
@@ -91,7 +89,7 @@ export function Authentication({ api, onSignIn, onClose, onboarding: Onboarding,
         }
     }
 
-    if (identity) return <Onboarding api={api} identity={identity} initialCustomer={initialCustomer.current}
+    if (identity) return <Onboarding api={api} identity={identity}
         onComplete={() => onSignIn(identity)} onClose={onClose} brand={brand} />;
 
     const newPassword = mode === 'register' || mode === 'reset';

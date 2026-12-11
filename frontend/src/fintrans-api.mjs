@@ -85,6 +85,8 @@ export function createFinTransApi(fetchRequest = globalThis.fetch) {
             }
             return request(`/security/accounts/${accountId}/freeze`, { method: 'PUT', body: { frozen, otp } });
         },
+        onboarding: signal => request('/auth/onboarding', { signal }),
+        submitOnboarding: body => request('/auth/onboarding', { method: 'POST', body }),
         configurePin: body => request('/auth/transaction-pin', { method: 'POST', body }),
         payment(operation, body, pin, idempotencyKey) {
             if (!['deposit', 'withdrawal', 'transfer'].includes(operation)) throw new RangeError('Invalid payment operation');

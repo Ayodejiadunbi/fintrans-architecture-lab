@@ -1,3 +1,4 @@
+import { CustomerOnboarding } from './CustomerOnboarding.jsx';
 import { Authentication } from './Authentication.jsx';
 import { Welcome, WelcomeSettings } from './Welcome.jsx';
 import React, { useEffect, useState } from 'react';
@@ -502,7 +503,7 @@ function App() {
         pairs: useData(ready, api.fxPairs, version), portfolio: useData(ready, api.portfolio, version)
     };
     useEffect(() => {
-        const onHash = () => { setRoute(routes()); setShowSignIn(false); setSearch(''); };
+        const onHash = () => { setRoute(routes()); setSearch(''); };
         addEventListener('hashchange', onHash);
         return () => removeEventListener('hashchange', onHash);
     }, []);
@@ -520,6 +521,11 @@ function App() {
     const current = applications.find(app => app.id === route);
     const title = current?.name ?? ({ payments: 'Payments', security: 'Security Centre', help: 'Help Centre', notifications: 'Notifications', more: 'More' })[route];
     const matches = search.trim() && applications.filter(app => app.name.toLowerCase().includes(search.trim().toLowerCase()));
+    if (showSignIn) return <main className="auth-shell">
+        <Authentication api={api} onboarding={CustomerOnboarding}
+            onClose={() => { setShowSignIn(false); void api.logout().catch(() => {}); }}
+            onSignIn={identity => { setUser(identity); setShowSignIn(false); setSessionMessage(''); }} />
+    </main>;
     return <>
         <a className="skip" href="#main-content" onClick={event => {
             event.preventDefault();
@@ -548,10 +554,8 @@ function App() {
         <div className="page-shell"><Sidebar route={route} />
             <main id="main-content" tabIndex={-1}>
                 {sessionMessage && <p className="notice" role="status">{sessionMessage}</p>}
-                {user?.role === 'customer' && !revoked && !showSignIn && <Welcome key={user.id} api={api} active revision={welcomeRevision} />}
-                {showSignIn ? <div className="single-view"><Authentication api={api} onClose={() => { setShowSignIn(false); api.logout().catch(() => {}); }}
-                    onSignIn={identity => { setUser(identity); setShowSignIn(false); setSessionMessage(''); }} /></div>
-                    : route === 'home' ? <Home data={data} ready={ready && !revoked} onOpen={openAccount} refresh={() => setVersion(n => n + 1)} />
+                {user?.role === 'customer' && !revoked && <Welcome key={user.id} api={api} active revision={welcomeRevision} />}
+                {route === 'home' ? <Home data={data} ready={ready && !revoked} onOpen={openAccount} refresh={() => setVersion(n => n + 1)} />
                     : <div className="single-view"><div className="view-heading"><h1>{title}</h1>{current && <p>{current.description}</p>}</div>
                         {user?.role === 'customer' && !revoked && route === 'security' && <WelcomeSettings api={api} onSaved={() => setWelcomeRevision(value => value + 1)} />}
                         <ApplicationView key={route} route={route} ready={ready} role={user?.role} version={version} data={data} onExpired={() => setUser(null)}

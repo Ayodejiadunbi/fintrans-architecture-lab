@@ -59,6 +59,30 @@ test('platform, merchant postings and card controls enforce ownership and financ
             })).token };
         }
 
+        const candidate = { email: `onboarding-${randomUUID()}@example.invalid`, password: randomUUID(),
+            full_name: 'Synthetic onboarding fixture' };
+        const { user: applicant } = await request('/auth/register', { method: 'POST', body: candidate, status: 201 });
+        await request('/auth/register', { method: 'POST', body: candidate, status: 409 });
+        await request('/auth/register', { method: 'POST', body: { ...candidate, password: 'short' }, status: 400 });
+        await request('/auth/onboarding', { status: 401 });
+        const { token: applicantToken } = await request('/auth/login', { method: 'POST', body: candidate });
+        const submission = { residence: 'GB', nationality: 'FR', preferred_name: 'Élodie',
+            simulated_acknowledged: true, kyc_status: 'verified', aml_status: 'cleared' };
+        const sendProfile = (body, status) => request('/auth/onboarding',
+            { method: 'POST', token: applicantToken, body, status });
+        await sendProfile({ ...submission, residence: 'XX' }, 400);
+        await sendProfile({ ...submission, simulated_acknowledged: false }, 400);
+        const attempts = await Promise.all([sendProfile(submission, null), sendProfile(submission, null)]);
+        assert.deepEqual(attempts.map(response => response.status).sort(), [204, 409]);
+        assert.deepEqual(await request('/auth/onboarding', { token: applicantToken }), {
+            submitted: true, residence_country: 'GB', nationality_country: 'FR',
+            kyc_status: 'pending', aml_status: 'pending', pin_configured: false
+        });
+        assert.equal((await request('/welcome/profile', { token: applicantToken })).preferredName, 'Élodie');
+        assert.equal((await owner.query("SELECT public.is_customer_service_eligible($1,'DEPOSIT') AS eligible",
+            [applicant.id])).rows[0].eligible, false);
+        await assert.rejects(appPool.query('SELECT * FROM public.customer_onboarding_submissions'), { code: '42501' });
+
         const payer = await customer();
         const merchant = await customer();
         const agent = await customer();

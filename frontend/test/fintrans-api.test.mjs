@@ -65,3 +65,24 @@ test('portfolio preference and payment requests preserve the API contract', asyn
     assert.equal(calls[1].headers['X-Transaction-Pin'], '123456');
     assert.deepEqual(JSON.parse(calls[1].body), { amount: '1.10' });
 });
+
+test('registration and supervised recovery are anonymous and onboarding stays session-scoped', async () => {
+    const calls = [];
+    const api = createFinTransApi(async (path, options) => {
+        calls.push([path, options]);
+        if (path.endsWith('/login')) return Response.json({ token: 'synthetic-session', user: { id: 'x' } });
+        if (path.endsWith('/mfa/recover')) return Response.json({ token: 'synthetic-enrollment', mfa_enrollment_required: true });
+        return new Response(null, { status: 204 });
+    });
+    await api.login({});
+    await api.register({ full_name: 'Example' });
+    await api.requestRecovery('example@example.invalid', 'authenticator');
+    await api.resetPassword('example@example.invalid', 'test-code', 'test-password');
+    for (const [, options] of calls.slice(1)) assert.equal(options.headers.Authorization, undefined);
+    await api.submitOnboarding({ residence: 'GB', nationality: 'FR' });
+    assert.equal(calls.at(-1)[1].headers.Authorization, 'Bearer synthetic-session');
+    await api.recoverAuthenticator('example@example.invalid', 'test-password', 'test-code');
+    assert.equal(calls.at(-1)[1].headers.Authorization, undefined);
+    await api.beginMfaEnrollment('test-password');
+    assert.equal(calls.at(-1)[1].headers.Authorization, 'Bearer synthetic-enrollment');
+});

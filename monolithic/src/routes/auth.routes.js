@@ -106,6 +106,34 @@ router.post('/transaction-pin', authenticate, factorThrottle, factorAction(async
     res.sendStatus(204);
 }));
 
+router.get('/onboarding', authenticate, async (req, res, next) => {
+    try {
+        const { rows: [profile] } = await pool.query('SELECT * FROM public.read_customer_onboarding($1)', [req.user.sub]);
+        if (!profile) return res.status(404).json({ message: 'Customer onboarding unavailable' });
+        const factors = await readAuthFactors(req.user.sub);
+        res.set('Cache-Control', 'private, no-store').json({ ...profile, pin_configured: Boolean(factors.pin_hash) });
+    } catch (error) { next(error); }
+});
+
+router.post('/onboarding', authenticate, factorThrottle, async (req, res, next) => {
+    const { residence, nationality, preferred_name: preferred = '', simulated_acknowledged: acknowledged } = req.body ?? {};
+    const country = value => typeof value === 'string' && /^[A-Z]{2}$/.test(value);
+    if (!country(residence) || !country(nationality) || acknowledged !== true ||
+        typeof preferred !== 'string' || [...preferred.trim()].length > 80 ||
+        /[\p{Cc}\u202a-\u202e\u2066-\u2069]/u.test(preferred)) {
+        return res.status(400).json({ message: 'Valid country codes and simulated-service acknowledgement required' });
+    }
+    try {
+        const { rows: [result] } = await pool.query('SELECT public.submit_customer_onboarding($1,$2,$3,$4) AS accepted',
+            [req.user.sub, residence, nationality, preferred.trim()]);
+        if (!result.accepted) return res.status(409).json({ message: 'Customer profile already on file or under review' });
+        res.sendStatus(204);
+    } catch (error) {
+        if (error.code === '22023') return res.status(400).json({ message: 'Country or profile unavailable' });
+        next(error);
+    }
+});
+
 export default router;
 
 

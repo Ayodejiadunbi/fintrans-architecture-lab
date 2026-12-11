@@ -168,3 +168,5 @@ button:disabled { cursor: wait; opacity: .62; }
 .auth-links { display: flex; gap: .75rem 1rem; flex-wrap: wrap; margin-top: 1rem; }
 .auth-secret { overflow-wrap: anywhere; }
 .auth-panel :focus-visible { outline: 2px solid #7028bc; outline-offset: 3px; }
+.auth-shell { min-height: 100dvh; padding: clamp(1rem, 6vw, 5rem) 1rem; }
+.auth-fields legend { font-weight: 700; margin-bottom: .5rem; }

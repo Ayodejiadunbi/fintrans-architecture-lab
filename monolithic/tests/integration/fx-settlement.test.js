@@ -142,6 +142,20 @@ test('FX conversion, treasury, reversal and rollback reconcile', {
         await convert(customer, q, source, destination, 409);
         assert.equal(await balance(source), '189.00');
         assert.equal(await balance(destination), '20.00');
+        const portfolio = await request(customer, '/dashboard/portfolio?reporting_currency=GBP');
+        assert.equal(portfolio.booked_total, '199.00');
+        assert.equal(portfolio.available_total, '199.00');
+        assert.equal(portfolio.historical_change, null);
+        const dollars = portfolio.holdings.find(holding => holding.currency === 'USD');
+        assert.equal(dollars.rate_direction, 'inverse');
+        assert.ok(dollars.rate_version_id);
+        const preference = await request(customer, '/dashboard/preferences', { method: 'PUT',
+            body: { reporting_currency: 'USD' } });
+        assert.equal(preference.reporting_currency, 'USD');
+        assert.equal((await request(customer, '/dashboard/portfolio')).booked_total, '398.00');
+        assert.equal((await request(other, '/dashboard/preferences')).reporting_currency, 'GBP');
+        await request(customer, '/dashboard/portfolio?reporting_currency=ZZZ', { status: 400 });
+
 
         const history = await request(customer, '/transactions');
         assert.ok(history.transactions.some(row => row.id === original.id && row.transaction_type === 'fx_conversion'));

@@ -1,3 +1,4 @@
+import welcomeRoutes from './routes/welcome.routes.js';
 import dashboardRoutes from './routes/dashboard.routes.js';
 import { monitorSecurityDenials } from './middleware/security-monitor.js';
 
@@ -36,6 +37,7 @@ app.use('/api/remittance', remittanceRoutes);
 app.use('/api/connect', connectRoutes);
 app.use('/api/support', supportRoutes);
 app.use('/api/security', securityRoutes);
+app.use('/api/welcome', welcomeRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api', productsRoutes);
 

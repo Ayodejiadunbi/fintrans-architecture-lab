@@ -155,3 +155,5 @@ button:disabled { cursor: wait; opacity: .62; }
 .donut strong { font-weight: 800; }
 .reporting-control { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 11px; }
 .reporting-control input { width: 42px; background: #fff; border-radius: 4px; padding: 1px 3px; color: #3c175e; text-transform: uppercase; }
+.personal-welcome { margin: 0 0 9px; padding: 2px 4px; font-size: clamp(15px, 1.7vw, 20px); font-weight: 780; color: #57049c; overflow-wrap: anywhere; }
+.entry-form .welcome-check { display: flex; align-items: center; gap: 8px; }

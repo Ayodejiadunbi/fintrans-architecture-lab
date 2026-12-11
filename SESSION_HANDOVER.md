@@ -1187,3 +1187,11 @@ Local merge `78b7155` incorporates the published design archive `3617658`. Front
 ## 11 December 2026 — Dashboard and workflow verification
 
 Migration 038 ran in the disposable integration database. The live frontend uses the monolith. Rehearse 038 in the intended isolated deployment, exercise each new form against seeded admissible data and deploy the gateway parity contract before claiming equivalence. The next valuation decision covers protected-fund beneficial ownership and the historical snapshot cut. The next product task is the merchant and protected-payment operator workflow. [Live review](documentation/frontend/FINTRANS_LIVE_REVIEW.md)
+
+## 11 December 2026 — Welcome implementation
+
+Migration 039 adds customer-scoped greeting preferences. Provision only in authorised test environments. The next calendar task is to verify and add another jurisdiction with explicit year and subdivision evidence. Verify the same authenticated routes through the microservices gateway when implemented. Continue the separate merchant, operator and financial acceptance tasks. [Welcome contract and coverage](documentation/api/personalised-welcome.md)
+
+The 2026–2027 welcome calendar now includes the UK, metropolitan France and eleven French territories from pinned official datasets. Continue adding and reviewing one jurisdiction at a time. The gateway checks remain conditional on a working gateway and synthetic authenticated identity.
+
+Welcome calendar publication is independent of frontend rebuilds when the reviewed file mount is configured. Verify sources through the priority currency-to-jurisdiction mapping. Prospectively preserve ordinary greetings for unverified locations.

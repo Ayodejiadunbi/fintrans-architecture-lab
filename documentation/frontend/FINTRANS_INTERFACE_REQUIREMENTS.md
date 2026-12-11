@@ -223,3 +223,7 @@ These acceptance requirements are pending implementation and verification.
 ## 11. Approved visual references
 
 Follow the [approved visual references and archive index](approved-designs/README.md) for desktop and mobile layout, the worldwide connectivity artwork and authoritative financial data. Review the separate promotional reference for banner artwork when its original is available.
+
+## 12. Personalised welcome
+
+Show a subtle personalised greeting above the existing Home content after authenticated entry and on return. Reuse the shared greeting component on desktop and mobile. Preserve the approved artwork, typography, palette, mission, tagline, dashboard sections and navigation. Use accessible live text and bidirectional isolation for international names. Do not show names on unauthenticated, revoked or locked screens. The customer manages greeting language, name, zone, location and celebration consent through Welcome preferences in Security Centre. [Welcome service and calendar](../api/personalised-welcome.md)

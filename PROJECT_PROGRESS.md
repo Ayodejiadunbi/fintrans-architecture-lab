@@ -1076,3 +1076,13 @@ Integrated published design commit `3617658` into local develop with all previou
 ## 11 December 2026 — Live frontend review and valuation
 
 Opened the dashboard in cloud Chromium and captured the signed-in synthetic multi-currency workspace at desktop and mobile widths. Added confirmation, PIN and retry handling to financial flows, plus scoped receipts and notification actions. Implemented current server-side valuation and preference endpoints with published-rate provenance. Protected totals and historical changes remain unavailable. [Live review](documentation/frontend/FINTRANS_LIVE_REVIEW.md) · [Valuation](documentation/api/dashboard-valuation.md)
+
+## 11 December 2026 — Dynamic personalised welcome
+
+Added the shared greeting resolver and responsive welcome component in the Days 9–11 package. The monolith stores customer-scoped preferences and reads locations from the verified reference framework. The starter calendar pins the source version and supports explicit dates, regional scope and movable observances. Financial workflows remain separately tracked. [Welcome service](documentation/api/personalised-welcome.md)
+
+Verification passed the frontend build, ten unit tests, five focused monolith regression tests and live 390px/1440px browser checks with targeted automated accessibility rules. The browser verified 249 selectable locations, Unicode, persisted preferences, a local birthday greeting and name removal after revocation. Two gateway probes remain pending. Evidence is in `/workspace/.fintrans-evidence/welcome/`.
+
+Expanded the welcome calendar with source-pinned French national, movable, regional and territory dates for 2026–2027. Targeted tests distinguish metropolitan, subdivision and territory matches and verify fallback outside the covered window. [Calendar provenance](documentation/api/personalised-welcome.md)
+
+Verified independently replaceable calendar files, expiry and malformed-file fallback, separate religious opt-in and device time-zone changes. The South African government source remained inaccessible. [Calendar release](documentation/api/personalised-welcome.md)

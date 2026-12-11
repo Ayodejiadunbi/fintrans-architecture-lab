@@ -26,3 +26,18 @@ test('gateway preserves protected dashboard read contracts', {
     assert.ok(Array.isArray(value.holdings));
     assert.ok(value.booked_total == null || /^\d+(?:\.\d+)?$/.test(value.booked_total));
 });
+
+test('gateway preserves the authenticated welcome contract', {
+    skip: origin && token ? false : 'Requires a gateway origin and a synthetic MFA session'
+}, async () => {
+    const url = new URL('/api/welcome/profile', origin);
+    assert.equal((await fetch(url, { redirect: 'error' })).status, 401);
+    const response = await fetch(url, {
+        headers: { Authorization: `Bearer ${token}` }, redirect: 'error'
+    });
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get('cache-control') ?? '', /no-store/);
+    const data = await response.json();
+    assert.equal(typeof data, 'object');
+    assert.ok(data.membershipDate === null || /^\d{4}-\d{2}-\d{2}$/.test(data.membershipDate));
+});

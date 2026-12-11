@@ -1,3 +1,4 @@
+import { Welcome, WelcomeSettings } from './Welcome.jsx';
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
@@ -520,6 +521,7 @@ function App() {
     const [accountForm, setAccountForm] = useState(false);
     const [search, setSearch] = useState('');
     const [version, setVersion] = useState(0);
+    const [welcomeRevision, setWelcomeRevision] = useState(0);
     const [sessionMessage, setSessionMessage] = useState('');
     const ready = Boolean(user);
     const data = {
@@ -574,10 +576,12 @@ function App() {
         <div className="page-shell"><Sidebar route={route} />
             <main id="main-content" tabIndex={-1}>
                 {sessionMessage && <p className="notice" role="status">{sessionMessage}</p>}
+                {user?.role === 'customer' && !revoked && !showSignIn && <Welcome key={user.id} api={api} active revision={welcomeRevision} />}
                 {showSignIn ? <div className="single-view"><SignIn onClose={() => { setShowSignIn(false); api.logout().catch(() => {}); }}
                     onSignIn={identity => { setUser(identity); setShowSignIn(false); setSessionMessage(''); }} /></div>
-                    : route === 'home' ? <Home data={data} ready={ready} onOpen={openAccount} refresh={() => setVersion(n => n + 1)} />
+                    : route === 'home' ? <Home data={data} ready={ready && !revoked} onOpen={openAccount} refresh={() => setVersion(n => n + 1)} />
                     : <div className="single-view"><div className="view-heading"><h1>{title}</h1>{current && <p>{current.description}</p>}</div>
+                        {user?.role === 'customer' && !revoked && route === 'security' && <WelcomeSettings api={api} onSaved={() => setWelcomeRevision(value => value + 1)} />}
                         <ApplicationView key={route} route={route} ready={ready} data={data} onExpired={() => setUser(null)}
                             accountForm={accountForm} setAccountForm={setAccountForm} refresh={() => setVersion(n => n + 1)} />
                     </div>}

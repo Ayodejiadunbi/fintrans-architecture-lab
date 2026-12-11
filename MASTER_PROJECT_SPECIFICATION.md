@@ -213,3 +213,11 @@ may authorise amendments to these requirements.
 The [mandatory supplementary requirements](documentation/governance/FINTRANS_SUPPLEMENTARY_REQUIREMENTS.md) govern the shared Help Centre, universal receipt engine and FinTrans Connect multi-source funding. The eight approved applications and their order remain binding. The Help Centre supports every application and the official website, including desktop and mobile.
 
 These requirements are approved scope. Their implementation follows the Day 6 transaction-limit and FX gates and the accelerated research schedule. Where a feature is included in formal experiments, both architectures must implement equivalent business rules, security controls and simulated workloads.
+
+### Dynamic Personalised Welcome System
+
+The Dynamic Personalised Welcome System is a permanent shared platform requirement for desktop and mobile. It refreshes on authenticated entry, return, local time and date boundaries, daylight-saving transitions and time-zone changes. Apply 05:00–11:59 morning, 12:00–16:59 afternoon, 17:00–20:59 evening and 21:00–04:59 night. Use the customer's preferred or explicitly supplied given name, including international and Unicode names. Show a nameless greeting where individual name fields are unavailable.
+
+Apply enabled personal celebrations before relevant local celebrations and ordinary time-based greetings. Use separate consent for sensitive personal or cultural preferences, current location selected by the customer or supplied through consent-based settings, device or selected IANA zone, and selectable greeting language. Nationality and religious beliefs must not be inferred. Support the existing 249-country and territory reference dataset and a versioned, verified, extensible calendar for fixed, movable, regional and annually confirmed events. Countries without reliable matching dates use the ordinary time-based greeting.
+
+The shared service and responsive component must preserve the approved layouts and branding and provide equivalent contracts across architectures. Names appear only on authenticated, unlocked screens. Financial access must remain available if greeting preferences or celebration data are unavailable. No external calendar service is required at startup.

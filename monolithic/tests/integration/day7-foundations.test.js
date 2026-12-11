@@ -157,6 +157,15 @@ test('owned receipts, remittance quotation and session controls', {
         const fxReceipt = await request('/receipts/FT-X-' + operation.id, { token });
         assert.equal(fxReceipt.receipt.destination_credit, '12');
         assert.equal(fxReceipt.receipt.fee, '0.25');
+        const operator = (accountId, kind, action, review = null) => owner.query(
+            'SELECT public.operate_account_restriction($1,$2,$3,$4) AS id', [accountId, kind, action, review]);
+        await operator(yen.id, 'administrative', 'impose');
+        const deniedReversal = await request(`/fx/conversions/${operation.id}/reversals`, {
+            token: adminToken, method: 'POST', body: { reason: 'Synthetic frozen reversal' },
+            key: randomUUID(), status: 409
+        });
+        assert.equal(deniedReversal.message, 'Outgoing funds restricted');
+        await operator(yen.id, 'administrative', 'lift');
         const { operation: reverse } = await request(`/fx/conversions/${operation.id}/reversals`, {
             token: adminToken, method: 'POST', body: { reason: 'Synthetic receipt verification' }, key: randomUUID()
         });
@@ -260,7 +269,9 @@ test('owned receipts, remittance quotation and session controls', {
         assert.equal((await request('/receipts/FT-R-' + transfer.id, { token })).receipt.destination_credit, '2');
         const refundQuote = (await request('/remittance/quotes', { token, method: 'POST', body: input, key: randomUUID() })).quote;
         const refunded = (await initiate(refundQuote)).transfer;
+        await operator(account.id, 'administrative', 'impose');
         await payoutEvent(refunded, 'failed');
+        await operator(account.id, 'administrative', 'lift');
         assert.equal((await request(transferPath + '/' + refunded.id, { token })).transfer.status, 'failed_refunded');
         await request('/receipts/FT-R-' + refunded.id, { token, status: 404 });
         const refundReceipt = await request('/receipts/FT-U-' + refunded.id, { token });
@@ -328,6 +339,23 @@ test('owned receipts, remittance quotation and session controls', {
             key: randomUUID()
         })).intent;
         const execute = () => request('/connect/funding-intents/' + banking.id + '/execute', { token, method: 'POST' });
+        await operator(source.id, 'regulatory', 'impose');
+        const frozenFunding = await request('/connect/funding-intents/' + banking.id + '/execute', {
+            token, method: 'POST', status: 409
+        });
+        assert.equal(frozenFunding.message, 'Outgoing funds restricted');
+        const pendingFunding = (await request('/connect/funding-intents/' + banking.id, { token })).intent;
+        assert.equal(pendingFunding.status, 'awaiting_confirmation');
+        const fundingReview = randomUUID();
+        await operator(source.id, 'regulatory', 'request_review', fundingReview);
+        await owner.query('SET SESSION AUTHORIZATION fintrans_restriction_reviewer');
+        try {
+            const { rows: [review] } = await owner.query(
+                'SELECT public.review_account_restriction_lift($1,$2) AS approved', [source.id, fundingReview]);
+            assert.equal(review.approved, true);
+        } finally {
+            await owner.query('RESET SESSION AUTHORIZATION');
+        }
         const internal = await execute();
         assert.deepEqual(await execute(), internal);
         assert.equal((await owner.query('SELECT balance FROM public.accounts WHERE id = $1', [account.id])).rows[0].balance, '78.25');
@@ -425,7 +453,9 @@ test('owned receipts, remittance quotation and session controls', {
             ['bank', 'fx'], ['remittance', 'bank'], ['bank', 'pay'], ['card', 'bank'],
             ['fx', 'remittance'], ['pay', 'card'], ['bank', 'fx', 'remittance', 'pay', 'card']
         ];
-        for (const products of participants) {
+        let round = 0;
+        for (const products of [...participants, participants.at(-1)]) {
+            const frozenRound = round++ === participants.length;
             const { account: source } = await request('/accounts', {
                 token, method: 'POST', body: { account_type: 'current', currency: 'GBP' }, status: 201
             });
@@ -460,6 +490,63 @@ test('owned receipts, remittance quotation and session controls', {
                     contenders.push(post('/pay/intents/' + intent.id + '/capture', { account_id: source.id, card_id: cardId }));
                 }
             }
+            if (frozenRound) {
+                const review = randomUUID();
+                // Hold the same account lock as settlement until the restriction commits.
+                await owner.query('BEGIN');
+                let concurrentDebit;
+                try {
+                    await operator(source.id, 'fraud', 'impose');
+                    concurrentDebit = contenders[0]();
+                    let waiting = false;
+                    for (let attempt = 0; attempt < 50 && !waiting; attempt++) {
+                        await owner.query('SELECT pg_stat_clear_snapshot()');
+                        const { rows: [activity] } = await owner.query(`
+                            SELECT EXISTS (SELECT 1 FROM pg_stat_activity
+                                WHERE datname=current_database() AND usename='fintrans_app'
+                                AND wait_event_type='Lock') AS waiting
+                        `);
+                        waiting = activity.waiting;
+                        if (!waiting) await new Promise(resolve => setTimeout(resolve, 20));
+                    }
+                    assert.equal(waiting, true, 'Debit reaches the shared ledger lock before freeze commits');
+                    await owner.query('COMMIT');
+                } catch (error) {
+                    await owner.query('ROLLBACK');
+                    await concurrentDebit;
+                    throw error;
+                }
+                const contended = await concurrentDebit;
+                assert.equal(contended.status, 409);
+                assert.equal(contended.data.message, 'Outgoing funds restricted');
+                await operator(source.id, 'fraud', 'request_review', review);
+                const sameReviewer = await owner.query(
+                    'SELECT public.review_account_restriction_lift($1,$2) AS approved', [source.id, review]);
+                assert.equal(sameReviewer.rows[0].approved, false);
+                await assert.rejects(application.query('SELECT public.review_account_restriction_lift($1,$2)',
+                    [source.id, review]), { code: '42501' });
+
+                const attempts = await Promise.all(contenders.map(submit => submit()));
+                for (const result of attempts) {
+                    assert.equal(result.status, 409);
+                    assert.equal(result.data.message, 'Outgoing funds restricted');
+                }
+                const { account: visible } = await request('/accounts/' + source.id, { token });
+                assert.equal(Number(visible.balance), 6.25);
+                await request('/transactions/deposit', { token, method: 'POST', key: randomUUID(), status: 201,
+                    body: { account_id: source.id, amount: '1.25' } });
+                const { account: credited } = await request('/accounts/' + source.id, { token });
+                assert.equal(Number(credited.balance), 7.50);
+                await owner.query('SET SESSION AUTHORIZATION fintrans_restriction_reviewer');
+                try {
+                    const { rows: [reviewResult] } = await owner.query(
+                        'SELECT public.review_account_restriction_lift($1,$2) AS approved', [source.id, review]);
+                    assert.equal(reviewResult.approved, true);
+                } finally {
+                    await owner.query('RESET SESSION AUTHORIZATION');
+                }
+                continue;
+            }
             const results = await Promise.all(contenders.map(submit => submit()));
             const label = products.join(' + ');
             const winner = results.findIndex(result => [200, 201].includes(result.status));
@@ -485,6 +572,16 @@ test('owned receipts, remittance quotation and session controls', {
             assert.equal(Number(state.balance), 2, label);
             assert.equal(Number(state.debits), 1, label);
             assert.equal(Number(state.protected_captures), ['pay', 'card'].includes(products[winner]) ? 1 : 0, label);
+            if (Number(state.protected_captures) === 1) {
+                const stages = async () => (await owner.query(`
+                    SELECT q.stage,q.amount FROM public.pay_postings q JOIN public.pay_operations p ON p.id=q.operation_id
+                    WHERE p.source_account_id=$1 ORDER BY q.stage
+                `, [source.id])).rows;
+                const original = await stages();
+                await operator(source.id, 'administrative', 'impose');
+                assert.deepEqual(await stages(), original);
+                await operator(source.id, 'administrative', 'lift');
+            }
             console.log('Mixed ledger verified', label, 'winner', products[winner]);
         }
 
@@ -585,6 +682,21 @@ test('owned receipts, remittance quotation and session controls', {
         const { token: restored } = await request('/auth/login', { method: 'POST',
             body: { ...factorUser.credentials, otp: otp(replacementCounter) } });
         await request('/accounts', { token: restored });
+        await operator(protectedAccount.id, 'administrative', 'impose');
+        const freezePath = '/security/accounts/' + protectedAccount.id + '/freeze';
+        await request(freezePath, { token: restored, method: 'PUT', body: { frozen: true, otp: otp(replacementCounter) },
+            status: 403 });
+        const frozen = await request(freezePath, { token: restored, method: 'PUT',
+            body: { frozen: true, otp: otp(replacementCounter + 1) } });
+        assert.deepEqual(frozen, { customer_frozen: true, outgoing_blocked: true });
+        await request(freezePath, { token: restored, method: 'PUT',
+            body: { frozen: false, otp: otp(replacementCounter + 1) }, status: 403 });
+        const claims = jwt.decode(restored);
+        const { rows: [unfrozen] } = await application.query(
+            'SELECT * FROM public.set_customer_account_freeze($1,$2,$3,FALSE)',
+            [factorUser.id, claims.jti, protectedAccount.id]);
+        assert.deepEqual(unfrozen, { customer_frozen: false, outgoing_blocked: true });
+        await operator(protectedAccount.id, 'administrative', 'lift');
         const { rows: factorEvents } = await owner.query(
             'SELECT action FROM public.audit_logs WHERE user_id = $1 AND resource_id IN ($1,$2) ORDER BY action',
             [factorUser.id, recoveryCase.id]);

@@ -81,6 +81,7 @@ app.get('/api/health', async (req, res) => {
 
 app.use((error, _req, res, next) => {
     if (res.headersSent) return next(error);
+    if (error.code === 'AF001') return res.status(409).json({ message: 'Outgoing funds restricted' });
     if (error.type === 'entity.parse.failed') return res.status(400).json({ message: 'Malformed JSON' });
     if (error.type === 'entity.too.large') return res.status(413).json({ message: 'Request body too large' });
     console.error('Unhandled request failure', { code: error.code });

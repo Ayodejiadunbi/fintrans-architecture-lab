@@ -38,6 +38,8 @@ import {
  */
 const handleTransactionError = (res, error) => {
 
+    if (error.code === 'AF001') return res.status(409).json({ message: 'Outgoing funds restricted' });
+
     // Define the expected client error codes.
     const allowedStatusCodes = [
         400,

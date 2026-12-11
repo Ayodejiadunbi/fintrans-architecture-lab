@@ -22,3 +22,7 @@ Protected routes require a current authenticated session. MFA is mandatory outsi
 The designated isolated fixtures can exercise ledger behaviour using synthetic credentials without enrolling factors in every scenario. Outside those fixtures, financial actions require an enrolled PIN via `X-Transaction-Pin`. This includes Banking movement and reversal, FX pair/rate administration, treasury funding, FX conversion and reversal, remittance initiation, Connect funding creation and execution, card mutations and Pay capture and settlement actions. Signed provider callbacks use their dedicated verification path and database identity.
 
 The recovery request and grant redemption endpoints are public entry points with throttling and uniform responses for unknown accounts. Approval uses an explicitly authorised operator database role. See the [approved simulated account recovery policy](../security/simulated-account-recovery.md).
+
+## Emergency account freeze
+
+`PUT /api/security/accounts/:id/freeze` requires an owned active account, a current MFA session and fresh TOTP. Send `frozen` and `otp`. The response has `customer_frozen` and `outgoing_blocked` booleans. An outgoing restriction returns HTTP 409 on attempted new debits. Eligible incoming credits, pending commitments and signed refunds keep their existing rules. Staff and regulatory restrictions use distinct private roles and cannot be lifted by the public API. [Approved policy and procedures](../audit/FINTRANS_ACCOUNT_FREEZE_PROPOSAL.md)

@@ -13,6 +13,7 @@ const timestamp = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?Z$/;
 const is = (pattern, value) => typeof value === 'string' && pattern.test(value);
 
 const expectedErrors = new Map([
+    ['AF001', [409, 'Outgoing funds restricted']],
     ['FX001', [403, 'Operation is not permitted']],
     ['FX002', [400, 'Invalid FX input']],
     ['FX003', [404, 'Pair, rate or quote unavailable']],

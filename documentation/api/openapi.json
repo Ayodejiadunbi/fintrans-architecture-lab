@@ -2579,6 +2579,80 @@
           }
         }
       }
+    },
+    "/security/accounts/{id}/freeze": {
+      "put": {
+        "summary": "Freeze or unfreeze customer-initiated outgoing account activity",
+        "description": "Requires a current MFA session and fresh authenticator code. A customer can lift their own restriction. Separate operator restrictions can remain active.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "frozen",
+                  "otp"
+                ],
+                "properties": {
+                  "frozen": {
+                    "type": "boolean"
+                  },
+                  "otp": {
+                    "type": "string",
+                    "pattern": "^[0-9]{6}$",
+                    "writeOnly": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Customer restriction and effective outgoing state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "customer_frozen",
+                    "outgoing_blocked"
+                  ],
+                  "properties": {
+                    "customer_frozen": {
+                      "type": "boolean"
+                    },
+                    "outgoing_blocked": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Fresh authentication required"
+          },
+          "404": {
+            "description": "Account unavailable"
+          },
+          "429": {
+            "description": "Too many attempts"
+          }
+        }
+      }
     }
   }
 }

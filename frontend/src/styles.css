@@ -171,3 +171,13 @@ button:disabled { cursor: wait; opacity: .62; }
 .auth-shell { min-height: 100dvh; padding: clamp(1rem, 6vw, 5rem) 1rem; }
 .auth-fields legend { font-weight: 700; margin-bottom: .5rem; }
 .auth-brand { margin: .75rem 0 1.4rem; }
+.registration-progress { width: 100%; accent-color: #7622bf; }
+.registration-summary { margin: 0; display: grid; gap: .45rem; }
+.registration-summary > div { display: grid; grid-template-columns: minmax(7rem, 1fr) minmax(0, 2fr); gap: .8rem; }
+.registration-summary dt { text-transform: capitalize; font-weight: 650; }
+.registration-summary dd { margin: 0; overflow-wrap: anywhere; }
+.password-checks { margin: 0; padding-inline-start: 1.25rem; }
+.registration-progress { appearance: none; height: .5rem; border: 0; border-radius: 999px; overflow: hidden; background: #e9d8f8; }
+.registration-progress::-webkit-progress-bar { background: #e9d8f8; }
+.registration-progress::-webkit-progress-value { background: #7622bf; }
+.registration-progress::-moz-progress-bar { background: #7622bf; }

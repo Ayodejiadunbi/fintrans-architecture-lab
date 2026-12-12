@@ -1,9 +1,10 @@
 export class FinTransApiError extends Error {
-    constructor(status, retryAfter) {
+    constructor(status, retryAfter, field) {
         super('FinTrans request failed');
         this.name = 'FinTransApiError';
         this.status = status;
         this.retryAfter = retryAfter;
+        this.field = field;
     }
 }
 
@@ -27,7 +28,8 @@ export function createFinTransApi(fetchRequest = globalThis.fetch) {
                 token = undefined;
                 sessionRevision++;
             }
-            throw new FinTransApiError(response.status, response.headers.get('Retry-After'));
+            const field = response.status===400 ? (await response.json().catch(() => null))?.field : undefined;
+            throw new FinTransApiError(response.status, response.headers.get('Retry-After'),field);
         }
         const payload = response.status === 204 ? undefined : format === 'pdf' ? await response.blob() : await response.json();
         if (accessToken && path !== '/auth/logout' && revision !== sessionRevision) {
@@ -55,10 +57,18 @@ export function createFinTransApi(fetchRequest = globalThis.fetch) {
 
     return {
         login,
+        registrationCountries: signal => request('/auth/registration/countries',{signal,accessToken:null}),
+        createRegistrationDraft: body => request('/auth/registration/drafts',{method:'POST',body,accessToken:null}),
+        registrationStatus: (id,signal) => request(`/auth/registration/drafts/${encodeURIComponent(id)}`,{signal,accessToken:null}),
+        sendRegistrationCode: (id,channel) => request(`/auth/registration/drafts/${encodeURIComponent(id)}/${channel}/send`,
+            {method:'POST',accessToken:null}),
+        verifyRegistrationCode: (id,channel,code) => request(`/auth/registration/drafts/${encodeURIComponent(id)}/${channel}/verify`,
+            {method:'POST',body:{code},accessToken:null}),
+        changePassword: body => request('/auth/password/change',{method:'POST',body}),
         register: body => request('/auth/register', { method: 'POST', body, accessToken: null }),
         requestRecovery: (email, kind) => request('/auth/recovery/requests', { method: 'POST', body: { email, kind }, accessToken: null }),
-        resetPassword: (email, reset_code, new_password) => request('/auth/password/reset',
-            { method: 'POST', body: { email, reset_code, new_password }, accessToken: null }),
+        resetPassword: (email, reset_code, new_password, confirm_password) => request('/auth/password/reset',
+            { method: 'POST', body: { email, reset_code, new_password, confirm_password }, accessToken: null }),
         async recoverAuthenticator(email, password, recovery_token) {
             token = undefined;
             const revision = ++sessionRevision;
@@ -93,6 +103,7 @@ export function createFinTransApi(fetchRequest = globalThis.fetch) {
             return request(`/transactions/${operation}`, { method: 'POST', body, pin, idempotencyKey });
         },
         createAccount: body => request('/accounts', { method: 'POST', body }),
+        loginHistory: signal => request('/security/login-history',{signal}),
         sessions: signal => request('/security/sessions', { signal }),
         revokeSession: id => request(`/security/sessions/${encodeURIComponent(id)}`, { method: 'DELETE' }),
         supportCases: signal => request('/support/cases', { signal }),

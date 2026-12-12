@@ -1,3 +1,5 @@
+import { PasswordField, PasswordRequirements } from './PasswordFields.jsx';
+import { PersonalRegistration } from './PersonalRegistration.jsx';
 import React, { useRef, useState } from 'react';
 
 const titles = {
@@ -9,19 +11,10 @@ const titles = {
 const approvedCode = mode => ['reset', 'recover'].includes(mode);
 const passwordPolicy = value => value.length >= 12 && new TextEncoder().encode(value).length <= 72;
 
-export function PasswordField({ name = 'password', label = 'Password', fresh = false }) {
-    const [visible, setVisible] = useState(false);
-    return <div className="auth-password">
-        <label>{label}<input name={name} type={visible ? 'text' : 'password'}
-            autoComplete={fresh ? 'new-password' : 'current-password'} required /></label>
-        <button type="button" className="text-action" onClick={() => setVisible(value => !value)}
-            aria-pressed={visible}>{visible ? 'Hide' : 'Show'} {label.toLowerCase()}</button>
-    </div>;
-}
-
 export function Authentication({ api, onSignIn, onClose, onboarding: Onboarding, brand }) {
     const [mode, setMode] = useState('login');
     const [secret, setSecret] = useState('');
+    const [replacement,setReplacement] = useState('');
     const [formStatus, setFormStatus] = useState({});
     const [pending, setPending] = useState(false);
     const [identity, setIdentity] = useState(null);
@@ -30,6 +23,7 @@ export function Authentication({ api, onSignIn, onClose, onboarding: Onboarding,
 
     function navigate(next, message = '') {
         setMode(next);
+        setReplacement('');
         setFormStatus({ message });
         if (next !== 'confirm') setSecret('');
         heading.current?.focus();
@@ -48,14 +42,7 @@ export function Authentication({ api, onSignIn, onClose, onboarding: Onboarding,
         setPending(true);
         setFormStatus({});
         try {
-            if (mode === 'register') {
-                try {
-                    await api.register({ full_name: fields.full_name, email: fields.email, password: fields.password });
-                } catch (error) {
-                    if (error.status !== 409) throw error;
-                }
-                navigate('login', 'You can now try signing in. If you already have an account, use your existing password or request supervised recovery.');
-            } else if (mode === 'login') {
+            if (mode === 'login') {
                 const result = await api.login({ email: fields.email, password: fields.password, ...(fields.otp && { otp: fields.otp }) });
                 if (result.mfaEnrollmentRequired) navigate('enrol');
                 else if (Onboarding && result.user.role === 'customer') setIdentity(result.user);
@@ -64,7 +51,7 @@ export function Authentication({ api, onSignIn, onClose, onboarding: Onboarding,
                 await api.requestRecovery(fields.email, mode);
                 setFormStatus({ message: 'If the account is eligible, authorised staff will review your request. Access changes require an approved recovery code.' });
             } else if (mode === 'reset') {
-                await api.resetPassword(fields.email, fields.code, fields.password);
+                await api.resetPassword(fields.email, fields.code, fields.password, fields.confirm_password);
                 navigate('login', 'Password updated. Sign in with your new password.');
             } else if (mode === 'recover') {
                 await api.recoverAuthenticator(fields.email, fields.password, fields.code);
@@ -92,7 +79,8 @@ export function Authentication({ api, onSignIn, onClose, onboarding: Onboarding,
     if (identity) return <Onboarding api={api} identity={identity}
         onComplete={() => onSignIn(identity)} onClose={onClose} brand={brand} />;
 
-    const newPassword = mode === 'register' || mode === 'reset';
+    if (mode==='register') return <PersonalRegistration api={api} brand={brand} onReturn={message => navigate('login',message)} />;
+    const newPassword = mode === 'reset';
     const emailRequired = !['enrol', 'confirm'].includes(mode);
     return <section className="panel auth-panel" aria-labelledby="auth-heading">
         <div className="panel-head"><h2 id="auth-heading" ref={heading} tabIndex={-1}>{titles[mode]}</h2>
@@ -101,10 +89,9 @@ export function Authentication({ api, onSignIn, onClose, onboarding: Onboarding,
         {brand}
         <form key={mode} className="entry-form" onSubmit={submit} aria-busy={pending}>
             <fieldset disabled={pending} className="auth-fields">
-                {mode === 'register' && <label>Full name<input name="full_name" autoComplete="name" required maxLength={150} /></label>}
                 {emailRequired && <label>Email address<input name="email" type="email" autoComplete="username" required maxLength={255} /></label>}
-                {!['password', 'authenticator', 'confirm'].includes(mode) && <PasswordField fresh={newPassword} />}
-                {newPassword && <><p>Use at least 12 characters. Passwords can use up to 72 UTF-8 bytes.</p>
+                {!['password', 'authenticator', 'confirm'].includes(mode) && <PasswordField fresh={newPassword} onChange={newPassword ? event => setReplacement(event.target.value) : undefined} />}
+                {newPassword && <><PasswordRequirements value={replacement} />
                     <PasswordField name="confirm_password" label="Confirm password" fresh /></>}
                 {approvedCode(mode) && <label>Approved recovery code<input name="code" type="password" autoComplete="off"
                     pattern="[0-9a-f]{64}" maxLength={64} required /></label>}
@@ -112,10 +99,7 @@ export function Authentication({ api, onSignIn, onClose, onboarding: Onboarding,
                 {(mode === 'login' || mode === 'confirm') && <label>Authenticator code{mode === 'login' && ' (if enrolled)'}
                     <input name="otp" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" required={mode === 'confirm'} />
                 </label>}
-                {mode === 'register' && <label className="welcome-check"><input type="checkbox" required />
-                    I understand this is a simulated service and will use synthetic information. This notice does not represent approved commercial terms.
-                </label>}
-                <button className="primary-button">{pending ? 'Please wait…' : mode === 'register' ? 'Create account' :
+                <button className="primary-button">{pending ? 'Please wait…' :
                     ['password', 'authenticator'].includes(mode) ? 'Request supervised recovery' : 'Continue'}</button>
             </fieldset>
             {formStatus.error && <p className="notice" role="alert">{formStatus.error}</p>}

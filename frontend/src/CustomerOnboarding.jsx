@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { PasswordField } from './Authentication.jsx';
+import { PasswordField } from './PasswordFields.jsx';
 
 export function CustomerOnboarding({ api, identity, onComplete, onClose, brand }) {
     const [profile, setProfile] = useState(null);

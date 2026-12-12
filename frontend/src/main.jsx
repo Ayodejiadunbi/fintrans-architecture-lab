@@ -1,3 +1,4 @@
+import { PasswordField, PasswordRequirements } from './PasswordFields.jsx';
 import { CustomerOnboarding } from './CustomerOnboarding.jsx';
 import { Authentication } from './Authentication.jsx';
 import { Welcome, WelcomeSettings } from './Welcome.jsx';
@@ -316,7 +317,7 @@ function Records({ title, ready, load, field, render, version = 0 }) {
     const state = useData(ready, load, version);
     const rows = list(state.data, field);
     return <Panel title={title}>
-        {rows.length ? <ul className="line-list">{rows.map(row => <li key={row.id}>{render(row)}</li>)}</ul>
+        {rows.length ? <ul className="line-list">{rows.map((row,index) => <li key={row.id ?? row.created_at+':'+index}>{render(row)}</li>)}</ul>
             : <Status ready={ready} error={state.error} pending={state.pending} empty="No records yet." />}
     </Panel>;
 }
@@ -344,6 +345,7 @@ function TaskForm({ title, ready, children, perform, onDone }) {
 }
 
 function Security({ ready, accounts, onExpired }) {
+    const [replacementPassword, setReplacementPassword] = useState('');
     const [version, setVersion] = useState(0);
     const state = useData(ready, api.sessions, version);
     const [error, setError] = useState(null);
@@ -366,6 +368,9 @@ function Security({ ready, accounts, onExpired }) {
             </li>)}</ul> : <Status ready={ready} error={state.error} pending={state.pending} empty="No sessions." />}
             {error && <p className="notice" role="alert">{errorText(error)}</p>}
         </Panel>
+        <Records title="Recent sign-ins" ready={ready} load={api.loginHistory} field="events" version={version}
+            render={event => <><span className="grow">{new Date(event.created_at).toLocaleString('en-GB')}</span>
+                <span>{event.revoked_at ? 'Revoked' : new Date(event.expires_at) <= new Date() ? 'Expired' : 'Active'}</span></>} />
         <TaskForm title="Set a transaction PIN" ready={ready} perform={async fields => {
             await api.configurePin(fields);
             return 'Transaction PIN configured.';
@@ -373,6 +378,19 @@ function Security({ ready, accounts, onExpired }) {
             <label>Password<input name="password" type="password" autoComplete="current-password" required /></label>
             <label>New transaction PIN<input name="pin" type="password" inputMode="numeric" autoComplete="new-password" pattern="[0-9]{6}" required /></label>
             <label>Fresh authenticator code<input name="otp" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" required /></label>
+        </TaskForm>
+        <TaskForm title="Change password" ready={ready} perform={async fields => {
+            await api.changePassword(fields);
+            await api.logout().catch(() => {});
+            setReplacementPassword('');
+            onExpired();
+        }}>
+            <PasswordField />
+            <PasswordField name="new_password" label="New password" fresh
+                onChange={event => setReplacementPassword(event.target.value)} />
+            <PasswordRequirements value={replacementPassword} />
+            <PasswordField name="confirm_password" label="Confirm new password" fresh />
+            <label>Fresh authenticator code<input name="otp" autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" required /></label>
         </TaskForm>
         <TaskForm title="Account freeze" ready={ready} perform={async fields => {
             const state = await api.setAccountFreeze(fields.account, fields.action === 'freeze', fields.otp);

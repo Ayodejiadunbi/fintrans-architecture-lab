@@ -33,3 +33,9 @@ Day 10 preserves the same nine committed changes. Migrations 047–048 and the n
 ## Final Day 10 publication checkpoint
 
 The original nine unpublished commits remain intact. The new local packages are `2dcf426` for financial ledger, Pay controls and verification, followed by `2a993b9` for customer workspace updates and this final handover package. The live remote remained `3617658` through the review. The finished range adds migrations 032–048, and edits none previously tracked at the remote checkpoint. The fresh replay through 048 and the isolated lock-race suites passed. The worktree is intended to be clean after the final handover commit. The owner must approve any publication. [Final acceptance detail](FINTRANS_DAY9_DAY10_ACCEPTANCE.md)
+
+## 12 December professional onboarding publication plan
+
+1. Review the 12-commit financial and customer baseline `3617658..e984cfe`. This includes the original merge ancestry and independently tested financial work. Publish only after the owner approves the exact range.
+2. Review the four-commit sign-in, supervised recovery screens, onboarding 049 and logo proposal range `e984cfe..9481dfc`. Proposal vectors remain separate from the live identity.
+3. Review professional personal registration after `9481dfc` as a paired API/schema and frontend package. Migration 050 retires direct unverified registration for the normal runtime. Publishing the backend alone before the matching customer frontend would break signup. Migrations 051 and 052 add account-opening enforcement for the new cohort and scoped session history. Production contact adapters and device credentials are outside verified acceptance. No merge, rebase, rewrite or push was performed.

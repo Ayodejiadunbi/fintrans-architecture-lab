@@ -45,3 +45,7 @@ Day 10 isolated API verification covers the atomic buyer/merchant split and full
 The isolated Pay financial integrity gate now verifies refund-first and Banking-debit-first races with a single shared payout balance, regulatory denial and replay without duplicate cash movements. Full Day 10 acceptance remains open for merchant settlement and the split and settled-refund browser approval journeys dependent on Day 11 integration. All eight applications remain in scope. [Day 9–10 acceptance](FINTRANS_DAY9_DAY10_ACCEPTANCE.md)
 
 Day 10 customer sign-in, registration, supervised recovery request interfaces, MFA enrolment, pending-profile submission and PIN onboarding are verified on the isolated monolith. Commercial notices, full operator browser recovery, target credentials, proposed vector adoption and gateway parity remain open. [Refinement record](../frontend/FINTRANS_DAY10_AUTH_REFINEMENT.md)
+
+## Day 10 professional personal registration
+
+The isolated personal wizard, resumable contact verification, Mailpit-only email/mobile simulator, mandatory MFA and PIN, fresh-auth password change, scoped recent sessions and financial account-opening gate are implemented and verified. Identity/address review stays pending. Business KYB, real contact delivery, broader international fields and policy, passkeys/native device credentials, suspicious-login classification and gateway parity remain open. [ADR](../architecture/decisions/ADR-007-verified-personal-registration.md)

@@ -1239,3 +1239,7 @@ Local backend package `2dcf426` and frontend package `2a993b9` followed the nine
 ## Day 10 authentication refinement handover
 
 Import the incremental refinement after Mac baseline `e984cfe` and apply 049 to the authorised isolated database. Review the supplied authentication and onboarding captures, then test existing and new customers on the Mac. The vector assets are approval candidates. Keep the live logo, approved dashboard, recovery workflow and separate operator design in force. No push. [Implementation and verification](documentation/frontend/FINTRANS_DAY10_AUTH_REFINEMENT.md)
+
+## 12 December 2026 — Professional registration review
+
+Use the packaged incremental bundle after `9481dfc`. Preserve the running Mac review worktree and use an isolated database migrated through 052 with a stable registration key and loopback Mailpit. Exercise browser resumption, verification, pending eligibility and the Security Centre on the Mac. Obtain explicit decisions on business KYB, production policies and deployment RP before proceeding with device credentials. Nothing was pushed. [Mac review](documentation/frontend/FINTRANS_PROFESSIONAL_REGISTRATION_MAC.md) · [Publication groups](documentation/audit/FINTRANS_PUBLICATION_REVIEW_3617658.md)

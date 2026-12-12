@@ -1126,3 +1126,7 @@ The isolated financial integrity gate passed both queued orderings of merchant r
 ## Day 10 parallel frontend refinement
 
 Customer registration, supervised recovery screens, customer onboarding and a proposal-only logo gallery are verified in the isolated environment. The Mac owner reported successful execution of the previous 048 baseline. Apply additive migration 049 for the new onboarding routes. Full customer and operator acceptance remains open. [Verification and limitations](documentation/frontend/FINTRANS_DAY10_AUTH_REFINEMENT.md)
+
+## 12 December 2026 — Professional personal registration
+
+Implemented the seven-step personal wizard, encrypted resumable verification, loopback Mailpit email and simulated mobile proof, password policy, stronger PIN enrolment, scoped session history and the post-registration account-opening gate. Apply 050–052 after 049 in an authorised isolated database. All eight products, the approved dashboard and current logo are preserved. Owner validation and broader commercial/security workflows remain open. [Registration ADR](documentation/architecture/decisions/ADR-007-verified-personal-registration.md)

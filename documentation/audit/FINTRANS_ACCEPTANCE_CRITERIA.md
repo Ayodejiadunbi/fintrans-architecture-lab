@@ -20,3 +20,7 @@ The isolated monolith passed the listed recovery transitions, factor and session
 
 - Dissertation readiness follows the [owner-approved workload](FINTRANS_RESEARCH_BASELINE_APPROVAL.md) with verified functional equivalence, deployment, pilot and preserved evidence. Supplementary results are reported separately.
 - Simulated product functionality follows the [completeness matrix](FINTRANS_FEATURE_COMPLETENESS_MATRIX.md) for all eight applications and shared services in both architectures, with frontend, security and financial acceptance. Any deadline-driven deferral requires explicit owner approval.
+
+## Professional personal registration
+
+Require independent reproduction of contact expiry, one-time consumption, resend and cumulative limits, duplicate completion and direct API denial. Verify that pending clients cannot open financial accounts after security enrolment until the authoritative policy allows it. Reproduce legacy sign-in and all 24-currency reconciliation. Owner Mac review, individual jurisdiction policy, approved privacy notices, commercial delivery, KYB, passkeys/devices and gateway parity remain open.

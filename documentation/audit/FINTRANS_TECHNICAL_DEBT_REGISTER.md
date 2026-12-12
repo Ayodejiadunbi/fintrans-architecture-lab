@@ -12,3 +12,5 @@
 The approved protected-release decision currently comes from the authenticated purchaser. Delivery integrations, delegated approval, milestone sequencing and dispute recovery require their own authenticated evidence model. Pay emits immutable single-currency postings with a shared chart; unified reporting across all posting families remains a follow-up.
 
 [Security entry gate verification](FINTRANS_SECURITY_ENTRY_GATE.md)
+
+The registration postcode adapter is intentionally fictional and UK-only. Production provider governance, international address formats, expanded telephone metadata coverage and independent verification for trusted secondary contacts remain open. Pre-verification identity details are memory-only. The approved logo remains until the owner selects a proposal. [Registration acceptance](../frontend/FINTRANS_REGISTRATION_CONTACT_ACCEPTANCE.md)

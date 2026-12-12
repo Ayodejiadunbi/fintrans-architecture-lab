@@ -9,3 +9,5 @@ These controls support the [approved supplementary requirements](../governance/F
 ## Personal registration and password changes
 
 The simulator enforces atomic contact proof before direct API registration, post-PIN account-opening eligibility, normalised password policy and session revocation on password change. Mailpit is local-only and mobile verification is simulated privately. Live provider delivery, complete breached-password data, key rotation, draft cleanup and device credentials require additional acceptance. [Registration ADR](../architecture/decisions/ADR-007-verified-personal-registration.md)
+
+Registration step validation and fictional address lookup use same-origin POST bodies. Optional telephone data is encrypted in the existing received profile and never supplies recovery or verification. Legacy financial fixtures seed users through isolated owner connections only. Migration 050's runtime INSERT restrictions and the Mac strict-email and SMTP remediation remain in force. [Contact verification](../frontend/FINTRANS_REGISTRATION_CONTACT_ACCEPTANCE.md)

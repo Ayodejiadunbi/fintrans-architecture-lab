@@ -1243,3 +1243,7 @@ Import the incremental refinement after Mac baseline `e984cfe` and apply 049 to 
 ## 12 December 2026 — Professional registration review
 
 Use the packaged incremental bundle after `9481dfc`. Preserve the running Mac review worktree and use an isolated database migrated through 052 with a stable registration key and loopback Mailpit. Exercise browser resumption, verification, pending eligibility and the Security Centre on the Mac. Obtain explicit decisions on business KYB, production policies and deployment RP before proceeding with device credentials. Nothing was pushed. [Mac review](documentation/frontend/FINTRANS_PROFESSIONAL_REGISTRATION_MAC.md) · [Publication groups](documentation/audit/FINTRANS_PUBLICATION_REVIEW_3617658.md)
+
+## 12 December 2026 — Contact refinement review
+
+Review the incremental bundle from `b09c4b6` in a separate Mac worktree. Use the existing isolated 052 database and Mailpit. Confirm the reserved-number rejection, valid selected-country formatting, fictional address/manual entry, narrow layout and registration through PIN setup. Owner confirmation of an SVG logo remains separate. [Acceptance guide](documentation/frontend/FINTRANS_REGISTRATION_CONTACT_ACCEPTANCE.md)

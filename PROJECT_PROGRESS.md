@@ -1130,3 +1130,7 @@ Customer registration, supervised recovery screens, customer onboarding and a pr
 ## 12 December 2026 — Professional personal registration
 
 Implemented the seven-step personal wizard, encrypted resumable verification, loopback Mailpit email and simulated mobile proof, password policy, stronger PIN enrolment, scoped session history and the post-registration account-opening gate. Apply 050–052 after 049 in an authorised isolated database. All eight products, the approved dashboard and current logo are preserved. Owner validation and broader commercial/security workflows remain open. [Registration ADR](documentation/architecture/decisions/ADR-007-verified-personal-registration.md)
+
+## 12 December 2026 — Registration contact acceptance
+
+Reproduced the UK reserved-number rejection, fixed country-aware telephone parsing and contact error focus, added optional unverified contacts and deterministic fictional UK postcode suggestions, and migrated legacy financial test fixtures away from direct runtime signup. No database or logo change was needed. [Registration acceptance](documentation/frontend/FINTRANS_REGISTRATION_CONTACT_ACCEPTANCE.md)

@@ -1,3 +1,4 @@
+import { RegistrationPhone } from './RegistrationPhone.jsx';
 import React, { useEffect, useRef, useState } from 'react';
 import { PasswordField, PasswordRequirements } from './PasswordFields.jsx';
 
@@ -5,8 +6,20 @@ const stages = ['Legal identity', 'Contact details', 'Residential address', 'Acc
 const initial = { account_type:'personal' };
 const resumeKey = 'fintrans-registration-draft-v1';
 const snapshot = keys => Object.fromEntries(keys.map(key => [key,true]));
-const reviewed = snapshot(['first','middle','last','birth_date','email','dial_code','mobile','residence','nationality',
+const reviewed = snapshot(['first','middle','last','birth_date','email','dial_code','phone_country','mobile','additional_type','additional_country','additional_phone','residence','nationality',
     'street','unit','city','region','postal','employment','source_of_funds','purpose','tax_country']);
+
+const fieldMessages = {
+    mobile: 'Enter a valid mobile number for the selected telephone country. Reserved drama numbers cannot be used.',
+    additional_phone: 'Enter a different, valid telephone number for the selected country and contact type.',
+    additional_country: 'Select a telephone country for the additional number.',
+    additional_type: 'Select the type of additional number.',
+    birth_date: 'Enter a real date of birth. You must be 18 or older.',
+    email: 'Enter one valid email address.',
+    postal: 'Enter a valid postcode or ZIP code for your country of residence.',
+    code: 'Enter the six-digit code from the simulator inbox.'
+};
+const fieldMessage = field => fieldMessages[field] ?? 'Check this detail and try again.';
 
 export function PersonalRegistration({ api, onReturn, brand }) {
     const [step,setStep] = useState(0);
@@ -18,14 +31,21 @@ export function PersonalRegistration({ api, onReturn, brand }) {
     const [error,setError] = useState('');
     const [password,setPassword] = useState('');
     const [fieldError,setFieldError] = useState('');
+    const [additional,setAdditional] = useState(false);
+    const [addresses,setAddresses] = useState([]);
+    const [confirmLeave,setConfirmLeave] = useState(false);
+    const [addressRevision,setAddressRevision] = useState(0);
     const heading = useRef(null);
     const form = useRef(null);
     const inFlight = useRef(false);
 
     function move(next) {
-        setStep(next); setError(''); setMessage(''); setFieldError('');
+        setStep(next); setError(''); setMessage(''); setFieldError(''); setAddresses([]);
     }
     useEffect(() => { heading.current?.focus(); },[step]);
+    useEffect(() => {
+        if (!busy && fieldError) form.current?.elements.namedItem(fieldError)?.focus();
+    },[step, fieldError, busy]);
     useEffect(() => {
         const controller = new AbortController();
         api.registrationCountries(controller.signal).then(({countries}) => {
@@ -45,16 +65,19 @@ export function PersonalRegistration({ api, onReturn, brand }) {
         return () => controller.abort();
     },[api]);
 
+    function inlineError(name) {
+        return fieldError===name ? <small id={'registration-field-'+name} className="registration-field-error">{fieldMessage(name)}</small> : null;
+    }
     function input(name,label,props={}) {
-        return <label>{label}<input name={name} required defaultValue={values[name] ?? ''} {...props}
-            aria-invalid={fieldError===name || undefined} aria-describedby={fieldError===name ? 'registration-error' : undefined} /></label>;
+        return <label>{label}<input name={name} aria-label={label} required defaultValue={values[name] ?? ''} {...props}
+            aria-invalid={fieldError===name || undefined} aria-describedby={fieldError===name ? 'registration-field-'+name : undefined} />{inlineError(name)}</label>;
     }
     function select(name,label,options) {
         return <label>{label}<select name={name} aria-label={label} required defaultValue={values[name] ?? ''}
-            aria-invalid={fieldError===name || undefined}>
+            aria-invalid={fieldError===name || undefined} aria-describedby={fieldError===name ? 'registration-field-'+name : undefined}>
             <option value="">Select</option>
             {options.map(([value,text]) => <option key={value} value={value}>{text}</option>)}
-        </select></label>;
+        </select>{inlineError(name)}</label>;
     }
     const country = (name,label) => select(name,label,countryList.map(row => [row.code,row.name]));
     const channel = record.email_verified ? 'mobile' : 'email';
@@ -64,17 +87,19 @@ export function PersonalRegistration({ api, onReturn, brand }) {
         inFlight.current=true; setBusy(true); setError(''); setMessage('');
         try { await task(); }
         catch (failure) {
-            setError(failure.status===429 ? 'Verification is temporarily limited. Wait before trying again.' :
+            setError(failure.status===429 ? 'Too many requests. Wait before trying again. Your details are still here.' :
                 failure.status===503 ? 'Verification delivery is temporarily unavailable.' :
                 failure.field==='password' ? 'Choose a compliant password that excludes your name and email and is not commonly used.' :
-                failure.field ? 'Review the highlighted detail and try again.' :
+                failure.field ? 'Review the highlighted detail before continuing.' :
                 'The request could not be verified. Check the details or try again.');
             if (failure.field) setFieldError(failure.field);
             if (reviewed[failure.field]) {
-                const maps=[['first','middle','last','birth_date'],['email','dial_code','mobile','residence','nationality'],
+                const maps=[['first','middle','last','birth_date'],['email','dial_code','phone_country','mobile','additional_type','additional_country','additional_phone','residence','nationality'],
                     ['street','unit','city','region','postal']];
                 const index=maps.findIndex(group => group.includes(failure.field));
-                setStep(index<0 ? 3 : index);
+                const next = index<0 ? 3 : index;
+                if (next!==step) setError('This detail needs correction before your registration can continue.');
+                setStep(next);
             }
         } finally { inFlight.current=false; setBusy(false); }
     }
@@ -83,8 +108,12 @@ export function PersonalRegistration({ api, onReturn, brand }) {
         event.preventDefault();
         const fields=Object.fromEntries(new FormData(event.currentTarget));
         if (step<4) {
-            setValues(previous => ({...previous,...fields}));
-            move(step+1);
+            const next = {...values,...fields};
+            setValues(next);
+            await perform(async () => {
+                await api.validateRegistrationStep({...next,step});
+                move(step+1);
+            });
         } else if (step===4) {
             await perform(async () => {
                 const {id}=await api.createRegistrationDraft({...values,simulator_acknowledged:true});
@@ -116,7 +145,17 @@ export function PersonalRegistration({ api, onReturn, brand }) {
 
     return <section className="panel auth-panel" aria-labelledby="registration-heading">
         <div className="panel-head"><h2 id="registration-heading" ref={heading} tabIndex={-1}>Create account</h2>
-            <button className="text-action" disabled={busy} onClick={() => onReturn('')}>Return to sign in</button></div>
+            <button className="text-action" disabled={busy} onClick={() => {
+                const edited = Object.keys(values).length > Object.keys(initial).length ||
+                    Array.from(new FormData(form.current)).some(([key,value]) => key!=='account_type' && Boolean(value));
+                if (step<5 && edited) setConfirmLeave(true);
+                else onReturn('');
+            }}>Return to sign in</button></div>
+        {confirmLeave && <div className="notice" role="status">
+            <p>The details entered before verification are kept in this screen. Leaving clears them.</p>
+            <button className="text-action" type="button" onClick={() => setConfirmLeave(false)}>Keep filling the form</button>
+            <button className="text-action" type="button" onClick={() => onReturn('')}>Leave registration</button>
+        </div>}
         {brand}
         <p>Step {step+1} of {stages.length} · {stages[step]}</p>
         <progress className="registration-progress" max={stages.length} value={step+1} aria-label="Registration progress" />
@@ -135,18 +174,56 @@ export function PersonalRegistration({ api, onReturn, brand }) {
             </>}
             {step===1 && <>
                 {input('email','Email address',{type:'email',autoComplete:'email'})}
-                {input('dial_code','International dialling code',{type:'tel',autoComplete:'tel-country-code',pattern:'[+][0-9]{1,3}',placeholder:'+44'})}
-                {input('mobile','Mobile number',{type:'tel',autoComplete:'tel-national'})}
+                <RegistrationPhone countries={countryList} initialCountry={values.phone_country} countryName="phone_country"
+                    title="Primary mobile · verification required"
+                    number={input('mobile','Mobile number',{type:'tel',autoComplete:'tel-national'})} />
+                <label className="welcome-check"><input type="checkbox" checked={additional} onChange={event => {
+                    const enabled=event.target.checked;
+                    setAdditional(enabled);
+                    if (!enabled) setValues(previous => ({...previous,additional_type:'',additional_country:'',additional_phone:''}));
+                }} /> Add another telephone number</label>
+                {additional && <>
+                    {select('additional_type','Additional contact type',[['mobile','Mobile'],['home','Home'],['work','Work'],['other','Other']])}
+                    <RegistrationPhone countries={countryList} initialCountry={values.additional_country} countryName="additional_country"
+                        title="Additional telephone · unverified"
+                        number={input('additional_phone','Additional telephone number',{type:'tel'})} />
+                    <p>This number cannot be used for authentication or recovery.</p>
+                </>}
                 {country('residence','Country of residence')}
                 {country('nationality','Nationality')}
             </>}
-            {step===2 && <>
+            {step===2 && <div className="auth-fields" key={addressRevision}>
+                <p>Country of residence: {countryList.find(row => row.code===values.residence)?.name ?? values.residence}</p>
+                {input('postal',values.residence==='US' ? 'ZIP code' : 'Postal code',{autoComplete:'postal-code',required:['GB','US','CA'].includes(values.residence)})}
+                {values.residence==='GB' && <>
+                    <button type="button" className="text-action" onClick={() => perform(async () => {
+                        const fields = Object.fromEntries(new FormData(form.current));
+                        const postcode = fields.postal.trim();
+                        if (!postcode) { setFieldError('postal'); return; }
+                        let result;
+                        try { result=await api.lookupRegistrationAddress(values.residence,postcode); }
+                        catch (failure) {
+                            setAddresses([]);
+                            if (failure.status===400) setFieldError('postal');
+                            setMessage('The simulated address lookup is unavailable. Enter your address manually.');
+                            return;
+                        }
+                        setAddresses(result.addresses);
+                        setMessage(result.addresses.length ? 'Fictional simulator results. Select one or enter the address manually.' :
+                            'No simulated addresses found. Enter the address manually.');
+                    })}>Find address</button>
+                    {addresses.map(address => <button type="button" className="text-action" key={address.street} onClick={() => {
+                        setValues(previous => ({...previous,...address}));
+                        setAddresses([]);
+                        setAddressRevision(value => value+1);
+                        setMessage('Review or correct the populated address. This is not proof of address.');
+                    }}>{address.street}, {address.city}, {address.postal}</button>)}
+                </>}
                 {input('street','Street address',{autoComplete:'address-line1'})}
                 {input('unit','Address line 2 (optional)',{autoComplete:'address-line2',required:false})}
                 {input('city','City or locality',{autoComplete:'address-level2'})}
                 {input('region','State, province or region',{autoComplete:'address-level1',required:['US','CA'].includes(values.residence)})}
-                {input('postal',values.residence==='US' ? 'ZIP code' : 'Postal code',{autoComplete:'postal-code',required:['GB','US','CA'].includes(values.residence)})}
-            </>}
+            </div>}
             {step===3 && <>
                 {select('employment','Employment status',[['employed','Employed'],['self-employed','Self-employed'],['student','Student'],['retired','Retired'],['other','Other']])}
                 {select('source_of_funds','Source of funds',[['income','Employment or business income'],['savings','Savings'],['pension','Pension'],['other','Other']])}

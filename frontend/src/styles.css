@@ -181,3 +181,10 @@ button:disabled { cursor: wait; opacity: .62; }
 .registration-progress::-webkit-progress-bar { background: #e9d8f8; }
 .registration-progress::-webkit-progress-value { background: #7622bf; }
 .registration-progress::-moz-progress-bar { background: #7622bf; }
+.registration-phone { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: .5rem; }
+.registration-phone-row { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:.65rem; align-items:start; }
+.registration-phone-row input, .registration-phone-row select { width:100%; min-width:0; }
+.registration-field-error { color:#8a1534; display:block; margin-block-start:.25rem; }
+.auth-fields, .registration-phone { grid-template-columns:minmax(0,1fr); }
+.auth-fields label, .registration-phone-row label { min-width:0; }
+.auth-fields input:not([type=checkbox]), .auth-fields select { width:100%; min-width:0; }

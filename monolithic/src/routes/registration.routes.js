@@ -1,3 +1,5 @@
+import { getCountryCallingCode, isSupportedCountry } from 'libphonenumber-js/max';
+import { lookupRegistrationAddress } from '../services/registration-address.js';
 import { Router } from 'express';
 import { randomUUID } from 'node:crypto';
 import bcrypt from 'bcrypt';
@@ -14,7 +16,23 @@ const invalid = (res, field) => res.status(400).json({ field, message: 'Review t
 
 router.get('/countries', rateLimit, async (_req,res) => {
     const { rows } = await pool.query('SELECT code,name FROM public.countries WHERE is_active ORDER BY name');
-    res.json({ countries: rows });
+    res.json({ countries: rows.map(row => ({...row,
+        dial_code: isSupportedCountry(row.code) ? '+' + getCountryCallingCode(row.code) : null })) });
+});
+
+router.post('/validate-step', rateLimit, (req,res) => {
+    const step = req.body?.step;
+    if (!Number.isInteger(step) || step<0 || step>3) return invalid(res,'step');
+    const { field } = validatePersonalProfile(req.body,new Date(),step);
+    if (field) return invalid(res,field);
+    res.sendStatus(204);
+});
+
+router.post('/address-lookup', rateLimit, (req,res) => {
+    const { country, postcode } = req.body ?? {};
+    if (typeof country!=='string' || !/^[A-Z]{2}$/.test(country) ||
+        typeof postcode!=='string' || !/^[a-z0-9 -]{2,12}$/i.test(postcode.trim())) return invalid(res,'postal');
+    res.json(lookupRegistrationAddress(country,postcode));
 });
 
 router.post('/drafts', rateLimit, async (req,res) => {

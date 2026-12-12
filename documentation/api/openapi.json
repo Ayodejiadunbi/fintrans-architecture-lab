@@ -42,6 +42,40 @@
     }
   },
   "paths": {
+    "/auth/registration/validate-step": {
+      "post": {
+        "summary": "Validate one registration step without persisting personal details",
+        "security": [],
+        "responses": {
+          "204": {
+            "description": "Validated step or simulated results"
+          },
+          "400": {
+            "description": "Invalid field"
+          },
+          "429": {
+            "description": "Rate limited"
+          }
+        }
+      }
+    },
+    "/auth/registration/address-lookup": {
+      "post": {
+        "summary": "Return fictional postcode suggestions without an external provider",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Validated step or simulated results"
+          },
+          "400": {
+            "description": "Invalid field"
+          },
+          "429": {
+            "description": "Rate limited"
+          }
+        }
+      }
+    },
     "/security/login-history": {
       "get": {
         "summary": "Read up to 25 scoped session issue records and revocation states",

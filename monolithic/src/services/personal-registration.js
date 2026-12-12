@@ -1,6 +1,6 @@
 import { createCipheriv, createDecipheriv, createHmac, randomBytes, randomInt } from 'node:crypto';
 import nodemailer from 'nodemailer';
-import { parsePhoneNumberFromString } from 'libphonenumber-js/max';
+import { getCountryCallingCode, isSupportedCountry, parsePhoneNumberFromString } from 'libphonenumber-js/max';
 
 export const registrationId = value => typeof value === 'string' &&
     /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(value);
@@ -39,46 +39,84 @@ export function openProfile(id, sealed) {
     return JSON.parse(Buffer.concat([decipher.update(data.subarray(28)),decipher.final()]).toString('utf8'));
 }
 
-export function validatePersonalProfile(body, now = new Date()) {
+export function normalizeRegistrationPhone(value, country, dialCode, mobileOnly = false) {
+    if (typeof value !== 'string' || !/^(?:\+|00)?[0-9\p{Zs}().-]+$/u.test(value)) return null;
+    if (country && !isSupportedCountry(country)) return null;
+    const expected = country ? '+' + getCountryCallingCode(country) : dialCode;
+    if (!/^\+[1-9]\d{0,2}$/.test(expected ?? '') || (dialCode && expected !== dialCode)) return null;
+    const international = value.replace(/^00/, '+');
+    const candidate = international.startsWith('+') || country ? international : expected + international;
+    const phone = parsePhoneNumberFromString(candidate, { defaultCountry: country || undefined, extract: false });
+    if (!phone?.isValid() || '+' + phone.countryCallingCode !== expected || (country && phone.country !== country) ||
+        (mobileOnly && !['MOBILE', 'FIXED_LINE_OR_MOBILE'].includes(phone.getType()))) return null;
+    return phone.number;
+}
+
+const registrationGroups = [
+    ['first','middle','last','birth_date'],
+    ['email','dial_code','phone_country','mobile','additional_country','additional_phone','additional_type','residence','nationality'],
+    ['street','unit','city','region','postal'],
+    ['employment','source_of_funds','purpose','tax_country']
+];
+
+export function validatePersonalProfile(body, now = new Date(), step = null) {
     const fields = {};
-    for (const name of ['first','middle','last','birth_date','email','dial_code','mobile','residence','nationality',
-        'street','unit','city','region','postal','employment','source_of_funds','purpose','tax_country']) {
+    const names = step === null ? registrationGroups.flat() : registrationGroups[step];
+    if (!names) return { field: 'step' };
+    for (const name of names) {
         const value = body?.[name] ?? '';
-        if (typeof value !== 'string' || value.length > 255 || /[\p{Cc}\u202a-\u202e\u2066-\u2069]/u.test(value)) {
-            return { field: name };
-        }
+        if (typeof value !== 'string' || value.length > 255 || /[\p{Cc}\u202a-\u202e\u2066-\u2069]/u.test(value)) return { field:name };
         fields[name] = value.trim();
     }
-    for (const field of ['first','middle','last']) {
-        if (field === 'middle' && !fields.middle) continue;
-        if (!namePattern.test(fields[field]) || [...fields[field]].length > 60) return { field };
+    if (step===0 || step===null) {
+        for (const field of ['first','middle','last']) {
+            if (field === 'middle' && !fields.middle) continue;
+            if (!namePattern.test(fields[field]) || [...fields[field]].length > 60) return { field };
+        }
+        if ([fields.first, fields.middle, fields.last].filter(Boolean).join(' ').length > 150) return { field: 'last' };
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(fields.birth_date)) return { field: 'birth_date' };
+        const birth = new Date(fields.birth_date + 'T00:00:00Z');
+        if (!Number.isFinite(+birth) || birth.toISOString().slice(0,10) !== fields.birth_date) return { field:'birth_date' };
+        const today = now.toISOString().slice(0,10);
+        const years = now.getUTCFullYear() - birth.getUTCFullYear();
+        const age = years - Number(today.slice(5) < fields.birth_date.slice(5));
+        if (age < 18 || age > 120) return { field:'birth_date' };
     }
-    if ([fields.first, fields.middle, fields.last].filter(Boolean).join(' ').length > 150) return { field: 'last' };
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(fields.birth_date)) return { field: 'birth_date' };
-    const birth = new Date(fields.birth_date + 'T00:00:00Z');
-    const threshold = new Date(now);
-    threshold.setUTCFullYear(now.getUTCFullYear()-18);
-    if (!Number.isFinite(+birth) || birth.toISOString().slice(0,10) !== fields.birth_date ||
-        birth > threshold || birth.getUTCFullYear() < now.getUTCFullYear()-120) return {field:'birth_date'};
-    fields.email = fields.email.toLowerCase();
+    if (step===1 || step===null) {
+        fields.email = fields.email.toLowerCase();
         if (
-        fields.email.length > 254 ||
-        !/^[a-z0-9_+-]+(?:\.[a-z0-9_+-]+)*@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/i.test(fields.email) ||
-        fields.email.split('@')[0].length > 64
-    ) {
-        return { field: 'email' };
+            fields.email.length > 254 ||
+            !/^[a-z0-9_+-]+(?:\.[a-z0-9_+-]+)*@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/i.test(fields.email) ||
+            fields.email.split('@')[0].length > 64
+        ) {
+            return { field: 'email' };
+        }
+        const mobile = normalizeRegistrationPhone(fields.mobile, fields.phone_country, fields.dial_code, true);
+        if (!mobile) return { field:'mobile' };
+        fields.mobile = mobile;
+        if (fields.additional_type || fields.additional_country || fields.additional_phone) {
+            if (!['mobile','home','work','other'].includes(fields.additional_type)) return { field:'additional_type' };
+            if (!isSupportedCountry(fields.additional_country)) return { field:'additional_country' };
+            const extra = normalizeRegistrationPhone(fields.additional_phone, fields.additional_country, '', fields.additional_type==='mobile');
+            if (!extra || extra===mobile) return { field:'additional_phone' };
+            fields.additional_phone = extra;
+        }
+        for (const name of ['residence','nationality']) if (!countries.test(fields[name])) return { field:name };
     }
-    if (!/^\+[1-9]\d{0,2}$/.test(fields.dial_code)) return { field: 'dial_code' };
-    if (!/^[0-9 ()-]+$/.test(fields.mobile)) return { field: 'mobile' };
-    const phone = parsePhoneNumberFromString(fields.dial_code + fields.mobile.replace(/\D/g,''));
-    if (!phone?.isValid() || '+'+phone.countryCallingCode !== fields.dial_code ||
-        !['MOBILE','FIXED_LINE_OR_MOBILE',undefined].includes(phone.getType())) return { field: 'mobile' };
-    fields.mobile = phone.number;
-    for (const name of ['residence','nationality','tax_country']) if (!countries.test(fields[name])) return { field:name };
-    for (const name of ['street','city','employment','source_of_funds','purpose']) if (!fields[name]) return { field:name };
-    if (Object.hasOwn(postalRules,fields.residence) && !postalRules[fields.residence].test(fields.postal)) return {field:'postal'};
-    if (['US','CA'].includes(fields.residence) && !fields.region) return {field:'region'};
-    if (body?.simulator_acknowledged !== true || body?.account_type !== 'personal') return { field:'simulator_acknowledged' };
+    if (step===2 || step===null) {
+        const residence = body?.residence;
+        if (typeof residence!=='string' || !countries.test(residence)) return { field:'residence' };
+        for (const name of ['street','city']) if (!fields[name]) return { field:name };
+        if (Object.hasOwn(postalRules,residence) && !postalRules[residence].test(fields.postal)) return { field:'postal' };
+        if (['US','CA'].includes(residence) && !fields.region) return { field:'region' };
+    }
+    if (step===3 || step===null) {
+        for (const name of ['employment','source_of_funds','purpose']) if (!fields[name]) return { field:name };
+        if (!countries.test(fields.tax_country)) return { field:'tax_country' };
+    }
+    if (step===null && (body?.simulator_acknowledged !== true || body?.account_type !== 'personal')) {
+        return { field:'simulator_acknowledged' };
+    }
     return { profile: fields };
 }
 

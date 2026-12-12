@@ -47,6 +47,17 @@ test('isolated Mailpit registration verifies contacts atomically and fails close
     const resetFixtureIpBudget = () => fixture("DELETE FROM public.security_throttle_buckets WHERE scope='register-ip'");
     resetFixtureIpBudget();
     const identity={...example,email:randomUUID()+'@example.invalid',mobile:'20255501'+String(randomInt(0,100)).padStart(2,'0')};
+    const uk = {...identity,step:1,phone_country:'GB',dial_code:'+44',mobile:'7700900123'};
+    const invalidUK = await request('/auth/registration/validate-step',uk);
+    assert.equal(invalidUK.status,400);
+    assert.equal((await invalidUK.json()).field,'mobile');
+    assert.equal((await request('/auth/registration/validate-step',{...uk,mobile:'+44 7400 123456'})).status,204);
+    const lookup = await request('/auth/registration/address-lookup',{country:'GB',postcode:'SW1A1AA'});
+    assert.equal(lookup.status,200);
+    const addresses = await lookup.json();
+    assert.equal(addresses.simulated,true);
+    assert.ok(addresses.addresses.some(address=>address.street==='12 Demo Crescent'));
+    resetFixtureIpBudget();
     assert.equal((await request('/auth/register',{full_name:'Direct bypass',email:identity.email,password})).status,403);
     assert.equal((await request(base,{...identity,postal:'bad'})).status,400);
     const opened=await request(base,identity);

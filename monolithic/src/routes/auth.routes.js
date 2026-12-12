@@ -4,10 +4,9 @@ import pool from '../config/database.js';
 import bcrypt from 'bcrypt';
 import { generateTotpEnrollment, hashTransactionPin, readAuthFactors, verifyTotp } from '../services/auth-factors.service.js';
 import registrationRouter, { completeRegistration } from './registration.routes.js';
-import { authThrottle, privilegedFixturesEnabled } from '../middleware/auth-throttle.js';
+import { authThrottle } from '../middleware/auth-throttle.js';
 
 import {
-    register,
     login,
     recoverMfa,
     resetPassword,
@@ -22,8 +21,7 @@ const router = express.Router();
 
 // Public routes
 router.use('/registration', registrationRouter);
-router.post('/register', authThrottle({ scope: 'register-ip', key: req => req.ip }), (req,res) =>
-    privilegedFixturesEnabled() && !req.body?.challenge ? register(req,res) : completeRegistration(req,res));
+router.post('/register', authThrottle({ scope: 'register-ip', key: req => req.ip }), completeRegistration);
 const loginThrottle = [
     authThrottle({ scope: 'login-ip', key: req => req.ip }),
     authThrottle({ scope: 'login-account', key: req =>

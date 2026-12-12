@@ -1,3 +1,4 @@
+import { createSyntheticUser } from '../fixtures/privileged-user.fixture.js';
 import assert from 'node:assert/strict';
 import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { once } from 'node:events';
@@ -56,10 +57,10 @@ test('owned receipts, remittance quotation and session controls', {
         };
         const register = async () => {
             const credentials = { email: `day7-${randomUUID()}@example.invalid`, password: randomUUID() };
-            const result = await request('/auth/register', {
-                method: 'POST', body: { ...credentials, full_name: 'Synthetic Day 7 Customer' }, status: 201
+            const user = await createSyntheticUser(process.env.DB_NAME, {
+                ...credentials, full_name:'Synthetic Day 7 Customer'
             });
-            return { id: result.user.id, credentials };
+            return { id:user.id, credentials };
         };
         const login = async customer => (await request('/auth/login', {
             method: 'POST', body: customer.credentials
@@ -585,6 +586,7 @@ test('owned receipts, remittance quotation and session controls', {
             console.log('Mixed ledger verified', label, 'winner', products[winner]);
         }
 
+        const factorUser = await register();
         process.env.FINTRANS_ALLOW_PRIVILEGED_FIXTURES = 'false';
         const badEmail = `limit-${randomUUID()}@example.invalid`;
         for (let attempt = 0; attempt < 9; attempt++) {
@@ -594,7 +596,6 @@ test('owned receipts, remittance quotation and session controls', {
         await request('/auth/logout', { token, method: 'POST', status: 204 });
         await request('/auth/me', { token, status: 401 });
 
-        const factorUser = await register();
         const initial = await login(factorUser);
         await request('/accounts', { token: initial, status: 403 });
         const enrollment = await request('/auth/mfa/enrollment', { token: initial, method: 'POST',

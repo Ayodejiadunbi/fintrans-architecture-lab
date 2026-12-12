@@ -6,7 +6,7 @@
 // Import Node.js testing and assertion functions.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { changeSyntheticUserRole, verifySyntheticCustomer } from '../fixtures/privileged-user.fixture.js';
+import { changeSyntheticUserRole, createSyntheticUser, verifySyntheticCustomer } from '../fixtures/privileged-user.fixture.js';
 
 // Define the permitted test database.
 // Define the only databases permitted for automated testing.
@@ -195,28 +195,13 @@ async function createTestCustomer({
     const email = `${prefix}${randomUUID()}@example.com`;
     const password = randomBytes(24).toString('hex');
 
-    // Register the synthetic customer through the API.
-    const registration = await request('/api/auth/register', {
-        method: 'POST',
-        body: JSON.stringify({
-            full_name: 'FinTrans Integration Test Customer',
-            email,
-            password
-        })
+    const user = await createSyntheticUser(TEST_DATABASE, {
+        full_name:'FinTrans Integration Test Customer', email, password
     });
-
-    // Confirm successful customer registration.
-    assert.equal(registration.status, 201);
-    assert.ok(registration.body.user.id);
-
-    // Ensure the password hash is not exposed.
-    assert.equal(
-        registration.body.user.password_hash,
-        undefined
-    );
+    assert.ok(user.id);
 
     if (eligible) {
-        await verifySyntheticCustomer(TEST_DATABASE, registration.body.user.id, email, riskLevel);
+        await verifySyntheticCustomer(TEST_DATABASE, user.id, email, riskLevel);
     }
 
     // Authenticate using the registered credentials.
@@ -232,7 +217,7 @@ async function createTestCustomer({
 
     // Return the authenticated customer's identity.
     return {
-        id: registration.body.user.id,
+        id: user.id,
         token: login.body.token
     };
 }
@@ -240,7 +225,7 @@ async function createTestCustomer({
 /**
  * Verify registration, login and authenticated identity.
  */
-test('Customer registration and authentication succeed', async () => {
+test('Synthetic customer fixture and authentication succeed', async () => {
     const customer = await createTestCustomer();
 
     // Access the protected customer identity endpoint.
@@ -1238,20 +1223,9 @@ async function createTestAdministrator() {
     const email = `admin-${randomUUID()}@example.com`;
     const password = randomBytes(24).toString('hex');
 
-    // Register the test user through the existing API.
-    const registration = await request('/api/auth/register', {
-        method: 'POST',
-        body: JSON.stringify({
-            full_name: 'FinTrans Test Administrator',
-            email,
-            password
-        })
+    const { id:userId } = await createSyntheticUser(TEST_DATABASE, {
+        full_name:'FinTrans Test Administrator', email, password
     });
-
-    // Confirm successful registration.
-    assert.equal(registration.status, 201);
-
-    const userId = registration.body.user.id;
 
     // Promote the synthetic user directly in the test database.
     // This operation must never become a public API endpoint.

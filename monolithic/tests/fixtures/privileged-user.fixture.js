@@ -7,6 +7,7 @@
 
 import assert from 'node:assert/strict';
 import pg from 'pg';
+import bcrypt from 'bcrypt';
 
 const { Client } = pg;
 
@@ -101,6 +102,22 @@ export async function verifySyntheticCustomer(database, userId, email, riskLevel
         );
 
         assert.equal(result.rowCount, 1);
+    });
+}
+
+export async function createSyntheticUser(database, { full_name, email, password }) {
+    assert.match(email, /^(?:(?:test(?:-account-ledger)?-|admin-)[0-9a-f-]+@example\.com|(?:acceptance|onboarding|day7)-[0-9a-f-]+@example\.invalid)$/);
+    assert.ok([
+        'FinTrans Integration Test Customer', 'FinTrans Test Administrator', 'Synthetic Day 7 Customer',
+        'Synthetic Acceptance Customer', 'Synthetic onboarding fixture'
+    ].includes(full_name));
+    assert.ok(typeof password === 'string' && Buffer.byteLength(password) <= 72 && password.length >= 12);
+
+    return withPrivilegedTestClient(database, async client => {
+        const { rows:[user] } = await client.query(
+            'INSERT INTO public.users(full_name,email,password_hash) VALUES ($1,$2,$3) RETURNING id,full_name,email,role',
+            [full_name, email, await bcrypt.hash(password,12)]);
+        return user;
     });
 }
 

@@ -1,3 +1,4 @@
+import { createSyntheticUser } from '../fixtures/privileged-user.fixture.js';
 import assert from 'node:assert/strict';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { once } from 'node:events';
@@ -47,8 +48,7 @@ test('platform, merchant postings and card controls enforce ownership and financ
 
         async function customer() {
             const credentials = { email: `acceptance-${randomUUID()}@example.invalid`, password: randomUUID() };
-            const { user } = await request('/auth/register', { method: 'POST', body: {
-                ...credentials, full_name: 'Synthetic Acceptance Customer' }, status: 201 });
+            const user = await createSyntheticUser(database, { ...credentials, full_name:'Synthetic Acceptance Customer' });
             await owner.query(`UPDATE public.customer_regulatory_profiles
                 SET residence_country_code = 'GB', nationality_country_code = 'GB', risk_level = 'low',
                     kyc_status = 'verified', aml_status = 'cleared', kyc_verified_at = now() - interval '1 day',
@@ -61,9 +61,8 @@ test('platform, merchant postings and card controls enforce ownership and financ
 
         const candidate = { email: `onboarding-${randomUUID()}@example.invalid`, password: randomUUID(),
             full_name: 'Synthetic onboarding fixture' };
-        const { user: applicant } = await request('/auth/register', { method: 'POST', body: candidate, status: 201 });
-        await request('/auth/register', { method: 'POST', body: candidate, status: 409 });
-        await request('/auth/register', { method: 'POST', body: { ...candidate, password: 'short' }, status: 400 });
+        const applicant = await createSyntheticUser(database,candidate);
+        await request('/auth/register', { method:'POST', body:candidate, status:403 });
         await request('/auth/onboarding', { status: 401 });
         const { token: applicantToken } = await request('/auth/login', { method: 'POST', body: candidate });
         const submission = { residence: 'GB', nationality: 'FR', preferred_name: 'Élodie',

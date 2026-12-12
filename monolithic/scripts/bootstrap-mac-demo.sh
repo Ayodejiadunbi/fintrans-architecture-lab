@@ -43,7 +43,7 @@ SQL
 # The base manifest uses \ir to resolve the ledger migrations beside itself.
 docker cp "$repository/monolithic/database/migrations" "$container:/tmp/fintrans-migrations"
 sql -f /tmp/fintrans-migrations/apply_ledger_migrations.sql >/dev/null
-for file in "$repository"/monolithic/database/migrations/00[89]_*.sql "$repository"/monolithic/database/migrations/0[1-4][0-9]_*.sql; do
+for file in "$repository"/monolithic/database/migrations/00[89]_*.sql "$repository"/monolithic/database/migrations/0[1-5][0-9]_*.sql; do
     case "$(basename "$file")" in
         012_*)
             sql >/dev/null <<'SQL'

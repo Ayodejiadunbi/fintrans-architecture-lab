@@ -42,6 +42,284 @@
     }
   },
   "paths": {
+    "/security/login-history": {
+      "get": {
+        "summary": "Read up to 25 scoped session issue records and revocation states",
+        "responses": {
+          "200": { "description": "Authenticated customer's recent session records" },
+          "401": { "description": "Authentication required" }
+        }
+      }
+    },
+    "/auth/registration/countries": {
+      "get": {
+        "summary": "Read active registration countries and territories",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Reference list"
+          },
+          "429": {
+            "description": "Rate limited"
+          }
+        }
+      }
+    },
+    "/auth/registration/drafts": {
+      "post": {
+        "summary": "Validate and store an encrypted simulated personal registration draft",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "account_type",
+                  "first",
+                  "last",
+                  "birth_date",
+                  "email",
+                  "dial_code",
+                  "mobile",
+                  "residence",
+                  "nationality",
+                  "street",
+                  "city",
+                  "employment",
+                  "source_of_funds",
+                  "purpose",
+                  "tax_country",
+                  "simulator_acknowledged"
+                ],
+                "properties": {
+                  "account_type": {
+                    "type": "string",
+                    "enum": [
+                      "personal"
+                    ]
+                  },
+                  "first": {
+                    "type": "string"
+                  },
+                  "middle": {
+                    "type": "string"
+                  },
+                  "last": {
+                    "type": "string"
+                  },
+                  "birth_date": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "email": {
+                    "type": "string",
+                    "format": "email"
+                  },
+                  "dial_code": {
+                    "type": "string"
+                  },
+                  "mobile": {
+                    "type": "string"
+                  },
+                  "residence": {
+                    "type": "string"
+                  },
+                  "nationality": {
+                    "type": "string"
+                  },
+                  "street": {
+                    "type": "string"
+                  },
+                  "unit": {
+                    "type": "string"
+                  },
+                  "city": {
+                    "type": "string"
+                  },
+                  "region": {
+                    "type": "string"
+                  },
+                  "postal": {
+                    "type": "string"
+                  },
+                  "employment": {
+                    "type": "string"
+                  },
+                  "source_of_funds": {
+                    "type": "string"
+                  },
+                  "purpose": {
+                    "type": "string"
+                  },
+                  "tax_country": {
+                    "type": "string"
+                  },
+                  "simulator_acknowledged": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "responses": {
+          "201": {
+            "description": "Opaque draft id"
+          },
+          "400": {
+            "description": "Invalid field"
+          },
+          "429": {
+            "description": "Rate limited"
+          }
+        }
+      }
+    },
+    "/auth/registration/drafts/{id}": {
+      "get": {
+        "summary": "Resume verified-contact progress without returning personal fields",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Email and mobile verification flags"
+          },
+          "404": {
+            "description": "Draft unavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/auth/registration/drafts/{id}/{channel}/send": {
+      "post": {
+        "summary": "Send a simulated contact verification code",
+        "security": [],
+        "responses": {
+          "202": {
+            "description": "Request received"
+          },
+          "429": {
+            "description": "Cooldown or contact budget"
+          },
+          "503": {
+            "description": "Delivery unavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "channel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "email",
+                "mobile"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "/auth/registration/drafts/{id}/{channel}/verify": {
+      "post": {
+        "summary": "Verify once and consume a simulated contact challenge",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "code"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "pattern": "^[0-9]{6}$"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "responses": {
+          "204": {
+            "description": "Verified"
+          },
+          "400": {
+            "description": "Rejected"
+          },
+          "429": {
+            "description": "Rate limited"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "channel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "email",
+                "mobile"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "/auth/password/change": {
+      "post": {
+        "summary": "Change the password using the existing password and fresh authenticator evidence",
+        "responses": {
+          "204": {
+            "description": "Changed and sessions revoked"
+          },
+          "400": {
+            "description": "Invalid password fields"
+          },
+          "403": {
+            "description": "Fresh authentication failed"
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "summary": "Database health",
@@ -1279,31 +1557,22 @@
     },
     "/auth/register": {
       "post": {
-        "summary": "Register",
+        "summary": "Complete a personal registration after both contact verifications",
         "tags": [
           "Sessions"
         ],
         "responses": {
-          "201": {
-            "description": "Successful response"
+          "202": {
+            "description": "Continue to sign in"
           },
           "400": {
-            "$ref": "#/components/responses/Error400"
-          },
-          "401": {
-            "$ref": "#/components/responses/Error401"
+            "description": "Invalid password"
           },
           "403": {
-            "$ref": "#/components/responses/Error403"
-          },
-          "404": {
-            "$ref": "#/components/responses/Error404"
-          },
-          "409": {
-            "$ref": "#/components/responses/Error409"
+            "description": "Verified contacts required"
           },
           "429": {
-            "description": "Authentication rate limit"
+            "description": "Rate limited"
           }
         },
         "security": [],
@@ -1314,21 +1583,22 @@
               "schema": {
                 "type": "object",
                 "required": [
-                  "email",
+                  "challenge",
                   "password",
-                  "full_name"
+                  "confirm_password"
                 ],
                 "properties": {
-                  "email": {
+                  "challenge": {
                     "type": "string",
-                    "format": "email"
+                    "format": "uuid"
                   },
                   "password": {
                     "type": "string",
-                    "writeOnly": true
+                    "format": "password"
                   },
-                  "full_name": {
-                    "type": "string"
+                  "confirm_password": {
+                    "type": "string",
+                    "format": "password"
                   }
                 }
               }
@@ -2763,22 +3033,21 @@
                 "required": [
                   "email",
                   "reset_code",
-                  "new_password"
+                  "new_password",
+                  "confirm_password"
                 ],
                 "properties": {
                   "email": {
-                    "type": "string",
-                    "format": "email"
+                    "type": "string"
                   },
                   "reset_code": {
-                    "type": "string",
-                    "pattern": "^[0-9a-f]{64}$",
-                    "writeOnly": true
+                    "type": "string"
                   },
                   "new_password": {
-                    "type": "string",
-                    "minLength": 12,
-                    "writeOnly": true
+                    "type": "string"
+                  },
+                  "confirm_password": {
+                    "type": "string"
                   }
                 }
               }

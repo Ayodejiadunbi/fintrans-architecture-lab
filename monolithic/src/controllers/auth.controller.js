@@ -1,3 +1,5 @@
+import { passwordAllowed } from '../services/password-policy.js';
+import { findUserByEmail } from '../models/user.model.js';
 import pool from '../config/database.js';
 
 import {
@@ -154,15 +156,23 @@ export const recoverMfa = async (req, res, next) => {
 };
 
 export const resetPassword = async (req, res, next) => {
-    const { email, reset_code: code, new_password: password } = req.body ?? {};
+    const { email, reset_code: code, new_password: password, confirm_password: confirmation } = req.body ?? {};
     if (typeof email !== 'string' || !email.trim() || email.length > 255 ||
-        typeof password !== 'string' || password.length < 12 || Buffer.byteLength(password) > 72 ||
+        typeof password !== 'string' || password!==confirmation || password.length < 12 || Buffer.byteLength(password) > 72 ||
         typeof code !== 'string' || !/^[0-9a-f]{64}$/.test(code)) {
         return res.status(400).json({ message: 'Email, reset code and a valid replacement password are required' });
     }
 
     try {
-        if (!await resetReviewedPassword(email.trim().toLowerCase(), code, password)) {
+        const normalizedEmail = email.trim().toLowerCase();
+        if (!passwordAllowed(password,{ email:normalizedEmail })) {
+            return res.status(400).json({ message: 'Replacement password does not meet the password policy' });
+        }
+        const customer = await findUserByEmail(normalizedEmail);
+        const names = customer?.full_name?.trim().split(/\s+/) ?? [];
+        // Preserve the generic verification rejection for a name-based mismatch.
+        if (!passwordAllowed(password,{ email:normalizedEmail, first:names[0], last:names.at(-1) }) ||
+            !await resetReviewedPassword(normalizedEmail, code, password)) {
             return res.status(401).json({ message: 'Password recovery verification failed' });
         }
         res.set('Cache-Control', 'no-store').sendStatus(204);

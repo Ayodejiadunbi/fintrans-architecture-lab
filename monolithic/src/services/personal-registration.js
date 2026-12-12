@@ -1,0 +1,99 @@
+import { createCipheriv, createDecipheriv, createHmac, randomBytes, randomInt } from 'node:crypto';
+import nodemailer from 'nodemailer';
+import { parsePhoneNumberFromString } from 'libphonenumber-js/max';
+
+export const registrationId = value => typeof value === 'string' &&
+    /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(value);
+export const channelValid = value => value === 'email' || value === 'mobile';
+const countries = /^[A-Z]{2}$/;
+const namePattern = /^[\p{L}\p{M}]+(?:[\p{Zs}'’\p{Pd}][\p{L}\p{M}]+)*$/u;
+const postalRules = {
+    GB: /^(?:GIR ?0AA|[A-Z]{1,2}\d[A-Z\d]? ?\d[A-Z]{2})$/i,
+    US: /^\d{5}(?:-\d{4})?$/,
+    CA: /^[A-Z]\d[A-Z] ?\d[A-Z]\d$/i
+};
+function key(label) {
+    const root = process.env.REGISTRATION_SECRET;
+    if (!/^[0-9a-f]{64}$/i.test(root ?? '')) throw Object.assign(new Error('Registration unavailable'), { statusCode: 503 });
+    return createHmac('sha256', Buffer.from(root, 'hex')).update(label).digest();
+}
+
+export const codeDigest = (id, channel, code) => createHmac('sha256', key('code-v1'))
+    .update(JSON.stringify([id, channel, code])).digest('hex');
+export const phoneDigest = phone => createHmac('sha256', key('phone-v1')).update(phone).digest('hex');
+export const generateCode = () => String(randomInt(0, 1000000)).padStart(6, '0');
+
+export function sealProfile(id, profile) {
+    const iv = randomBytes(12);
+    const cipher = createCipheriv('aes-256-gcm', key('draft-v1'), iv);
+    cipher.setAAD(Buffer.from(id));
+    const encrypted = Buffer.concat([cipher.update(JSON.stringify(profile),'utf8'), cipher.final()]);
+    return Buffer.concat([iv, cipher.getAuthTag(), encrypted]).toString('base64url');
+}
+
+export function openProfile(id, sealed) {
+    const data = Buffer.from(sealed, 'base64url');
+    const decipher = createDecipheriv('aes-256-gcm', key('draft-v1'), data.subarray(0,12));
+    decipher.setAAD(Buffer.from(id));
+    decipher.setAuthTag(data.subarray(12,28));
+    return JSON.parse(Buffer.concat([decipher.update(data.subarray(28)),decipher.final()]).toString('utf8'));
+}
+
+export function validatePersonalProfile(body, now = new Date()) {
+    const fields = {};
+    for (const name of ['first','middle','last','birth_date','email','dial_code','mobile','residence','nationality',
+        'street','unit','city','region','postal','employment','source_of_funds','purpose','tax_country']) {
+        const value = body?.[name] ?? '';
+        if (typeof value !== 'string' || value.length > 255 || /[\p{Cc}\u202a-\u202e\u2066-\u2069]/u.test(value)) {
+            return { field: name };
+        }
+        fields[name] = value.trim();
+    }
+    for (const field of ['first','middle','last']) {
+        if (field === 'middle' && !fields.middle) continue;
+        if (!namePattern.test(fields[field]) || [...fields[field]].length > 60) return { field };
+    }
+    if ([fields.first, fields.middle, fields.last].filter(Boolean).join(' ').length > 150) return { field: 'last' };
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(fields.birth_date)) return { field: 'birth_date' };
+    const birth = new Date(fields.birth_date + 'T00:00:00Z');
+    const threshold = new Date(now);
+    threshold.setUTCFullYear(now.getUTCFullYear()-18);
+    if (!Number.isFinite(+birth) || birth.toISOString().slice(0,10) !== fields.birth_date ||
+        birth > threshold || birth.getUTCFullYear() < now.getUTCFullYear()-120) return {field:'birth_date'};
+    fields.email = fields.email.toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fields.email)) return { field: 'email' };
+    if (!/^\+[1-9]\d{0,2}$/.test(fields.dial_code)) return { field: 'dial_code' };
+    if (!/^[0-9 ()-]+$/.test(fields.mobile)) return { field: 'mobile' };
+    const phone = parsePhoneNumberFromString(fields.dial_code + fields.mobile.replace(/\D/g,''));
+    if (!phone?.isValid() || '+'+phone.countryCallingCode !== fields.dial_code ||
+        !['MOBILE','FIXED_LINE_OR_MOBILE',undefined].includes(phone.getType())) return { field: 'mobile' };
+    fields.mobile = phone.number;
+    for (const name of ['residence','nationality','tax_country']) if (!countries.test(fields[name])) return { field:name };
+    for (const name of ['street','city','employment','source_of_funds','purpose']) if (!fields[name]) return { field:name };
+    if (Object.hasOwn(postalRules,fields.residence) && !postalRules[fields.residence].test(fields.postal)) return {field:'postal'};
+    if (['US','CA'].includes(fields.residence) && !fields.region) return {field:'region'};
+    if (body?.simulator_acknowledged !== true || body?.account_type !== 'personal') return { field:'simulator_acknowledged' };
+    return { profile: fields };
+}
+
+let mailpitTransport;
+
+export async function deliverRegistrationCode(channel, profile, code) {
+    const mobileMailbox = process.env.REGISTRATION_SIMULATED_MOBILE_MAILBOX;
+    const port = Number(process.env.REGISTRATION_MAILPIT_PORT);
+    // The development adapter can connect only to a loopback SMTP listener.
+    if (process.env.NODE_ENV === 'production' || !Number.isInteger(port) || port < 1024 || port > 65535 ||
+        !/^[a-z0-9._-]+@example\.invalid$/i.test(mobileMailbox ?? '')) {
+        throw Object.assign(new Error('Registration delivery unavailable'), { statusCode:503 });
+    }
+    mailpitTransport ??= nodemailer.createTransport({
+        host: '127.0.0.1', port, secure: false, ignoreTLS: true, pool: true, maxConnections: 1, maxRequeues: 0,
+        connectionTimeout: 8000, greetingTimeout: 8000, socketTimeout: 10000
+    });
+    await mailpitTransport.sendMail({
+        from: 'FinTrans Simulator <verification@example.invalid>',
+        to: channel === 'mobile' ? mobileMailbox : profile.email,
+        subject: channel === 'mobile' ? 'FinTrans simulated mobile verification' : 'FinTrans email verification',
+        text: `Your FinTrans verification code is ${code}. It expires in 10 minutes.`
+    });
+}

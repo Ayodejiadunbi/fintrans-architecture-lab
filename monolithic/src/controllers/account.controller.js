@@ -65,6 +65,9 @@ const isValidUUID = (id) => {
  * @returns {Object} HTTP JSON response.
  */
 const handleAccountError = (res, error) => {
+    if (error.code === 'RA001') {
+        return res.status(403).json({ message: 'Account opening requires completed security setup and regulatory approval' });
+    }
 
     // Define application errors that can safely
     // be communicated to the customer.

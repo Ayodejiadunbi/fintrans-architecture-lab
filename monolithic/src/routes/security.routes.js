@@ -7,6 +7,10 @@ import { authenticate } from '../middleware/auth.middleware.js';
 const router = express.Router();
 const uuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
 router.use(authenticate);
+router.get('/login-history', async (req,res) => {
+    const { rows } = await pool.query('SELECT * FROM public.list_security_login_history($1)',[req.user.sub]);
+    res.set('Cache-Control','private, no-store').json({ events:rows });
+});
 router.get('/sessions', async (req, res, next) => {
     try {
         const { rows } = await pool.query('SELECT * FROM public.list_security_sessions($1)', [req.user.sub]);

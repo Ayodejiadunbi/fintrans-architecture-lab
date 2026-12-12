@@ -549,7 +549,9 @@ test('platform, merchant postings and card controls enforce ownership and financ
         const resetCode = randomBytes(32).toString('hex');
         const resetDigest = createHash('sha256').update(resetCode).digest('hex');
         const review = randomUUID();
-        const resetBody = { email: payer.credentials.email, reset_code: resetCode, new_password: randomUUID() };
+        const newPassword = 'N!'+randomUUID();
+        const resetBody = { email: payer.credentials.email, reset_code: resetCode,
+            new_password: newPassword, confirm_password: newPassword };
         await request('/auth/password/reset', { method: 'POST', body: resetBody, status: 401 });
         const startRecovery = () => request('/auth/recovery/requests', { method: 'POST', status: 202,
             body: { email: payer.credentials.email, kind: 'password' } });

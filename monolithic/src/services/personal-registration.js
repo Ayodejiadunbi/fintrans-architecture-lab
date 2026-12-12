@@ -61,7 +61,13 @@ export function validatePersonalProfile(body, now = new Date()) {
     if (!Number.isFinite(+birth) || birth.toISOString().slice(0,10) !== fields.birth_date ||
         birth > threshold || birth.getUTCFullYear() < now.getUTCFullYear()-120) return {field:'birth_date'};
     fields.email = fields.email.toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fields.email)) return { field: 'email' };
+        if (
+        fields.email.length > 254 ||
+        !/^[a-z0-9_+-]+(?:\.[a-z0-9_+-]+)*@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/i.test(fields.email) ||
+        fields.email.split('@')[0].length > 64
+    ) {
+        return { field: 'email' };
+    }
     if (!/^\+[1-9]\d{0,2}$/.test(fields.dial_code)) return { field: 'dial_code' };
     if (!/^[0-9 ()-]+$/.test(fields.mobile)) return { field: 'mobile' };
     const phone = parsePhoneNumberFromString(fields.dial_code + fields.mobile.replace(/\D/g,''));
@@ -87,9 +93,19 @@ export async function deliverRegistrationCode(channel, profile, code) {
         throw Object.assign(new Error('Registration delivery unavailable'), { statusCode:503 });
     }
     mailpitTransport ??= nodemailer.createTransport({
-        host: '127.0.0.1', port, secure: false, ignoreTLS: true, pool: true, maxConnections: 1, maxRequeues: 0,
-        connectionTimeout: 8000, greetingTimeout: 8000, socketTimeout: 10000
-    });
+    host: '127.0.0.1',
+    port,
+    secure: false,
+    ignoreTLS: true,
+    pool: true,
+    maxConnections: 1,
+    maxRequeues: 0,
+    connectionTimeout: 8000,
+    greetingTimeout: 8000,
+    socketTimeout: 10000,
+    disableFileAccess: true,
+    disableUrlAccess: true
+});
     await mailpitTransport.sendMail({
         from: 'FinTrans Simulator <verification@example.invalid>',
         to: channel === 'mobile' ? mobileMailbox : profile.email,

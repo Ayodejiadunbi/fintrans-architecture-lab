@@ -31,3 +31,59 @@ test('rejects weak, breached-list, email-based and normalised name-based passwor
     assert.equal(passwordAllowed('Violet!Cedar874',syntheticProfile),true);
     assert.equal(passwordAllowed('Ng#Violet874Tree',{last:'Ng'}),true);
 });
+
+test('rejects malformed email addresses and recipient injection', () => {
+    const today = new Date('2026-12-12T00:00:00Z');
+
+    const invalidEmails = [
+        'first@example.invalid,second@example.invalid',
+        'first@example.invalid;second@example.invalid',
+        'first..last@example.invalid',
+        '.first@example.invalid',
+        'first.@example.invalid',
+        'first@example..invalid',
+        'first@-example.invalid',
+        'first@example-.invalid',
+        'first@example',
+        'first(comment)@example.invalid',
+        'Name <first@example.invalid>',
+        'first@example.invalid\r\nBcc: second@example.invalid',
+        'a'.repeat(65) + '@example.invalid',
+        'a@' + 'b'.repeat(250) + '.invalid'
+    ];
+
+    for (const email of invalidEmails) {
+        assert.equal(
+            validatePersonalProfile(
+                { ...syntheticProfile, email },
+                today
+            ).field,
+            'email',
+            `Expected rejection: ${JSON.stringify(email)}`
+        );
+    }
+});
+
+test('accepts valid single-recipient email addresses', () => {
+    const today = new Date('2026-12-12T00:00:00Z');
+
+    const validEmails = [
+        'first@example.invalid',
+        'first.last@example.invalid',
+        'first+registration@example.invalid',
+        'first_last@example.invalid',
+        'first-last@example.invalid',
+        'first@sub.example.invalid',
+        'FIRST@EXAMPLE.INVALID'
+    ];
+
+    for (const email of validEmails) {
+        const result = validatePersonalProfile(
+            { ...syntheticProfile, email },
+            today
+        );
+
+        assert.equal(result.field, undefined);
+        assert.equal(result.profile.email, email.toLowerCase());
+    }
+});

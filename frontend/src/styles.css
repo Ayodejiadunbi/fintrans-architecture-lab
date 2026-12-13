@@ -47,9 +47,36 @@ button:disabled { cursor: wait; opacity: .62; }
 .sidebar .security-links { border-top: 1px solid #dacced; margin: 5px 6px 0; padding-top: 7px; }
 .dashboard-grid { display: grid; grid-template-columns: minmax(0, 2.55fr) minmax(210px, 1fr); gap: 15px; }
 .primary-column, .right-column, .view-stack { display: grid; align-content: start; gap: 13px; min-width: 0; }
-.mission-banner { position: relative; display: flex; align-items: center; min-height: 188px; overflow: hidden; border-radius: 21px; background: linear-gradient(130deg, #fdfaff, #e8d7fb); box-shadow: var(--shadow); }
-.mission-banner img { position: absolute; inset: 0 0 0 auto; width: 58%; height: 100%; object-fit: cover; object-position: center; }
-.mission-copy { position: relative; width: 48%; padding: 16px 0 16px 24px; }
+.mission-banner {
+    position: relative;
+    display: flex;
+    align-items: center;
+    isolation: isolate;
+    min-height: 188px;
+    overflow: hidden;
+    border-radius: 21px;
+    background:
+        radial-gradient(ellipse at 85% 75%, #b78af5 0%, transparent 55%),
+        linear-gradient(115deg, #fdfaff 0%, #eee2fc 45%, #ac79ef 100%);
+    box-shadow: var(--shadow);
+}
+
+.mission-banner img {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 55%;
+    height: 100%;
+    object-fit: contain;
+    object-position: right center;
+    pointer-events: none;
+}
+.mission-copy {
+    position: relative;
+    z-index: 1;
+    width: 48%;
+    padding: 16px 0 16px 24px;
+    color: #241044;
+}
 .mission-copy h1 { font-weight: 850; font-size: clamp(23px, 2.48vw, 41px); letter-spacing: -.055em; line-height: 1.03; }
 .mission-copy h1 span { color: var(--purple); }
 .mission-copy p { margin: 8px 0; font-size: clamp(12px, 1.08vw, 17px); line-height: 1.27; }
@@ -96,6 +123,36 @@ button:disabled { cursor: wait; opacity: .62; }
 .assistant-body img { width: 35%; max-width: 95px; mix-blend-mode: multiply; }
 .primary-button { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 9px 15px; border-radius: 999px; font-weight: 750; }
 .assistant-panel .primary-button { margin-top: 12px; }
+/* Expanded desktop AI assistant panel */
+@media (min-width: 1200px) {
+    .assistant-panel {
+        min-height: 300px;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .assistant-body {
+        flex: 1;
+        flex-direction: column;
+        justify-content: center;
+        text-align: center;
+        gap: 12px;
+    }
+
+    .assistant-body img {
+        width: 65%;
+        max-width: 155px;
+    }
+
+    .assistant-body p {
+        font-size: 14px;
+        line-height: 1.5;
+    }
+
+    .assistant-panel .primary-button {
+        margin-top: 16px;
+    }
+}
 .currency-list { display: flex; flex-wrap: wrap; gap: 6px; }
 .currency-list li { background: #f5ebfc; padding: 5px 12px; border-radius: 99px; font-weight: 750; font-size: 13px; }
 .single-view { max-width: 860px; display: grid; gap: 14px; }
@@ -144,10 +201,98 @@ button:disabled { cursor: wait; opacity: .62; }
     .mobile-nav .mobile-ai > span { color: #fff; border-radius: 999px; background: linear-gradient(#bf49ed,#6a059e); padding: 6px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; } }
-.sidebar-promo { margin-top: 21px; display: flex; align-items: center; gap: 10px; padding: 12px 8px; border-radius: 16px; background: linear-gradient(135deg, #f8effd, #e9d6f7); }
-.sidebar-promo img { width: 38%; mix-blend-mode: multiply; }
-.sidebar-promo strong { display: block; font-size: clamp(14px, 1.8vw, 24px); line-height: 1.04; font-weight: 850; letter-spacing: -.045em; }
-.sidebar-promo p { margin-top: 6px; font-size: 11px; line-height: 1.2; }
+
+/* Mobile application promotion */
+.sidebar-promo {
+    margin-top: 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    padding: 12px;
+    border-radius: 16px;
+    background: linear-gradient(145deg, #faf5ff, #e5d2fa);
+    border: 1px solid #e8d8f7;
+}
+
+.promo-content {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+}
+
+.sidebar-promo img {
+    width: 38%;
+    height: auto;
+    flex-shrink: 0;
+    object-fit: contain;
+    mix-blend-mode: multiply;
+}
+
+.promo-copy {
+    flex: 1;
+    min-width: 0;
+}
+
+.promo-coming-soon {
+    display: inline-block;
+    margin-bottom: 7px;
+    padding: 4px 7px;
+    border-radius: 6px;
+    background: #ead9fa;
+    color: #7020b5;
+    font-size: 8px;
+    font-weight: 800;
+    letter-spacing: .06em;
+}
+
+.sidebar-promo strong {
+    display: block;
+    color: #291044;
+    font-size: clamp(14px, 1.25vw, 19px);
+    line-height: 1.12;
+    font-weight: 850;
+    letter-spacing: -.035em;
+}
+
+.sidebar-promo p {
+    margin-top: 7px;
+    color: #685675;
+    font-size: 10px;
+    line-height: 1.4;
+}
+
+.promo-stores {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.promo-store {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 8px 3px;
+    border-radius: 8px;
+    background: #17131d;
+    color: #fff;
+    text-align: center;
+}
+
+.promo-store small {
+    font-size: 7px;
+    line-height: 1.2;
+    color: #ddd5e5;
+}
+
+.promo-store b {
+    margin-top: 3px;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
 .spending-body { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .spending-body ul { flex: 1; min-width: 115px; }
 .donut { width: 108px; aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; flex: none; }

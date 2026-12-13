@@ -15,7 +15,7 @@ import { CardsControls, ConfirmedAction, ConnectWorkflows, Exchange, PayCapture,
 import { spendingChart } from './spending.mjs';
 import promoPhone from './assets/promo-phone.png';
 import { applications } from './navigation.mjs';
-import artwork from './assets/worldwide-connectivity.png';
+import artwork from './assets/fintrans-globe-transparent.png';
 import { BrandIdentity } from './Brand.jsx';
 import assistant from './assets/assistant.png';
 import './styles.css';
@@ -88,11 +88,40 @@ function Sidebar({ route }) {
                 <Icon size={23} /><span>{app.name}</span><ChevronRight size={16} className="nav-arrow" />
             </RouteLink>;
         })}
-        <SecurityLinks />
-    </nav><section className="sidebar-promo">
-        <img src={promoPhone} alt="" />
-        <div><strong>Take FinTrans With You</strong><p>Bank, pay and transfer securely worldwide.</p></div>
-    </section></aside>;
+         <SecurityLinks />
+    </nav>
+
+    <section className="sidebar-promo">
+        <div className="promo-content">
+            <img
+                src={promoPhone}
+                alt="FinTrans Global mobile app preview"
+            />
+
+            <div className="promo-copy">
+                <span className="promo-coming-soon">
+                    COMING SOON
+                </span>
+
+                <strong>Take FinTrans With You</strong>
+
+                <p>Bank, pay and transfer securely worldwide.</p>
+            </div>
+        </div>
+
+        <div className="promo-stores">
+            <div className="promo-store">
+                <small>Coming soon on the</small>
+                <b>App Store</b>
+            </div>
+
+            <div className="promo-store">
+                <small>Coming soon on</small>
+                <b>Google Play</b>
+            </div>
+        </div>
+    </section>
+    </aside>;
 }
 
 const bottomLinks = [

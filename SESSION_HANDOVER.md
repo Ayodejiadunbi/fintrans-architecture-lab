@@ -1251,3 +1251,7 @@ Review the incremental bundle from `b09c4b6` in a separate Mac worktree. Use the
 ## Public Supported Currencies handover
 
 Apply migration 053 after 052 before running the updated monolith. The public response is `{ currencies: [{ code, name, decimal_places }] }`, sorted by code. The runtime role remains read-only on the currency catalogue. Frontend integration is with the owner in VS Code. Gateway parity remains to be verified. Local test evidence is under `/workspace/.fintrans-evidence/public-currencies`. [Contract and verification](documentation/api/supported-currencies.md)
+
+## Day 10 public site review
+
+Import the incremental bundle based on `477fefb` into a separate Mac worktree. Preserve the original Mac `f89fae8` commit. The Cloud counterpart is `df97d85`. Run the isolated demo through migration 053, review desktop and mobile public pages, then complete synthetic sign-in and review the authenticated dashboard. Keep the separate Administration Portal design and remaining financial workflow acceptance open. [Verification and Mac setup](documentation/frontend/FINTRANS_DAY10_PUBLIC_SITE_ACCEPTANCE.md)

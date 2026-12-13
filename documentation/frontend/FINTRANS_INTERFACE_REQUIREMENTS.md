@@ -43,7 +43,7 @@ not additional applications.
 - Preserve approved mobile dashboard layouts.
 - Preserve account cards and financial service shortcuts.
 - Preserve existing FinTrans AI functionality.
-- Preserve mobile bottom navigation:
+- Keep the approved mobile dashboard destinations in the sticky top navigation:
 
   Home | Accounts | AI | Payments | More
 
@@ -139,7 +139,7 @@ interface requirements for implementation and testing.
 | UI-006 | Mobile More menu includes a dedicated Security section. |
 | UI-007 | Mobile More menu includes a dedicated Help Centre section. |
 | UI-008 | Emergency fraud reporting is easily accessible on both interfaces. |
-| UI-009 | Existing mobile bottom navigation is preserved. |
+| UI-009 | Mobile dashboard navigation stays at the top and preserves its five destinations and order. |
 | UI-010 | Approved branding and existing functionality are preserved. |
 | UI-011 | Security capabilities provide equivalent outcomes across devices. |
 | UI-012 | Customer support capabilities provide equivalent outcomes across devices. |
@@ -227,3 +227,9 @@ Follow the [approved visual references and archive index](approved-designs/READM
 ## 12. Personalised welcome
 
 Show a subtle personalised greeting above the existing Home content after authenticated entry and on return. Reuse the shared greeting component on desktop and mobile. Preserve the approved artwork, typography, palette, mission, tagline, dashboard sections and navigation. Use accessible live text and bidirectional isolation for international names. Do not show names on unauthenticated, revoked or locked screens. The customer manages greeting language, name, zone, location and celebration consent through Welcome preferences in Security Centre. [Welcome service and calendar](../api/personalised-welcome.md)
+
+## Day 10 public site and customer dashboard
+
+The public homepage has its own sticky navigation, content search, eight service introductions, Help Centre access, institutional footer and public catalogue. Preserve the approved connectivity artwork, copy, current logo and palette. Display the approved mobile dashboard destinations in the sticky top header. Keep the established desktop sidebar and the mobile Home and More shortcuts to Security Centre and Help Centre.
+
+Mount the customer dashboard only after the customer completes applicable authentication and onboarding. A private fragment on a public URL must not initiate customer API requests. Unmount the dashboard on sign-out or session expiry. Obtain public supported-currency names, codes and precision from the authoritative catalogue, and keep the public request free of customer bearer credentials. Store availability, organisation workflows and commercial activity must be described according to their actual status. [Currency contract](../api/supported-currencies.md)

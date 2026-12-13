@@ -53,3 +53,7 @@ The isolated personal wizard, resumable contact verification, Mailpit-only email
 ## Shared Supported Currencies API
 
 Verified in the monolith. Unauthenticated callers can read the active 24-currency catalogue through a rate-limited metadata endpoint. Financial eligibility remains governed by the existing controls. Frontend integration and gateway parity remain open. [API contract](../api/supported-currencies.md)
+
+## Day 10 public site and customer dashboard
+
+Verified the separate public homepage, active catalogue, public search and authenticated dashboard entry through synthetic registration, MFA and PIN. Browser navigation reached all eight approved destinations at the existing degree of functional completion. The mobile top navigation keeps the five approved destinations in order. Owner visual review, remaining financial workflows and gateway parity remain open. [Public site acceptance](../frontend/FINTRANS_DAY10_PUBLIC_SITE_ACCEPTANCE.md)

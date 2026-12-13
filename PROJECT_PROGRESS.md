@@ -1138,3 +1138,7 @@ Reproduced the UK reserved-number rejection, fixed country-aware telephone parsi
 ## Public Supported Currencies API
 
 The monolith exposes the 24 active database currencies through unauthenticated `GET /api/public/currencies`. Migration 053 adds a dedicated shared rate-limit budget and preserves existing catalogue permissions. The HTTP contract and nine existing security/registration tests passed. The seeded database passed all 72 precision/deposit checks and reconciliation across 24 currencies. [API and evidence summary](documentation/api/supported-currencies.md)
+
+## 13 December 2026 — Day 10 public site and dashboard
+
+Imported the Mac visual patch above the public currency API checkpoint. Separated public content and authenticated dashboard data fetching, connected the active currency catalogue and moved the five mobile dashboard destinations into the sticky header. Completed responsive browser, Mailpit, MFA and PIN evidence, financial regression with targeted fixture reruns and two-database reconciliation. [Acceptance and limitations](documentation/frontend/FINTRANS_DAY10_PUBLIC_SITE_ACCEPTANCE.md)

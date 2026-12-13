@@ -2,8 +2,7 @@ import bcrypt from 'bcrypt';
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import pool from '../config/database.js';
 
-function factorKey() {
-    const hex = process.env.AUTH_FACTOR_KEY;
+function factorKey(hex = process.env.AUTH_FACTOR_KEY) {
     if (!/^[a-f0-9]{64}$/i.test(hex ?? '')) {
         throw Object.assign(new Error('Authentication factors unavailable'), { statusCode: 503 });
     }
@@ -15,10 +14,10 @@ export async function readAuthFactors(userId) {
     return value ?? {};
 }
 
-export function generateTotpEnrollment(userId) {
+export function generateTotpEnrollment(userId, key) {
     const secret = randomBytes(20);
     const iv = randomBytes(12);
-    const cipher = createCipheriv('aes-256-gcm', factorKey(), iv);
+    const cipher = createCipheriv('aes-256-gcm', factorKey(key), iv);
     cipher.setAAD(Buffer.from(userId));
     const payload = Buffer.concat([cipher.update(secret), cipher.final()]);
     // Base32 encodes five bits at a time. Twenty bytes require no padding.
@@ -32,8 +31,20 @@ export async function verifyTotp(userId, factors, code, { enrollment = false, se
     if (typeof code !== 'string' || !/^\d{6}$/.test(code) || !factors.encrypted_totp
         || Boolean(factors.totp_enabled) === enrollment) return false;
 
-    const stored = Buffer.from(factors.encrypted_totp, 'base64');
-    const decipher = createDecipheriv('aes-256-gcm', factorKey(), stored.subarray(0, 12));
+    const counter = matchingTotpCounter(userId, factors.encrypted_totp, code);
+    if (counter === null) return false;
+    const { rows: [result] } = enrollment
+        ? await pool.query('SELECT public.confirm_bound_totp_enrollment($1,$2,$3,$4) AS accepted',
+            [userId, session, factors.encrypted_totp, counter])
+        : await pool.query('SELECT public.consume_login_totp($1,$2,$3) AS accepted',
+            [userId, factors.encrypted_totp, counter]);
+    return result.accepted;
+}
+
+export function matchingTotpCounter(userId, encrypted, code, key) {
+    if (typeof code !== 'string' || !/^\d{6}$/.test(code)) return null;
+    const stored = Buffer.from(encrypted, 'base64');
+    const decipher = createDecipheriv('aes-256-gcm', factorKey(key), stored.subarray(0, 12));
     decipher.setAAD(Buffer.from(userId));
     decipher.setAuthTag(stored.subarray(12, 28));
     const secret = Buffer.concat([decipher.update(stored.subarray(28)), decipher.final()]);
@@ -46,14 +57,9 @@ export async function verifyTotp(userId, factors, code, { enrollment = false, se
         const offset = digest[digest.length - 1] & 15;
         const candidate = String((digest.readUInt32BE(offset) & 0x7fffffff) % 1_000_000).padStart(6, '0');
         if (!timingSafeEqual(Buffer.from(code), Buffer.from(candidate))) continue;
-        const { rows: [result] } = enrollment
-            ? await pool.query('SELECT public.confirm_bound_totp_enrollment($1,$2,$3,$4) AS accepted',
-                [userId, session, factors.encrypted_totp, counter])
-            : await pool.query('SELECT public.consume_login_totp($1,$2,$3) AS accepted',
-                [userId, factors.encrypted_totp, counter]);
-        return result.accepted;
+        return counter;
     }
-    return false;
+    return null;
 }
 
 const pinInput = (userId, pin) => createHmac('sha256', factorKey()).update(`pin:${userId}:${pin}`).digest('base64');

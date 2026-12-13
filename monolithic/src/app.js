@@ -1,3 +1,4 @@
+import adminRoutes from './routes/admin.routes.js';
 import welcomeRoutes from './routes/welcome.routes.js';
 import dashboardRoutes from './routes/dashboard.routes.js';
 import publicCurrencyRoutes from './routes/public-currencies.routes.js';
@@ -31,6 +32,7 @@ const allowedOrigins = new Set((process.env.CORS_ALLOWED_ORIGINS ?? '').split(',
 app.use(cors({ origin: (origin, callback) => callback(null, Boolean(origin && allowedOrigins.has(origin))) }));
 app.use(monitorSecurityDenials);
 app.use(express.json({ limit: '32kb' }));
+app.use('/api/admin', adminRoutes);
 app.use('/api/transactions', transactionRoutes); // Register transaction routes
 app.use('/api/fx', fxRoutes);
 app.use('/api/receipts', receiptRoutes);

@@ -49,3 +49,7 @@ Day 10 customer sign-in, registration, supervised recovery request interfaces, M
 ## Day 10 professional personal registration
 
 The isolated personal wizard, resumable contact verification, Mailpit-only email/mobile simulator, mandatory MFA and PIN, fresh-auth password change, scoped recent sessions and financial account-opening gate are implemented and verified. Identity/address review stays pending. Business KYB, real contact delivery, broader international fields and policy, passkeys/native device credentials, suspicious-login classification and gateway parity remain open. [ADR](../architecture/decisions/ADR-007-verified-personal-registration.md)
+
+## Shared Supported Currencies API
+
+Verified in the monolith. Unauthenticated callers can read the active 24-currency catalogue through a rate-limited metadata endpoint. Financial eligibility remains governed by the existing controls. Frontend integration and gateway parity remain open. [API contract](../api/supported-currencies.md)

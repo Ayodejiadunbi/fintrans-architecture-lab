@@ -1247,3 +1247,7 @@ Use the packaged incremental bundle after `9481dfc`. Preserve the running Mac re
 ## 12 December 2026 — Contact refinement review
 
 Review the incremental bundle from `b09c4b6` in a separate Mac worktree. Use the existing isolated 052 database and Mailpit. Confirm the reserved-number rejection, valid selected-country formatting, fictional address/manual entry, narrow layout and registration through PIN setup. Owner confirmation of an SVG logo remains separate. [Acceptance guide](documentation/frontend/FINTRANS_REGISTRATION_CONTACT_ACCEPTANCE.md)
+
+## Public Supported Currencies handover
+
+Apply migration 053 after 052 before running the updated monolith. The public response is `{ currencies: [{ code, name, decimal_places }] }`, sorted by code. The runtime role remains read-only on the currency catalogue. Frontend integration is with the owner in VS Code. Gateway parity remains to be verified. Local test evidence is under `/workspace/.fintrans-evidence/public-currencies`. [Contract and verification](documentation/api/supported-currencies.md)

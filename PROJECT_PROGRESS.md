@@ -1134,3 +1134,7 @@ Implemented the seven-step personal wizard, encrypted resumable verification, lo
 ## 12 December 2026 — Registration contact acceptance
 
 Reproduced the UK reserved-number rejection, fixed country-aware telephone parsing and contact error focus, added optional unverified contacts and deterministic fictional UK postcode suggestions, and migrated legacy financial test fixtures away from direct runtime signup. No database or logo change was needed. [Registration acceptance](documentation/frontend/FINTRANS_REGISTRATION_CONTACT_ACCEPTANCE.md)
+
+## Public Supported Currencies API
+
+The monolith exposes the 24 active database currencies through unauthenticated `GET /api/public/currencies`. Migration 053 adds a dedicated shared rate-limit budget and preserves existing catalogue permissions. The HTTP contract and nine existing security/registration tests passed. The seeded database passed all 72 precision/deposit checks and reconciliation across 24 currencies. [API and evidence summary](documentation/api/supported-currencies.md)

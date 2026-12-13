@@ -42,6 +42,76 @@
     }
   },
   "paths": {
+    "/public/currencies": {
+      "get": {
+        "summary": "List active supported currencies",
+        "description": "Public catalogue sorted by ISO currency code. Takes no query parameters or request body. Support in the catalogue does not establish regulatory eligibility.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Active currency metadata",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "currencies"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "currencies": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "code",
+                          "name",
+                          "decimal_places"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "code": {
+                            "type": "string",
+                            "pattern": "^[A-Z]{3}$"
+                          },
+                          "name": {
+                            "type": "string",
+                            "maxLength": 100
+                          },
+                          "decimal_places": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 3
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "429": {
+            "description": "Public currency request limit exceeded",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds before retrying",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Currency catalogue or shared throttle unavailable"
+          }
+        }
+      }
+    },
     "/auth/registration/validate-step": {
       "post": {
         "summary": "Validate one registration step without persisting personal details",

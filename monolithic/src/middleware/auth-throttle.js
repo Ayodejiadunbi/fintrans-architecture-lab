@@ -5,7 +5,11 @@ export const privilegedFixturesEnabled = () => process.env.NODE_ENV !== 'product
     && process.env.FINTRANS_ALLOW_PRIVILEGED_FIXTURES === 'true'
     && ['fintrans_integration_test', 'fintrans_rollback_test'].includes(process.env.DB_NAME);
 
-export function authThrottle({ scope, key }) {
+export function authThrottle({
+    scope, key,
+    limitMessage = 'Too many authentication attempts',
+    unavailableMessage = 'Security verification unavailable'
+}) {
     return async (req, res, next) => {
         if (privilegedFixturesEnabled()) return next();
 
@@ -17,12 +21,12 @@ export function authThrottle({ scope, key }) {
             );
             if (result.retry_after > 0) {
                 return res.set('Retry-After', String(result.retry_after))
-                    .status(429).json({ message: 'Too many authentication attempts' });
+                    .status(429).json({ message: limitMessage });
             }
             next();
         } catch {
             // Sensitive operations fail closed if shared enforcement is unavailable.
-            return res.status(503).json({ message: 'Security verification unavailable' });
+            return res.status(503).json({ message: unavailableMessage });
         }
     };
 }

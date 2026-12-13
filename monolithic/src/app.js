@@ -1,5 +1,6 @@
 import welcomeRoutes from './routes/welcome.routes.js';
 import dashboardRoutes from './routes/dashboard.routes.js';
+import publicCurrencyRoutes from './routes/public-currencies.routes.js';
 import { monitorSecurityDenials } from './middleware/security-monitor.js';
 
 import express from 'express';
@@ -39,6 +40,7 @@ app.use('/api/support', supportRoutes);
 app.use('/api/security', securityRoutes);
 app.use('/api/welcome', welcomeRoutes);
 app.use('/api/dashboard', dashboardRoutes);
+app.use('/api/public/currencies', publicCurrencyRoutes);
 app.use('/api', productsRoutes);
 
 // Authentication routes

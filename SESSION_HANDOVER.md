@@ -1259,3 +1259,7 @@ Import the incremental bundle based on `477fefb` into a separate Mac worktree. P
 ## Day 11 Administration Portal handover
 
 Import from `c314255` in a separate worktree. Run the isolated setup through 055 and review staff sign-in, role-filtered dashboards and independent suspension. Next specify the named staff authority mapping for the existing Pay reviewer/approver and exact financial execution checks, then connect and verify the merchant settlement, split and settled-refund operator browser journeys. Preserve the separate customer, staff and legacy operator boundaries until that mapping is verified. [Staff setup](admin-frontend/README.md) · [API matrix](documentation/api/administration-portal.md)
+
+## Day 11 Phase 2 checkpoint
+
+Import from `015a1d2` in a separate review worktree, then apply 056 and 057 to an isolated demo already through 055. Provision named reviewer and approver staff, including verified conflicts of interest, before testing Pay. Next approve the staff recovery authority and verified delivery channel, and define the policy for turning independently reviewed simulated onboarding recommendations into authoritative KYC/AML changes. Merchant authorisation, settlement and financial reversals keep their established execution paths. [Phase 2 setup and limitations](documentation/audit/FINTRANS_DAY11_PHASE2_ACCEPTANCE.md)

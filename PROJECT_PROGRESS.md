@@ -1146,3 +1146,7 @@ Imported the Mac visual patch above the public currency API checkpoint. Separate
 ## 13 December 2026 — Day 11 Administration Portal foundation
 
 Started the separate staff portal on `feature/day11-administration-portal` from Day 10 `c314255`. Verified separate staff identity and permissions, manual synthetic provisioning, revocable MFA sessions, staff suspension with independent approval and read-only operational projections. Migrations 054–055 replayed cleanly. Customer frontend files remain unchanged. [Day 11 evidence and scope](documentation/audit/FINTRANS_DAY11_ADMIN_ACCEPTANCE.md)
+
+## Day 11 Phase 2 — Named Pay authorities and operational reviews
+
+Added named, non-login Pay actors with independent reviewer and approver capacities and staff MFA step-up. Existing Pay settlement and posting functions remain authoritative. The staff portal adds dispute investigation, protected split and merchant-funded refund controls, simulated onboarding and Banking reversal review history, and scoped merchant, fraud and Pay posting views. [Phase 2 acceptance](documentation/audit/FINTRANS_DAY11_PHASE2_ACCEPTANCE.md)

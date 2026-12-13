@@ -61,3 +61,7 @@ Verified the separate public homepage, active catalogue, public search and authe
 ## Day 11 staff platform
 
 The Administration Portal is a shared internal platform. Verified separate staff identity, MFA, scoped API permissions, session lifecycle, read-only operational records and independent staff suspension. Financial execution, fuller compliance review, supervised staff recovery, deployment monitoring and gateway parity remain open. [Administrative traceability](../api/administration-portal.md)
+
+## Day 11 Phase 2 staff workflows
+
+Named staff investigation, review and approval for protected Pay resolutions and previously merchant-authorised refunds reuse existing Pay accounting. Merchant settlement remains a merchant operation. The staff portal adds simulated onboarding and Banking reversal recommendations, independently reviewed and audited, without changing customer eligibility or reversing money. Merchant oversight, Pay posting comparison and fraud intake are read-only. Staff recovery, production conflict linkage, authoritative KYC/AML changes and gateway parity remain open. [Permission matrix](../api/administration-portal.md)

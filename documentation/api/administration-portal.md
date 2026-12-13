@@ -51,3 +51,22 @@ The role definitions reside in migrations 054–055. A Super Administrator does 
 | Monitoring and Settings | API/database checks | Metrics collector, latency, error rate and change control |
 
 [Architecture and threat model](../architecture/decisions/ADR-008-administration-boundary.md) · [Legacy operator capability inventory](../audit/FINTRANS_DAY11_ADMIN_API_PERMISSION_INVENTORY.md)
+
+## Phase 2 operations
+
+| Surface | Permission and effect |
+|---|---|
+| GET `/disputes/{id}` | `disputes.read`. Returns minimised case, settlement and shipment-reference metadata for a disputed operation. |
+| GET `/payments/{id}`, `/merchants` | `payments.read`. Returns settlement and capture metadata or merchant directory fields. Merchant settlement execution still uses the merchant's existing route and PIN. |
+| POST `/disputes/{id}/protected/review` | `pay.dispute.review`, owner-assigned reviewer, fresh staff MFA. Body `{ outcome, refund_amount? }`. Outcomes are `release`, `refund`, and `split`. For split, the refund amount is an exact decimal string. |
+| POST `/disputes/{id}/protected/approve` | `pay.dispute.approve`, owner-assigned independent approver and fresh staff MFA. Uses the recorded reviewer decision and existing atomic split logic. |
+| POST `/disputes/{id}/settled/review` and `/settled/approve` | Same separate Pay permissions and fresh MFA. Merchant authorisation must already exist. Approval returns `outstanding` for insufficient eligible funds or `refunded` when posted. Only the original reviewer or original approver can replay their completed step as allowed by the existing Pay engine. |
+| GET `/onboarding-queue` | `onboarding.propose`. Pending simulated onboarding and minimised jurisdiction indicators. |
+| GET or POST `/reviews/onboarding`, POST `/reviews/onboarding/{id}/decision` | Compliance can propose a simulated decision referencing evidence. Senior Approver can independently accept or reject it with fresh MFA. The result is administrative history. It does not grant KYC/AML status, regulatory permission or account opening. |
+| GET or POST `/reviews/reversal`, POST `/reviews/reversal/{id}/decision` | Operations can request investigation of a completed Banking transaction. Senior Approver can independently accept or reject. Execution continues through the existing financial reversal contract. |
+| GET `/pay-reconciliation` | `treasury.read`. Counts and compares existing Pay postings to expected account legs and amounts by currency. It supplements the independent full reconciliation scripts and does not repair records. |
+| GET `/fraud-intake` | `fraud.read`. Minimised fraud intake from the existing support system. Staff claim, chat and financial decisions use their separate authority models. |
+
+Review intake accepts `{ target, evidence, answer }` with UUID target and synthetic evidence reference. Decisions accept `{ answer }`, either `accept` or `reject`. The staff scopes emit audit records while accounting functions remain the sources of financial truth. Accord onboarding contacts and financial eligibility use separate checks. The admin browser receives no customer secrets, participant accounts or financial actor IDs.
+
+[Named Pay authority ADR](../architecture/decisions/ADR-009-named-pay-staff-authority.md)

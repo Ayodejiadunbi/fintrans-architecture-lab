@@ -57,6 +57,7 @@ export function createFinTransApi(fetchRequest = globalThis.fetch) {
 
     return {
         login,
+        publicCurrencies: signal => request('/public/currencies', { signal, accessToken: null }),
         validateRegistrationStep: body => request('/auth/registration/validate-step',{method:'POST',body,accessToken:null}),
         lookupRegistrationAddress: (country,postcode) => request('/auth/registration/address-lookup',
             {method:'POST',body:{country,postcode},accessToken:null}),

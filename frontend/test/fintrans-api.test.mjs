@@ -86,3 +86,21 @@ test('registration and supervised recovery are anonymous and onboarding stays se
     await api.beginMfaEnrollment('test-password');
     assert.equal(calls.at(-1)[1].headers.Authorization, 'Bearer synthetic-enrollment');
 });
+
+test('fetches supported currency metadata without attaching the customer session', async () => {
+    const requests = [];
+    const currencies = [{ code: 'XOF', name: 'West African CFA Franc', decimal_places: 0 }];
+    const api = createFinTransApi(async (path, options) => {
+        requests.push({ path, ...options });
+        if (path === '/api/auth/login') return Response.json({ token: 'synthetic-test-session' });
+        return Response.json({ currencies });
+    });
+
+    await api.login({});
+    const { signal } = new AbortController();
+    assert.deepEqual(await api.publicCurrencies(signal), { currencies });
+    assert.equal(requests[1].path, '/api/public/currencies');
+    assert.equal(requests[1].method, 'GET');
+    assert.equal(requests[1].signal, signal);
+    assert.equal(requests[1].headers.Authorization, undefined);
+});

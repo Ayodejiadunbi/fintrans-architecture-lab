@@ -1,5 +1,6 @@
 import { PasswordField, PasswordRequirements } from './PasswordFields.jsx';
 import { CustomerOnboarding } from './CustomerOnboarding.jsx';
+import { PublicHome } from './PublicHome.jsx';
 import { Authentication } from './Authentication.jsx';
 import { Welcome, WelcomeSettings } from './Welcome.jsx';
 import React, { useEffect, useState } from 'react';
@@ -15,7 +16,7 @@ import { CardsControls, ConfirmedAction, ConnectWorkflows, Exchange, PayCapture,
 import { spendingChart } from './spending.mjs';
 import promoPhone from './assets/promo-phone.png';
 import { applications } from './navigation.mjs';
-import artwork from './assets/fintrans-globe-transparent.png';
+import artwork from './assets/fintrans-globe-transparent.webp';
 import { BrandIdentity } from './Brand.jsx';
 import assistant from './assets/assistant.png';
 import './styles.css';
@@ -124,13 +125,13 @@ function Sidebar({ route }) {
     </aside>;
 }
 
-const bottomLinks = [
+const mobileLinks = [
     ['home', 'Home', House], ['banking', 'Accounts', Landmark], ['ai', 'AI', Sparkles],
     ['payments', 'Payments', ArrowLeftRight], ['more', 'More', LayoutGrid]
 ];
-function BottomNav({ route }) {
+function MobileNav({ route }) {
     return <nav aria-label="Mobile navigation" className="mobile-nav">
-        {bottomLinks.map(([id, label, Icon]) => <RouteLink key={id} route={id}
+        {mobileLinks.map(([id, label, Icon]) => <RouteLink key={id} route={id}
             aria-current={route === id ? 'page' : undefined} className={id === 'ai' ? 'mobile-ai' : undefined}>
             <span><Icon size={23} aria-hidden="true" /></span>{label}
         </RouteLink>)}
@@ -534,16 +535,13 @@ function ApplicationView({ route, ready, role, version, data, onExpired, account
     return <Panel title="Organisation transfers"><p className="notice">The organisation transfer workspace is awaiting backend integration.</p></Panel>;
 }
 
-function App() {
+function Dashboard({ user, onExit }) {
     const [route, setRoute] = useState(routes);
-    const [user, setUser] = useState(null);
-    const [showSignIn, setShowSignIn] = useState(false);
     const [accountForm, setAccountForm] = useState(false);
     const [search, setSearch] = useState('');
     const [version, setVersion] = useState(0);
     const [welcomeRevision, setWelcomeRevision] = useState(0);
-    const [sessionMessage, setSessionMessage] = useState('');
-    const ready = Boolean(user);
+    const ready = true;
     const data = {
         accounts: useData(ready, api.accounts, version), transactions: useData(ready, api.transactions, version),
         notifications: useData(ready, api.notifications, version), spending: useData(ready, loadSpending, version),
@@ -556,29 +554,19 @@ function App() {
     }, []);
     const revoked = Object.values(data).some(state => state.error?.status === 401);
     useEffect(() => {
-        if (revoked) { setUser(null); setSessionMessage('Your session has ended.'); }
-    }, [revoked]);
-    async function signOut() {
-        setUser(null);
-        setAccountForm(false);
-        try { await api.logout(); setSessionMessage('Signed out.'); }
-        catch { setSessionMessage('Signed out here. Server session revocation could not be confirmed.'); }
-    }
+        if (revoked) onExit(true);
+    }, [revoked, onExit]);
     function openAccount() { setAccountForm(true); window.location.hash = 'banking'; }
     const current = applications.find(app => app.id === route);
     const title = current?.name ?? ({ payments: 'Payments', security: 'Security Centre', help: 'Help Centre', notifications: 'Notifications', more: 'More' })[route];
     const matches = search.trim() && applications.filter(app => app.name.toLowerCase().includes(search.trim().toLowerCase()));
-    if (showSignIn) return <main className="auth-shell">
-        <Authentication api={api} onboarding={CustomerOnboarding} brand={<div className="brand auth-brand"><BrandIdentity /></div>}
-            onClose={() => { setShowSignIn(false); void api.logout().catch(() => {}); }}
-            onSignIn={identity => { setUser(identity); setShowSignIn(false); setSessionMessage(''); }} />
-    </main>;
+    if (revoked) return null;
     return <>
         <a className="skip" href="#main-content" onClick={event => {
             event.preventDefault();
             document.getElementById('main-content').focus();
         }}>Skip to main content</a>
-        <header className="top-bar">
+        <header className="top-bar dashboard-header">
             <RouteLink route="home" className="brand">
                 <BrandIdentity />
             </RouteLink>
@@ -593,24 +581,53 @@ function App() {
                 <RouteLink route="notifications" aria-label="Notifications"><Bell size={21} /></RouteLink>
                 <RouteLink route="help" aria-label="Help Centre" className="wide-only"><CircleHelp size={21} /></RouteLink>
                 <RouteLink route="security" aria-label="Security Centre" className="wide-only"><Shield size={21} /></RouteLink>
-                {ready ? <button className="sign-in" onClick={signOut}>Sign out</button>
-                    : <button className="sign-in" onClick={() => setShowSignIn(true)}>Sign in</button>}
+                <button className="sign-in" onClick={() => onExit(false)}>Sign out</button>
             </div>
+            <MobileNav route={route} />
         </header>
         <div className="page-shell"><Sidebar route={route} />
             <main id="main-content" tabIndex={-1}>
-                {sessionMessage && <p className="notice" role="status">{sessionMessage}</p>}
                 {user?.role === 'customer' && !revoked && <Welcome key={user.id} api={api} active revision={welcomeRevision} />}
                 {route === 'home' ? <Home data={data} ready={ready && !revoked} onOpen={openAccount} refresh={() => setVersion(n => n + 1)} />
                     : <div className="single-view"><div className="view-heading"><h1>{title}</h1>{current && <p>{current.description}</p>}</div>
                         {user?.role === 'customer' && !revoked && route === 'security' && <WelcomeSettings api={api} onSaved={() => setWelcomeRevision(value => value + 1)} />}
-                        <ApplicationView key={route} route={route} ready={ready} role={user?.role} version={version} data={data} onExpired={() => setUser(null)}
+                        <ApplicationView key={route} route={route} ready={ready} role={user?.role} version={version} data={data} onExpired={() => onExit(true)}
                             accountForm={accountForm} setAccountForm={setAccountForm} refresh={() => setVersion(n => n + 1)} />
                     </div>}
             </main>
         </div>
-        <BottomNav route={route} />
     </>;
+}
+
+function App() {
+    const [user, setUser] = useState(null);
+    const [authMode, setAuthMode] = useState(null);
+    const [message, setMessage] = useState('');
+
+    async function exitDashboard(expired) {
+        setUser(null);
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+        window.scrollTo(0, 0);
+        setMessage(expired ? 'Your session has ended.' : 'Signed out.');
+        try { await api.logout(); }
+        catch { if (!expired) setMessage('Signed out here. Server session revocation could not be confirmed.'); }
+    }
+
+    if (user) return <Dashboard user={user} onExit={exitDashboard} />;
+    if (authMode) return <main className="auth-shell">
+        <Authentication api={api} initialMode={authMode} onboarding={CustomerOnboarding}
+            brand={<div className="brand auth-brand"><BrandIdentity /></div>}
+            onClose={() => { setAuthMode(null); void api.logout().catch(() => {}); }}
+            onSignIn={identity => {
+                if (!routeIds.has(window.location.hash.slice(1))) window.history.replaceState(null, '', '#home');
+                setMessage('');
+                setAuthMode(null);
+                setUser(identity);
+                window.scrollTo(0, 0);
+            }} />
+    </main>;
+    return <PublicHome api={api} message={message}
+        onSignIn={() => setAuthMode('login')} onRegister={() => setAuthMode('register')} />;
 }
 
 createRoot(document.getElementById('root')).render(<App />);

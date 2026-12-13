@@ -11,8 +11,8 @@ const titles = {
 const approvedCode = mode => ['reset', 'recover'].includes(mode);
 const passwordPolicy = value => value.length >= 12 && new TextEncoder().encode(value).length <= 72;
 
-export function Authentication({ api, onSignIn, onClose, onboarding: Onboarding, brand }) {
-    const [mode, setMode] = useState('login');
+export function Authentication({ api, onSignIn, onClose, onboarding: Onboarding, brand, initialMode = 'login' }) {
+    const [mode, setMode] = useState(initialMode);
     const [secret, setSecret] = useState('');
     const [replacement,setReplacement] = useState('');
     const [formStatus, setFormStatus] = useState({});

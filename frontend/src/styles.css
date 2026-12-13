@@ -333,3 +333,102 @@ button:disabled { cursor: wait; opacity: .62; }
 .auth-fields, .registration-phone { grid-template-columns:minmax(0,1fr); }
 .auth-fields label, .registration-phone-row label { min-width:0; }
 .auth-fields input:not([type=checkbox]), .auth-fields select { width:100%; min-width:0; }
+
+/* Public website and authenticated mobile header */
+.public-site { background: #faf6ff; }
+.public-header {
+    position: sticky; top: 0; z-index: 20; display: flex; align-items: center;
+    justify-content: space-between; gap: 14px; padding: 12px clamp(12px, 3vw, 45px);
+    background: #fcf8ff; border-bottom: 1px solid var(--border);
+}
+.public-header .brand strong { font-size: clamp(19px, 2vw, 30px); }
+.public-header .brand small { font-size: clamp(9px, 1vw, 12px); }
+.public-desktop-nav, .public-header-actions, .public-cta, .public-strip {
+    display: flex; align-items: center; gap: clamp(8px, 1.35vw, 21px);
+}
+.public-desktop-nav { font-size: 14px; font-weight: 700; }
+.public-primary, .public-secondary {
+    display: inline-flex; align-items: center; justify-content: center; border-radius: 100px;
+    padding: 9px 15px; min-height: 40px; font-weight: 750; text-align: center;
+}
+.public-primary { background: #6a11a7; color: white; }
+.public-secondary { background: #efdefa; color: #470975; }
+.public-search, .public-menu { position: relative; }
+.public-search summary, .public-menu summary { cursor: pointer; font-weight: 700; }
+.public-search summary { display: flex; align-items: center; gap: 5px; }
+.public-menu { display: none; }
+.public-search-box, .public-menu nav {
+    position: absolute; right: 0; top: calc(100% + 10px); width: min(265px, 80vw);
+    background: white; padding: 12px; border-radius: 14px; box-shadow: var(--shadow);
+    max-height: 60vh; overflow: auto;
+}
+.public-search-box label { display: grid; gap: 4px; }
+.public-search-box input { border: 1px solid #865eaa; border-radius: 7px; padding: 7px; min-width: 0; }
+.public-search-box a, .public-menu nav > * { display: block; padding: 6px 0; text-align: left; }
+.public-main { width: min(1320px, 100%); padding: 20px clamp(12px, 4vw, 48px) 40px; margin: auto; }
+.public-site [id], .dashboard-header ~ .page-shell [id] { scroll-margin-top: 125px; }
+.public-hero {
+    display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+    align-items: center; gap: 14px; padding: clamp(18px, 4vw, 52px); border-radius: 27px;
+    background: linear-gradient(120deg, #fffaff, #eedbff 60%, #c298ec); box-shadow: var(--shadow);
+}
+.public-hero h1 { font-size: clamp(29px, 4vw, 61px); font-weight: 880; line-height: 1.04; letter-spacing: -.045em; }
+.public-hero h1 span { color: #6e0ea9; }
+.public-hero p { font-size: clamp(14px, 1.5vw, 21px); margin: 12px 0; }
+.public-hero strong { display: block; border-left: 4px solid #8120b6; padding-left: 10px; }
+.public-hero img { width: 100%; height: auto; }
+.public-cta { margin-top: 17px; flex-wrap: wrap; }
+.public-strip { margin: 16px 0; padding: 14px; justify-content: center; flex-wrap: wrap; font-weight: 750; color: #561080; }
+.public-strip a, .public-search-box a:hover { text-decoration: underline; }
+.public-section { margin-top: 14px; border: 1px solid var(--border); border-radius: 20px; background: #fdfaff; padding: clamp(15px, 3vw, 32px); }
+.public-section h2 { font-size: clamp(21px, 2.4vw, 34px); font-weight: 850; line-height: 1.16; }
+.public-section h3 { font-weight: 800; }
+.public-section p { margin: 8px 0 12px; max-width: 70ch; }
+.public-products, .public-currencies { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 6px; margin-top: 12px; }
+.public-products li, .public-currencies li { padding: 12px; background: #f1e5fa; border-radius: 12px; }
+.public-products p { margin-bottom: 0; }
+.public-currencies li { display: grid; gap: 3px; }
+.public-currencies strong { color: #65109f; }
+.public-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.public-feature { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); align-items: center; gap: 18px; }
+.public-feature img { max-height: 235px; max-width: 100%; width: 100%; object-fit: contain; }
+.public-faq details + details { margin-top: 9px; }
+.public-faq summary { font-weight: 700; cursor: pointer; }
+.public-footer { color: #f9efff; background: #20102c; padding: clamp(18px, 4vw, 50px); }
+.public-footer .brand strong span { color: #e5b1ff; }
+.public-footer .brand img { mix-blend-mode: normal; border-radius: 8px; }
+.public-footer-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 20px 0; }
+.public-footer summary { font-weight: 750; cursor: pointer; }
+.public-footer li { margin: 6px 0; }
+.public-footer a:hover { text-decoration: underline; }
+.public-footer > p { border-top: 1px solid #66477a; padding-top: 12px; font-size: 13px; }
+.dashboard-grid .app-grid { gap: 6px; }
+.dashboard-grid .activity-grid { align-items: stretch; }
+.dashboard-grid .right-column { align-content: start; }
+
+@media (max-width: 1160px) {
+    .public-desktop-nav { display: none; }
+    .public-menu { display: block; }
+}
+@media (max-width: 760px) {
+    .header-register { display: none; }
+    .public-header { flex-wrap: wrap; gap: 7px; }
+    .public-header-actions { gap: 12px; margin-left: auto; }
+    .public-header .brand img { width: 34px; }
+    .public-header .brand { gap: 5px; }
+    .public-search-box { left: auto; right: max(-85px, calc(265px - 100vw)); }
+    .public-hero { grid-template-columns: minmax(0, 1fr); }
+    .public-hero img { max-height: 205px; object-fit: contain; }
+    .public-split { grid-template-columns: 1fr; gap: 0; }
+    .public-footer-grid { grid-template-columns: 1fr; }
+    .dashboard-header { position: sticky; top: 0; z-index: 6; flex-wrap: wrap; background: #faf5ff; }
+    .dashboard-header .mobile-nav { position: static; flex: 0 0 100%; padding: 3px 0; border: 0; }
+    .dashboard-header .mobile-nav a { min-height: 41px; }
+    .dashboard-header ~ .page-shell { padding-bottom: 24px; }
+    .dashboard-grid .assistant-panel { display: none; }
+}
+@media (max-width: 380px) {
+    .public-header-actions { margin-left: 0; }
+    .public-search-box { left: 0; right: auto; }
+    .public-menu nav { left: -65px; right: auto; }
+}

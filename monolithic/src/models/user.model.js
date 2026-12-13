@@ -3,7 +3,7 @@ import pool from '../config/database.js';
 
 export const findUserByEmail = async (email) => {
     const result = await pool.query(
-        'SELECT * FROM users WHERE email = $1',
+        'SELECT * FROM users WHERE email = $1 AND NOT is_staff_actor',
         [email]
     );
 

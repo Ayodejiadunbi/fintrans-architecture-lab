@@ -1,10 +1,11 @@
 import { createSyntheticUser } from '../fixtures/privileged-user.fixture.js';
 import assert from 'node:assert/strict';
-import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import pg from 'pg';
+import bcrypt from 'bcrypt';
 import { reconcileExports, sealReconciledExport } from '../../scripts/reconcile-portfolio-close.mjs';
 
 test('platform, merchant postings and card controls enforce ownership and financial invariants', {
@@ -19,6 +20,7 @@ test('platform, merchant postings and card controls enforce ownership and financ
     });
     await owner.connect();
     let appPool;
+    let staffPool;
     let server;
     try {
         const { rows: [identity] } = await owner.query(`
@@ -334,8 +336,95 @@ test('platform, merchant postings and card controls enforce ownership and financ
         assert.equal((await owner.query('SELECT 1 FROM public.settled_pay_cases WHERE operation_id=$1', [settlement.id])).rowCount, 1);
         await assert.rejects(appPool.query('SELECT * FROM public.settled_pay_cases'), { code: '42501' });
 
-        const settledRefund = (actor, step, status = 200) => request(settlementPath + '/settled-refund/' + step,
-            { token: actor.token, method: 'POST', status });
+        const namedPay = process.env.FINTRANS_TEST_NAMED_PAY === 'true';
+        let namedReviewer, namedApprover;
+        let staffDecision;
+        if (namedPay) {
+            assert.equal(process.env.NODE_ENV, 'test');
+            assert.equal(process.env.DB_HOST, '127.0.0.1');
+            ({adminPool:staffPool} = await import('../../src/routes/admin.routes.js'));
+            assert.ok(staffPool);
+            const { generateTotpEnrollment } = await import('../../src/services/auth-factors.service.js');
+            const totp = (secret, offset) => {
+                const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+                const bits = [...secret].map(ch => alphabet.indexOf(ch).toString(2).padStart(5,'0')).join('');
+                const key = Buffer.from(bits.match(/.{8}/g).map(value => Number.parseInt(value,2)));
+                const time = Buffer.alloc(8);
+                time.writeBigUInt64BE(BigInt(Math.floor(Date.now()/30000) + offset));
+                const mac = createHmac('sha1',key).update(time).digest();
+                return String((mac.readUInt32BE(mac.at(-1)&15)&0x7fffffff)%1_000_000).padStart(6,'0');
+            };
+            const staffLogin = async (role, capacity) => {
+                const id = randomUUID();
+                const email = 'named-pay-' + id + '@example.invalid';
+                const password = 'Synthetic!D4' + randomUUID();
+                const factor = generateTotpEnrollment(id,process.env.STAFF_FACTOR_KEY);
+                await owner.query(`INSERT INTO administration.staff(id,email,display_name,role,password_hash,encrypted_totp)
+                    VALUES($1,$2,'Synthetic Named Staff',$3,$4,$5)`,
+                    [id,email,role,await bcrypt.hash(password,12),factor.encrypted]);
+                const actor = capacity && (await owner.query('SELECT administration.assign_pay_staff($1,$2,$3) AS id',
+                    [id,capacity,randomUUID()])).rows[0].id;
+                const {token} = await request('/admin/session',{method:'POST',status:201,body:{email,password,otp:totp(factor.secret,-1)}});
+                return {id,actor,token,fresh:() => request('/admin/session/step-up',{token,method:'POST',
+                    body:{otp:totp(factor.secret,0)},status:204})};
+            };
+            namedReviewer = await staffLogin('dispute','reviewer');
+            namedApprover = await staffLogin('approver','approver');
+            staffDecision = (operator, operation, workflow, step, status = 200, body = {}) => request(
+                '/admin/disputes/' + operation + '/' + workflow + '/' + step,
+                {token:operator.token,method:'POST',status,body});
+            const unassigned = await staffLogin('dispute');
+            await unassigned.fresh();
+            await staffDecision(unassigned,settlement.id,'settled','review',403);
+            await staffDecision(namedReviewer,settlement.id,'settled','review',403);
+            await assert.rejects(appPool.query("SELECT public.process_settled_pay_refund($1,$2,'review')",
+                [namedReviewer.actor,settlement.id]),{code:'PD003'});
+            await assert.rejects(appPool.query("SELECT public.process_pay_dispute_core($1,$2,'review','refund',NULL)",
+                [namedReviewer.actor,settlement.id]),{code:'42501'});
+            await assert.rejects(appPool.query("SELECT public.process_pay_dispute($1,$2,'review','refund')",
+                [namedReviewer.actor,settlement.id]),{code:'PD003'});
+            assert.deepEqual((await appPool.query('SELECT * FROM public.read_auth_identity($1,NULL)',
+                [namedReviewer.actor])).rows,[]);
+            await assert.rejects(owner.query(
+                "INSERT INTO public.auth_sessions(id,user_id,expires_at) VALUES($1,$2,now()+interval '10 minutes')",
+                [randomUUID(),namedReviewer.actor]),{code:'42501'});
+            await namedReviewer.fresh();
+            await namedApprover.fresh();
+            await owner.query('INSERT INTO administration.staff_customer_conflicts VALUES($1,$2)',[namedReviewer.id,merchant.id]);
+            try { await staffDecision(namedReviewer,settlement.id,'settled','review',403); }
+            finally {
+                await owner.query('DELETE FROM administration.staff_customer_conflicts WHERE staff_id=$1 AND customer_id=$2',
+                    [namedReviewer.id,merchant.id]);
+            }
+
+            const compliance = await staffLogin('compliance');
+            const operations = await staffLogin('operations');
+            await compliance.fresh();
+            await operations.fresh();
+            const recommendation = {target:applicant.id,answer:'reject',evidence:randomUUID()};
+            const onboarding = await request('/admin/reviews/onboarding',{token:compliance.token,method:'POST',body:recommendation});
+            await request('/admin/reviews/onboarding/'+onboarding.id+'/decision',
+                {token:compliance.token,method:'POST',body:{answer:'accept'},status:403});
+            const approveOnboarding = () => request('/admin/reviews/onboarding/'+onboarding.id+'/decision',
+                {token:namedApprover.token,method:'POST',body:{answer:'accept'}});
+            assert.deepEqual(await Promise.all([approveOnboarding(),approveOnboarding()]),[onboarding,onboarding]);
+            assert.equal((await request('/auth/onboarding',{token:applicantToken})).kyc_status,'pending');
+            assert.equal((await owner.query("SELECT public.is_customer_service_eligible($1,'ACCOUNT_OPENING') AS allowed",
+                [applicant.id])).rows[0].allowed,false);
+            const reversal = await request('/admin/reviews/reversal',{token:operations.token,method:'POST',
+                body:{target:withdrawal.id,answer:'investigate',evidence:randomUUID()}});
+            await request('/admin/reviews/reversal/'+reversal.id+'/decision',
+                {token:namedApprover.token,method:'POST',body:{answer:'accept'}});
+            assert.equal((await owner.query("SELECT status FROM public.transactions WHERE id=$1",[withdrawal.id])).rows[0].status,'completed');
+        }
+
+        const settledRefund = (actor, step, status = 200) => {
+            if (namedPay && step !== 'authorise') {
+                const operator = actor === reviewer ? namedReviewer : namedApprover;
+                return staffDecision(operator,settlement.id,'settled',step,actor === reviewer && step === 'approve' ? 403 : status);
+            }
+            return request(settlementPath + '/settled-refund/' + step,{ token: actor.token, method: 'POST', status });
+        };
         await settledRefund(payer, 'authorise', 404);
         await settledRefund(merchant, 'authorise');
         await settledRefund(approver, 'approve', 404);
@@ -366,8 +455,14 @@ test('platform, merchant postings and card controls enforce ownership and financ
         const { intent: splitIntent } = await createIntent('protected_purchase', '5');
         const { payment: split } = await capture(payer.token, source, randomUUID(), 200, null, splitIntent.id);
         const splitPath = '/pay/operations/' + split.id;
-        const splitStep = (actor, step, status, body) => request(splitPath + '/dispute/' + step,
-            { token: actor.token, method: 'POST', status, body });
+        const splitStep = (actor, step, status, body) => {
+            if (namedPay && step !== 'open') {
+                const operator = actor === reviewer ? namedReviewer : namedApprover;
+                return staffDecision(operator,split.id,'protected',step,
+                    status === 204 ? 200 : actor === reviewer && step === 'approve' ? 403 : status,body);
+            }
+            return request(splitPath + '/dispute/' + step,{ token: actor.token, method: 'POST', status, body });
+        };
         await splitStep(payer, 'open', 204);
         await splitStep(reviewer, 'review', 400, { outcome: 'split', refund_amount: '5' });
         await splitStep(reviewer, 'review', 400, { outcome: 'split', refund_amount: '1.251' });
@@ -385,6 +480,23 @@ test('platform, merchant postings and card controls enforce ownership and financ
         await Promise.all([splitStep(approver, 'approve', 204), splitStep(approver, 'approve', 204)]);
         const splitReceipt = await request('/receipts/FT-V-' + split.id, { token: payer.token });
         assert.equal(Number(splitReceipt.receipt.destination_credit), 1.25);
+        if (namedPay) {
+            const {rows} = await owner.query(`SELECT actor,event FROM administration.audit
+                WHERE resource IN ($1,$2) AND event IN ('protected_pay_review','protected_pay_approval',
+                    'settled_refund_review','settled_refund_outstanding','settled_refund_posted') ORDER BY event`,
+                [split.id,settlement.id]);
+            assert.deepEqual(rows, [
+                {actor:namedApprover.id,event:'protected_pay_approval'},
+                {actor:namedReviewer.id,event:'protected_pay_review'},
+                {actor:namedApprover.id,event:'settled_refund_outstanding'},
+                {actor:namedApprover.id,event:'settled_refund_posted'},
+                {actor:namedReviewer.id,event:'settled_refund_review'}
+            ]);
+            const detail = await request('/admin/disputes/'+split.id,{token:namedReviewer.token});
+            assert.equal(detail.record.protected_status,'approved');
+            await request('/admin/disputes/'+split.id,{token:payer.token,status:401});
+        }
+
         assert.equal((await portfolio(merchant)).merchant_payable_total, '3.75');
         await request(splitPath + '/actions', { token: merchant.token, method: 'POST',
             body: { action: 'refund' }, status: 409 });
@@ -436,9 +548,9 @@ test('platform, merchant postings and card controls enforce ownership and financ
                             UNION
                             SELECT a.pid FROM pg_stat_activity a
                             JOIN waiting w ON w.pid=ANY(pg_blocking_pids(a.pid))
-                            WHERE a.datname=current_database() AND a.usename='fintrans_app'
+                            WHERE a.datname=current_database() AND a.usename=ANY($2::text[])
                         ) SELECT count(*)::integer-1 AS queued FROM waiting
-                    `, [blockerPid]);
+                    `, [blockerPid, namedPay ? ['fintrans_app',process.env.STAFF_DB_USER] : ['fintrans_app']]);
                     if (queued >= expected) return;
                     await delay(20);
                 }
@@ -455,8 +567,9 @@ test('platform, merchant postings and card controls enforce ownership and financ
                 await request(path + '/actions', { token: merchant.token, method: 'POST',
                     body: { action: 'settle', payout_account_id: racePayout } });
                 await request(path + '/settled-case', { token: payer.token, method: 'POST', status: 204 });
-                const refund = (actor, step, status = 200) => request(path + '/settled-refund/' + step,
-                    { token: actor.token, method: 'POST', status });
+                const refund = (actor, step, status = 200) => namedPay && step !== 'authorise'
+                    ? staffDecision(actor === reviewer ? namedReviewer : namedApprover,payment.id,'settled',step,status)
+                    : request(path + '/settled-refund/' + step,{ token: actor.token, method: 'POST', status });
                 await refund(merchant, 'authorise');
                 await refund(reviewer, 'review');
                 const withdrawalKey = randomUUID();
@@ -596,6 +709,7 @@ test('platform, merchant postings and card controls enforce ownership and financ
             server.close();
             await once(server, 'close');
         }
+        if (staffPool) await staffPool.end();
         if (appPool) await appPool.end();
         await owner.end();
     }

@@ -25,6 +25,10 @@ const views = {
     '/disputes': ['disputes.read', 'disputes', 'opened_at'],
     '/support': ['support.read', 'support', 'created_at'],
     '/treasury': ['treasury.read', 'treasury', 'id'],
+    '/merchants': ['payments.read', 'merchants', 'id'],
+    '/fraud-intake': ['fraud.read', 'fraud_intake', 'created_at'],
+    '/pay-reconciliation': ['treasury.read', 'pay_reconciliation', 'id'],
+    '/onboarding-queue': ['onboarding.propose', 'onboarding_queue', 'submitted_at'],
     '/suspensions': ['staff.read', 'suspension_requests', 'created_at']
 };
 
@@ -78,7 +82,7 @@ export function createAdminRouter(pool = createStaffPool()) {
                 else if (permission && !staff.permissions.includes(permission)) {
                     await audit(staff.id, 'denied');
                     result = [403, denied];
-                } else result = await handler({ req, client, staff, digest, correlation, audit });
+                } else result = await handler({ req, client, staff, token, digest, correlation, audit });
                 await client.query('COMMIT');
                 const [status, data, retryAfter] = result;
                 if (retryAfter) res.set('Retry-After', String(retryAfter));
@@ -195,6 +199,86 @@ export function createAdminRouter(pool = createStaffPool()) {
         }
         return [200, { results }];
     }));
+
+    // Fixed SQL projections and predicate selection. No role receives underlying payment tables.
+    for (const [collection, permission, filter] of [
+        ['payments', 'payments.read', ''],
+        ['disputes', 'disputes.read', ' AND (protected_status IS NOT NULL OR settled_refund_status IS NOT NULL)']
+    ]) {
+        router.get('/' + collection + '/:id', run(async ({ req, client }) => {
+            if (!uuid.test(req.params.id)) return [400, { message: 'Invalid payment reference' }];
+            const { rows: [record] } = await client.query(
+                `SELECT * FROM administration.pay_investigation WHERE id=$1${filter}`, [req.params.id]);
+            return record ? [200, { record }] : [404, denied];
+        }, permission));
+    }
+
+    // Recover expected policy failures without discarding the security audit.
+    async function operationalDecision({ client, staff, audit }, reference, perform) {
+        await client.query('SAVEPOINT operational_decision');
+        try {
+            return [200, await perform()];
+        } catch (error) {
+            const status = { '42501': 403, P0002: 404, PD003: 404, '23505': 409, PD004: 409,
+                '22023': 400, '22003': 400, '23514': 400 }[error.code];
+            if (!status) throw error;
+            await client.query('ROLLBACK TO SAVEPOINT operational_decision');
+            await audit(staff.id, 'denied', reference);
+            return [status, denied];
+        }
+    }
+
+    for (const workflow of ['protected', 'settled']) {
+        for (const step of ['review', 'approve']) {
+            router.post('/disputes/:id/' + workflow + '/' + step, run(async context => {
+                const { req, client, token, correlation } = context;
+                const { outcome = null, refund_amount: refund = null } = req.body ?? {};
+                const protectedReview = workflow === 'protected' && step === 'review';
+                if (!uuid.test(req.params.id) || (protectedReview &&
+                    (!['release', 'refund', 'split'].includes(outcome) ||
+                     (outcome === 'split' ? typeof refund !== 'string' || !/^\d{1,16}(?:\.\d{1,3})?$/.test(refund) : refund !== null))) ||
+                    (!protectedReview && (outcome !== null || refund !== null))) {
+                    return [400, { message: 'Invalid Pay decision' }];
+                }
+                return operationalDecision(context, req.params.id, async () => {
+                    const { rows: [result] } = await client.query(
+                        'SELECT administration.pay_staff_decision($1,$2,$3,$4,$5,$6,$7) AS status',
+                        [token, req.params.id, workflow, step, outcome, refund, correlation]);
+                    return result;
+                });
+            }, 'pay.dispute.' + step));
+        }
+    }
+
+    for (const [kind, maker, checker] of [
+        ['onboarding', 'onboarding.propose', 'onboarding.approve'],
+        ['reversal', 'reversal.request', 'reversal.review']
+    ]) {
+        const path = '/reviews/' + kind;
+        router.get(path, run(async ({ staff, client }) => {
+            if (!staff.permissions.some(permission => permission === maker || permission === checker)) return [403, denied];
+            const { rows } = await client.query(
+                'SELECT * FROM administration.review_history WHERE kind=$1 ORDER BY created_at DESC,id DESC LIMIT 50', [kind]);
+            return [200, { items: rows }];
+        }));
+        for (const deciding of [false, true]) {
+            router.post(path + (deciding ? '/:id/decision' : ''), run(async context => {
+                const { req, client, token, correlation } = context;
+                const { target, answer, evidence = null } = req.body ?? {};
+                const reference = deciding ? req.params.id : target;
+                if (typeof reference !== 'string' || !uuid.test(reference) || typeof answer !== 'string' ||
+                    (deciding ? evidence !== null : typeof evidence !== 'string' || !uuid.test(evidence))) {
+                    return [400, { message: 'Invalid review input' }];
+                }
+                return operationalDecision(context, reference, async () => {
+                    const { rows: [result] } = await client.query(
+                        'SELECT administration.record_review($1,$2,$3,$4,$5,$6) AS id',
+                        [token, kind, reference, answer, evidence, correlation]);
+                    return result;
+                });
+            }, deciding ? checker : maker));
+        }
+    }
 
     const changeSuspension = approve => run(async ({ req, client, digest, correlation, audit, staff }) => {
         const reference = approve ? req.params.id : req.body?.target;

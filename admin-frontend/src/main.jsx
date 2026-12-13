@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createAdminApi } from './api.mjs';
 import { applications, modules, permitted } from './navigation.mjs';
+import { PayInvestigation, ReviewWorkspace, SupplementalTable } from './OperationalActions.jsx';
 import mark from './assets/fintrans-mark.png';
 import './styles.css';
 
@@ -209,6 +210,14 @@ function Portal({ api, staff, signOut }) {
             {current.metrics && <Metrics api={api} />}
             {current.health && <Health api={api} />}
             {current.columns && <Records key={current.id} api={api} item={current} staff={staff} selected={selected} />}
+            {['payments','disputes'].includes(current.id) &&
+                <PayInvestigation key={current.id} api={api} permissions={staff.permissions} disputes={current.id === 'disputes'} />}
+            {current.id === 'payments' && <SupplementalTable api={api} path="/merchants" Table={DataTable}
+                caption="Merchants" columns={['id','name','active']} />}
+            {current.id === 'treasury' && <SupplementalTable api={api} path="/pay-reconciliation" Table={DataTable}
+                caption="Pay posting comparison by currency" columns={['id','posting_count','mismatched_postings']} />}
+            {['overview','compliance'].includes(current.id) && <ReviewWorkspace api={api} kind="onboarding" permissions={staff.permissions} Table={DataTable} />}
+            {['overview','transactions'].includes(current.id) && <ReviewWorkspace api={api} kind="reversal" permissions={staff.permissions} Table={DataTable} />}
         </main>
     </div>;
 }

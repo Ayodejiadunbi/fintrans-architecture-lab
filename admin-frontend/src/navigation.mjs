@@ -14,7 +14,7 @@ export const modules = [
     { id:'insights', title:'Financial Insights', permission:'metrics.read', metrics:true },
     { id:'ai', title:'AI Management', planned:true },
     { id:'compliance', title:'Compliance & KYC', permission:'compliance.read', columns:['display_name','residence_country_code','kyc_status','aml_status','contact_verified'] },
-    { id:'risk', title:'Fraud & Risk', planned:true },
+    { id:'fraud-intake', title:'Fraud & Risk', permission:'fraud.read', columns:['id','status','created_at'] },
     { id:'disputes', title:'Disputes & Refunds', permission:'disputes.read', columns:['id','kind','status','opened_at'] },
     { id:'support', title:'Customer Support', permission:'support.read', columns:['id','category','status','created_at'] },
     { id:'treasury', title:'Treasury & Reconciliation', permission:'treasury.read', columns:['id','available'] },

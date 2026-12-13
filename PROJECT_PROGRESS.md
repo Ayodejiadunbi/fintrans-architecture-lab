@@ -1142,3 +1142,7 @@ The monolith exposes the 24 active database currencies through unauthenticated `
 ## 13 December 2026 — Day 10 public site and dashboard
 
 Imported the Mac visual patch above the public currency API checkpoint. Separated public content and authenticated dashboard data fetching, connected the active currency catalogue and moved the five mobile dashboard destinations into the sticky header. Completed responsive browser, Mailpit, MFA and PIN evidence, financial regression with targeted fixture reruns and two-database reconciliation. [Acceptance and limitations](documentation/frontend/FINTRANS_DAY10_PUBLIC_SITE_ACCEPTANCE.md)
+
+## 13 December 2026 — Day 11 Administration Portal foundation
+
+Started the separate staff portal on `feature/day11-administration-portal` from Day 10 `c314255`. Verified separate staff identity and permissions, manual synthetic provisioning, revocable MFA sessions, staff suspension with independent approval and read-only operational projections. Migrations 054–055 replayed cleanly. Customer frontend files remain unchanged. [Day 11 evidence and scope](documentation/audit/FINTRANS_DAY11_ADMIN_ACCEPTANCE.md)

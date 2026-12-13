@@ -1255,3 +1255,7 @@ Apply migration 053 after 052 before running the updated monolith. The public re
 ## Day 10 public site review
 
 Import the incremental bundle based on `477fefb` into a separate Mac worktree. Preserve the original Mac `f89fae8` commit. The Cloud counterpart is `df97d85`. Run the isolated demo through migration 053, review desktop and mobile public pages, then complete synthetic sign-in and review the authenticated dashboard. Keep the separate Administration Portal design and remaining financial workflow acceptance open. [Verification and Mac setup](documentation/frontend/FINTRANS_DAY10_PUBLIC_SITE_ACCEPTANCE.md)
+
+## Day 11 Administration Portal handover
+
+Import from `c314255` in a separate worktree. Run the isolated setup through 055 and review staff sign-in, role-filtered dashboards and independent suspension. Next specify the named staff authority mapping for the existing Pay reviewer/approver and exact financial execution checks, then connect and verify the merchant settlement, split and settled-refund operator browser journeys. Preserve the separate customer, staff and legacy operator boundaries until that mapping is verified. [Staff setup](admin-frontend/README.md) · [API matrix](documentation/api/administration-portal.md)

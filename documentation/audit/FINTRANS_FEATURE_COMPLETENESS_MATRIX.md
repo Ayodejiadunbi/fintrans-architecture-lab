@@ -57,3 +57,7 @@ Verified in the monolith. Unauthenticated callers can read the active 24-currenc
 ## Day 10 public site and customer dashboard
 
 Verified the separate public homepage, active catalogue, public search and authenticated dashboard entry through synthetic registration, MFA and PIN. Browser navigation reached all eight approved destinations at the existing degree of functional completion. The mobile top navigation keeps the five approved destinations in order. Owner visual review, remaining financial workflows and gateway parity remain open. [Public site acceptance](../frontend/FINTRANS_DAY10_PUBLIC_SITE_ACCEPTANCE.md)
+
+## Day 11 staff platform
+
+The Administration Portal is a shared internal platform. Verified separate staff identity, MFA, scoped API permissions, session lifecycle, read-only operational records and independent staff suspension. Financial execution, fuller compliance review, supervised staff recovery, deployment monitoring and gateway parity remain open. [Administrative traceability](../api/administration-portal.md)

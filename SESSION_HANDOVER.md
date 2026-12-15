@@ -1263,3 +1263,120 @@ Import from `c314255` in a separate worktree. Run the isolated setup through 055
 ## Day 11 Phase 2 checkpoint
 
 Import from `015a1d2` in a separate review worktree, then apply 056 and 057 to an isolated demo already through 055. Provision named reviewer and approver staff, including verified conflicts of interest, before testing Pay. Next approve the staff recovery authority and verified delivery channel, and define the policy for turning independently reviewed simulated onboarding recommendations into authoritative KYC/AML changes. Merchant authorisation, settlement and financial reversals keep their established execution paths. [Phase 2 setup and limitations](documentation/audit/FINTRANS_DAY11_PHASE2_ACCEPTANCE.md)
+
+
+## 15 December 2026 — Independent Mac acceptance handover
+
+### Verified development checkpoint
+
+- Branch: `review/day11-phase2-c87c09a`.
+- Tested application checkpoint: `c87c09a`.
+- Worktree: `~/Documents/FinTrans-Day11-Phase2`.
+- Current phase: Day 11 Administration Portal, Phase 2.
+- Independent Mac technical verification passed.
+- Full Day 11 acceptance remains open.
+
+### Isolated test environment
+
+- Docker container: `fintrans-day11-test`.
+- PostgreSQL version: 17.
+- Database: `fintrans_day11_test`.
+- Host: 127.0.0.1.
+- Host database port: 55434.
+- Internal PostgreSQL port: 5433.
+- Database migration baseline: 057.
+- Customer runtime identity: `fintrans_app`.
+- Staff runtime identity: `fintrans_staff_app`.
+- Staff permission role: `fintrans_staff_runtime`.
+
+Private configuration files:
+
+- `~/.fintrans-day11-test/backend.env`
+- `~/.fintrans-day11-test/staff.env`
+
+Keep configuration files private. Never commit their contents,
+authentication credentials, signing keys or MFA factor keys.
+
+Preserve the existing customer and administration demonstration
+environments. Do not remove the isolated test database until
+its evidence retention requirements have been reviewed.
+
+### Completed verification
+
+- Clean migration replay through 057.
+- Separate customer and staff database identities.
+- Database role and privilege inspection.
+- Inspection of 115 SECURITY DEFINER functions.
+- All 18 authentication environment checks passed.
+- Administration integration test: 1 passed, 0 failed.
+- Administrative audit events: 30 across eight categories.
+- Staff sessions: 4 total, 2 revoked, 2 expired.
+- Potentially active staff sessions: 0 at 14:50:25 UTC.
+- System ledger accounts: 288 across 24 currencies.
+- Each currency retains 12 distinct system ledger account types.
+- Financial record counts remain consistent with the baseline.
+
+### Outstanding security blockers
+
+Migration 060 staff authentication boundary remediation
+remains unresolved in the separate development workstream.
+
+The candidate requires further verification of protected
+operation separation, session-bound authorisation and
+independent maker-checker enforcement.
+
+Do not treat migration 060 as security accepted.
+
+Keep migrations 061 and 062 paused until the applicable
+security acceptance gate has been satisfied.
+
+Do not weaken authentication, authorisation, MFA, financial
+approval controls or test database safety restrictions.
+
+### Outstanding engineering tasks
+
+1. Review explicit staff session cleanup in automated tests.
+2. Investigate unusually long administration test execution.
+3. Prepare the separately authorised legacy administrator
+   concurrency test environment.
+4. Complete outstanding merchant settlement and settled-refund
+   browser acceptance.
+5. Resolve staff credential recovery governance.
+6. Complete production-equivalent deployment security checks.
+7. Verify actual microservices gateway parity.
+8. Preserve all eight approved FinTrans applications and
+   their established interface and financial requirements.
+
+The administration integration test took approximately
+4 minutes 26 seconds, with an overall execution duration
+of approximately 5 minutes 57 seconds.
+
+This duration is not a dissertation performance benchmark.
+
+### Immediate next task
+
+Review the Git diff for the following documentation files:
+
+- `PROJECT_PROGRESS.md`
+- `SESSION_HANDOVER.md`
+- `documentation/audit/FINTRANS_DAY11_PHASE2_ACCEPTANCE.md`
+
+Confirm that previous records remain intact and that only
+the intended documentation changes are present.
+
+Run Git whitespace validation and review the complete diff
+before creating a local documentation checkpoint.
+
+Publication, merging and further security-sensitive migration
+work require separate review and approval.
+
+### Acceptance evidence
+
+[Independent Mac acceptance](documentation/audit/FINTRANS_DAY11_PHASE2_ACCEPTANCE.md)
+
+The completed verification establishes limited technical
+acceptance of the named isolated test exercise.
+
+It does not establish full Day 11 acceptance, production
+security readiness, complete funded financial reconciliation
+or authorisation to process real customer funds.

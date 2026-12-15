@@ -33,3 +33,160 @@ Record verified employee/customer conflicts under `administration.staff_customer
 - Customer reconciliation matched 2,332 account balances. All six clearing checks passed across 24 currencies. The independent Pay verifier reconciled captures, payables, protected holds and allowances. The restricted staff projection returned 24 currencies and zero mismatched existing Pay postings.
 
 Evidence is recorded under `/workspace/.fintrans-evidence/day11-phase2/`. The fixture databases were isolated. No production migration, host configuration change or publication was made.
+
+
+## 15 December 2026 — Independent Mac acceptance verification
+
+### Environment and provenance
+
+- Review branch: `review/day11-phase2-c87c09a`.
+- Verified source checkpoint: `c87c09a`.
+- Development environment: local Mac and VS Code.
+- Isolated PostgreSQL 17 Docker container: `fintrans-day11-test`.
+- Database: `fintrans_day11_test`.
+- Host database port: 55434.
+- Internal PostgreSQL port: 5433.
+- Clean database migration replay completed through 057.
+- Existing customer and administration demonstration environments
+  were preserved.
+- Synthetic identities only. No real customer funds or personal
+  financial information were used.
+
+### Database security verification
+
+- Separate customer and staff runtime database identities verified.
+- Staff login uses SCRAM-SHA-256 authentication.
+- Runtime roles have no superuser, database creation, role creation,
+  replication or row-level security bypass privileges.
+- Customer and staff schema, table, column and function privileges
+  were inspected.
+- Inspected 115 SECURITY DEFINER functions for ownership,
+  execution privileges and explicit search paths.
+- Customer and staff authentication configuration passed 18
+  environment validation checks.
+- MFA and transaction PIN requirements remained enabled.
+- No authentication secrets or session digests were printed
+  during the verification commands.
+
+### Automated administration integration test
+
+Executed:
+
+`node --test tests/integration/day11-admin.test.js`
+
+Results:
+
+- Tests: 1.
+- Passed: 1.
+- Failed: 0.
+- Cancelled: 0.
+- Skipped: 0.
+- Test duration: 265656.402875 milliseconds.
+- Overall execution duration: 356883.756833 milliseconds.
+
+The integration test passed staff/customer isolation,
+permission enforcement, session lifecycle and independent
+approval assertions.
+
+The unusually long execution duration requires investigation.
+This run is not a dissertation performance benchmark.
+
+### Administrative audit verification
+
+| Event | Occurrences |
+|---|---:|
+| denied | 6 |
+| login | 4 |
+| login_failed | 14 |
+| logout | 1 |
+| step_up | 2 |
+| step_up_failed | 1 |
+| suspension_approved | 1 |
+| suspension_requested | 1 |
+| Total | 30 |
+
+The recorded event distribution is consistent with the
+integration test. Audit counts alone do not establish
+complete audit integrity or immutability.
+
+### Final session verification
+
+Verified at 2026-12-15 14:50:25.500631 UTC:
+
+| Classification | Count |
+|---|---:|
+| Total staff sessions | 4 |
+| Revoked sessions | 2 |
+| Expired sessions | 2 |
+| Potentially active sessions | 0 |
+
+The remaining security staff session expired naturally under
+the configured ten-minute inactivity limit.
+
+The operations staff session exceeded the thirty-minute
+absolute lifetime.
+
+No manual session deletion or revocation was performed
+during the final verification.
+
+Explicit automated test session cleanup remains an
+engineering improvement.
+
+### Post-test financial database verification
+
+| Database records | Before test | After test |
+|---|---:|---:|
+| Users | 1 | 2 |
+| Customer accounts | 0 | 0 |
+| Banking transactions | 0 | 0 |
+| Ledger accounts | 288 | 288 |
+| Ledger journals | 0 | 0 |
+| Ledger postings | 0 | 0 |
+| Staff | 0 | 4 |
+| Staff sessions | 0 | 4 |
+
+All 24 currencies retained 12 system ledger accounts
+and 12 distinct system account classifications per currency.
+
+Total system ledger accounts: 288.
+
+Duplicate system account classifications: 0.
+
+The ledger account constraints, currency foreign keys,
+unique indexes and financial protection triggers were
+inspected.
+
+These results establish structural and record-count
+consistency for the isolated test. They do not establish
+complete funded financial reconciliation.
+
+### Outstanding engineering and security requirements
+
+- Improve explicit automated staff session cleanup.
+- Investigate the administration integration test duration.
+- Run the legacy administrator concurrency test in its
+  separately authorised fixture database.
+- Resolve the migration 060 staff authentication boundary
+  security findings in the separate development workstream.
+- Keep migrations 061 and 062 paused until the applicable
+  security acceptance gate is satisfied.
+- Complete outstanding merchant settlement and settled-refund
+  browser acceptance.
+- Verify actual microservices gateway parity.
+- Complete production-equivalent deployment security,
+  staff recovery and operational acceptance.
+
+### Acceptance decision
+
+The independent Mac administration integration test and
+associated database verification passed for checkpoint
+`c87c09a` and migrations through 057.
+
+This is limited technical acceptance of the named isolated
+verification exercise. It is not full Day 11 acceptance,
+production security approval, or approval to process
+real customer funds.
+
+No application source code or database migrations were
+changed during the final verification and documentation
+exercise. No publication or merge was performed.

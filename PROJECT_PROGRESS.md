@@ -1150,3 +1150,62 @@ Started the separate staff portal on `feature/day11-administration-portal` from 
 ## Day 11 Phase 2 — Named Pay authorities and operational reviews
 
 Added named, non-login Pay actors with independent reviewer and approver capacities and staff MFA step-up. Existing Pay settlement and posting functions remain authoritative. The staff portal adds dispute investigation, protected split and merchant-funded refund controls, simulated onboarding and Banking reversal review history, and scoped merchant, fraud and Pay posting views. [Phase 2 acceptance](documentation/audit/FINTRANS_DAY11_PHASE2_ACCEPTANCE.md)
+
+
+## 15 December 2026 — Day 11 independent Mac verification
+
+Completed independent local verification of Day 11 Phase 2
+at checkpoint `c87c09a` on branch
+`review/day11-phase2-c87c09a`.
+
+### Completed milestones
+
+- Provisioned an isolated PostgreSQL 17 Docker environment.
+- Replayed all database migrations through 057.
+- Verified separate customer and staff database identities.
+- Verified SCRAM-SHA-256 staff database authentication.
+- Inspected schema, table, column and function permissions.
+- Inspected 115 SECURITY DEFINER functions.
+- Passed all 18 authentication environment validation checks.
+- Preserved enabled MFA and transaction PIN requirements.
+- Passed the administration integration test:
+  1 passed, 0 failed, 0 skipped.
+- Verified 30 administrative audit events across eight categories.
+- Confirmed two revoked and two expired staff sessions.
+- Confirmed zero potentially active staff sessions at
+  14:50:25 UTC.
+- Verified 288 system ledger accounts across all 24 currencies.
+- Verified 12 distinct system ledger account types per currency.
+- Confirmed unchanged financial record counts against the
+  isolated pre-test baseline.
+- Recorded detailed independent Mac acceptance evidence.
+
+### Outstanding engineering requirements
+
+- Explicit automated staff session cleanup.
+- Investigation of unusually long integration test execution.
+- Separate legacy administrator concurrency testing.
+- Migration 060 staff authentication boundary remediation.
+- Migrations 061 and 062 remain paused pending security acceptance.
+- Outstanding merchant settlement and settled-refund browser tests.
+- Staff recovery and production-equivalent security acceptance.
+- Actual microservices gateway parity.
+
+### Acceptance status
+
+The named independent Mac administration integration test
+and associated database verification passed.
+
+Full Day 11 acceptance remains open.
+
+Structural ledger verification does not constitute complete
+funded financial reconciliation.
+
+The integration test duration is not a dissertation
+performance benchmark.
+
+No application logic or database migrations were changed
+during the documentation exercise. No merge or publication
+was performed.
+
+[Independent Mac acceptance evidence](documentation/audit/FINTRANS_DAY11_PHASE2_ACCEPTANCE.md)

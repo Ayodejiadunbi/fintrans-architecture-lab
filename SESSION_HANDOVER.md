@@ -1255,3 +1255,237 @@ Apply migration 053 after 052 before running the updated monolith. The public re
 ## Day 10 public site review
 
 Import the incremental bundle based on `477fefb` into a separate Mac worktree. Preserve the original Mac `f89fae8` commit. The Cloud counterpart is `df97d85`. Run the isolated demo through migration 053, review desktop and mobile public pages, then complete synthetic sign-in and review the authenticated dashboard. Keep the separate Administration Portal design and remaining financial workflow acceptance open. [Verification and Mac setup](documentation/frontend/FINTRANS_DAY10_PUBLIC_SITE_ACCEPTANCE.md)
+
+
+
+## 16 December 2026 — Public website enhancement handover
+
+### Current development environment
+
+- Local worktree: ~/Documents/FinTrans-Public-Site
+- Branch: review/fintrans-public-site
+- Starting Git checkpoint: c314255
+- Node.js: 22.24.0
+- npm: 10.9.9
+- Vite: 7.3.8
+- Customer frontend: http://127.0.0.1:5173
+- Customer backend: http://127.0.0.1:5001
+- Customer PostgreSQL host port: 55432
+- Administration PostgreSQL host port: 55433
+- Isolated Day 11 test database host port: 55434
+- Verify running services before resuming browser work.
+
+### Public website files
+
+Modified:
+- frontend/src/PublicHome.jsx
+- frontend/src/styles.css
+
+New:
+- frontend/src/PublicHero.jsx
+- frontend/src/PublicApplicationDialog.jsx
+- frontend/src/assets/marketing/
+
+The marketing directory contains eight application
+card images and five dedicated hero images.
+
+No backend source files or database migrations were
+changed by this public website enhancement.
+
+### Latest verified results
+
+- Customer API health and database connectivity passed.
+- Existing database record counts were preserved.
+- MFA and transaction PIN configuration verified.
+- Initial desktop and mobile visual reviews passed.
+- Existing sign-in and registration navigation verified.
+- Frontend tests: 15 passed, zero failed, two skipped.
+- Production build: 1,607 modules in 1.64 seconds.
+- Marketing directory: 13 WebP images, 908 KB.
+- Tracked Git whitespace verification passed.
+- PROJECT_PROGRESS.md updated and verified.
+
+These results do not establish full accessibility,
+gateway parity, financial workflow acceptance or
+production security readiness.
+
+### Immediate continuation sequence
+
+1. Review the combined source and documentation diff.
+2. Verify the new React components and asset inventory.
+3. Stage only the intended public website package.
+4. Review staged changes and obtain owner approval
+   before creating the local Git checkpoint.
+5. Complete the remaining promotional artwork.
+6. Refine mobile spacing, readability and navigation.
+7. Expand approved product descriptions.
+8. Complete dedicated browser and accessibility tests.
+9. Repeat frontend automated tests and production build.
+10. Record the final public website acceptance evidence.
+
+### Remaining promotional artwork
+
+- Improve the signature globe banner.
+- Create dedicated FinTrans Express hero artwork.
+- Create dedicated FinTrans Cards hero artwork.
+- Create dedicated FinTrans Insights hero artwork.
+- Optimise the large legacy connectivity PNG.
+- Preserve professional realistic imagery and the
+  approved purple, lilac and white branding.
+
+### Remaining interface improvements
+
+- Reduce excessive mobile hero whitespace.
+- Improve the mobile FinTrans AI section.
+- Improve supported currency spacing and readability.
+- Correct sticky-header anchor overlap.
+- Improve dialogue contrast and responsive spacing.
+- Verify all nine carousel slides and their timing.
+- Verify pause, touch navigation and reduced motion.
+- Verify keyboard access, focus restoration and
+  application dialogue dismissal.
+- Check responsive layouts at representative widths.
+
+### Mandatory product governance
+
+Preserve the following exact application names
+and ordering:
+
+1. FinTrans Banking
+2. FinTrans Connect
+3. FinTrans Express
+4. FinTrans Global Finance
+5. FinTrans Pay
+6. FinTrans Cards
+7. FinTrans Insights
+8. FinTrans AI
+
+Do not rename, remove, merge or reorder applications
+without explicit owner approval.
+
+Expand FinTrans Pay marketing content to reflect
+all 19 approved capabilities, including Pay Later,
+physical terminals, smartphone Tap to Pay, and
+point-of-sale and inventory management.
+
+Expand FinTrans Global Finance marketing content
+to reflect approved investment and treasury features,
+including stocks, government treasury instruments,
+gold and cryptocurrency, without removing FX.
+
+Clearly distinguish implemented, simulated and
+planned capabilities. Do not advertise unverified
+commercial availability or regulatory authorisation.
+
+### Parallel development responsibilities
+
+Public website:
+- Continue local development through ChatGPT and VS Code.
+- Preserve the existing approved dashboard designs.
+- Avoid duplicating shared authentication changes.
+
+Customer application dashboards:
+- Coordinate with the separate Codex workstream.
+- Preserve one identity across all eight applications.
+- Integrate four-stage shared identity registration.
+- Preserve seven-stage Banking account opening.
+- Integrate application-specific authentication routing.
+- Integrate the approved sign-out confirmation dialogue.
+
+Administration Portal:
+- Preserve independent Mac acceptance checkpoint ae8da4e.
+- Restore administration backend and frontend services
+  when required.
+- Complete remaining authorised acceptance activities.
+- Keep staff and customer responsibilities separate.
+
+### Outstanding acceptance gates
+
+- Two gateway-dependent frontend tests remain skipped.
+- Full carousel and dialogue automated coverage pending.
+- Full responsive and accessibility acceptance pending.
+- Administration browser acceptance remains incomplete.
+- Migration 060 remediation acceptance remains open.
+- Full financial reconciliation remains outstanding.
+- Migrations 061 and 062 remain paused.
+- Production deployment and security readiness
+  have not been established.
+
+### Development safeguards
+
+- Use synthetic customer and financial data only.
+- Preserve all approved security and ledger controls.
+- Do not expose credentials or private configuration.
+- Do not perform destructive database operations.
+- Do not merge or publish without owner approval.
+- Do not provision chargeable infrastructure.
+- Keep dissertation benchmark evidence separate
+  from ordinary development verification.
+
+### Exact next task
+
+Step 162: inspect the complete public website and
+documentation change summary, including all new files,
+before preparing the intermediate local Git checkpoint.
+
+All recommendations remain outstanding until their
+implementation and verification are recorded.
+
+This handover records an intermediate development
+checkpoint, not final public website acceptance.
+
+
+
+### 16 December 2026 — Final staged source review
+
+The owner approved preparation and creation of the
+intermediate local public website Git checkpoint.
+
+The staged React and CSS source review was completed.
+The package is acceptable for an intermediate checkpoint,
+subject to the outstanding implementation and acceptance
+requirements recorded below.
+
+Additional review findings:
+
+HIGH PRIORITY
+
+- Make the pre-launch and simulated-service disclosure
+  more prominent throughout the public website.
+- Complete application-specific authentication routing
+  through coordination with the Codex workstream.
+- Review the removal of the public navigation menu.
+  Confirm that search and alternative navigation provide
+  adequate access to all important website sections.
+
+MEDIUM PRIORITY
+
+- Refine carousel focus and resume behaviour.
+- Distinguish horizontal carousel swipes from vertical
+  scrolling on touchscreen devices.
+- Remove potentially redundant dialogue close callbacks.
+- Distinguish shared identity registration from Banking
+  account opening in promotional calls to action.
+- Restore accessible currency precision information
+  where appropriate.
+- Remove unused React icon imports.
+- Consolidate repeated CSS declarations and remove
+  obsolete application card styles.
+- Improve mobile currency card readability.
+- Reduce excessive mobile carousel whitespace.
+- Verify dialogue keyboard access, focus restoration,
+  dismissal behaviour and colour contrast.
+
+LOW PRIORITY
+
+- Match image alternative text to the final artwork.
+- Prevent inappropriate cropping of promotional images.
+
+All earlier recommendations remain outstanding until
+implemented and independently verified.
+
+Checkpoint approval does not constitute final website,
+accessibility, financial, security, regulatory or
+commercial acceptance.
+
+No GitHub publication or branch merge is authorised.

@@ -1142,3 +1142,172 @@ The monolith exposes the 24 active database currencies through unauthenticated `
 ## 13 December 2026 — Day 10 public site and dashboard
 
 Imported the Mac visual patch above the public currency API checkpoint. Separated public content and authenticated dashboard data fetching, connected the active currency catalogue and moved the five mobile dashboard destinations into the sticky header. Completed responsive browser, Mailpit, MFA and PIN evidence, financial regression with targeted fixture reruns and two-database reconciliation. [Acceptance and limitations](documentation/frontend/FINTRANS_DAY10_PUBLIC_SITE_ACCEPTANCE.md)
+
+
+
+## 16 December 2026 — Public website enhancement checkpoint
+
+### Development progress
+
+- Implemented a nine-slide public promotional carousel:
+  the FinTrans Global signature banner and all eight
+  approved applications.
+- Configured a three-second automatic slide interval,
+  manual navigation, pause controls, touch navigation
+  and reduced-motion handling.
+- Preserved the approved eight application names,
+  ordering and purple, lilac and white brand identity.
+- Added eight application card images and five
+  dedicated promotional hero images in WebP format.
+- Added reusable application selection dialogues with
+  product descriptions, availability information,
+  sign-in and registration actions.
+- Refined desktop and mobile public website layouts.
+- Preserved the existing public currency API and
+  authenticated dashboard architecture.
+- Kept shared authentication implementation separate
+  from the parallel Codex development stream.
+
+### Verification evidence
+
+- Restored the existing Mac Docker and PostgreSQL
+  development environment without recreating databases.
+- Verified customer backend API and database health.
+- Confirmed mandatory MFA and transaction PIN
+  configuration in the customer demo environment.
+- Completed initial desktop and mobile visual reviews
+  of the carousel, application cards and dialogues.
+- Verified navigation to existing sign-in and
+  registration interfaces.
+- Frontend automated tests: 17 total, 15 passed,
+  zero failed and two gateway-dependent tests skipped.
+- Production build: 1,607 modules compiled successfully
+  in 1.64 seconds.
+- JavaScript bundle: 372.68 KB, gzip 105.40 KB.
+- CSS bundle: 39.21 KB, gzip 8.93 KB.
+- New marketing directory: 13 WebP images, 908 KB.
+- Tracked changes: 1,488 insertions and 60 deletions
+  before documentation updates.
+- Git whitespace verification passed for tracked changes.
+
+### Retained design recommendations
+
+- Improve the signature globe promotional banner.
+- Create dedicated premium hero artwork for FinTrans
+  Express, FinTrans Cards and FinTrans Insights.
+- Preserve realistic human imagery and professional
+  financial environments in promotional artwork.
+- Optimise the approximately 1.14 MB legacy
+  connectivity PNG without compromising visual quality.
+- Reduce excessive mobile hero whitespace.
+- Improve the mobile FinTrans AI section layout.
+- Improve supported currency spacing and readability.
+- Correct sticky-header overlap during anchor navigation.
+- Improve dialogue text contrast and responsive spacing.
+- Verify carousel timing, touch gestures, keyboard
+  navigation, focus management and reduced-motion
+  behaviour through dedicated browser tests.
+
+### Retained product and integration requirements
+
+- Expand FinTrans Pay descriptions to cover all 19
+  owner-approved capabilities, including Pay Later,
+  physical card terminals, smartphone Tap to Pay,
+  and point-of-sale and inventory management.
+- Expand FinTrans Global Finance descriptions to cover
+  approved investment and treasury capabilities,
+  including stocks, government treasury instruments,
+  gold and cryptocurrency, while preserving FX.
+- Distinguish implemented, simulated and planned
+  functionality in all public marketing content.
+- Preserve one customer identity across all eight
+  applications.
+- Integrate the approved four-stage shared identity
+  registration and application-specific routing.
+- Preserve the seven-stage Banking account-opening
+  workflow.
+- Integrate the mandatory sign-out confirmation
+  dialogue across customer and administration surfaces.
+- Coordinate authentication changes with Codex to
+  prevent conflicting implementations.
+
+### Outstanding acceptance and security gates
+
+- Dedicated carousel and dialogue automated tests.
+- Full responsive and accessibility acceptance.
+- Gateway integration and architecture parity.
+- Administration environment restoration and remaining
+  administration browser acceptance.
+- Migration 060 security remediation acceptance and
+  complete financial reconciliation.
+- Preserve the pause on migrations 061 and 062 until
+  their prerequisite acceptance gates are satisfied.
+
+### Git and scope status
+
+- Worktree: FinTrans-Public-Site.
+- Branch: review/fintrans-public-site.
+- Starting checkpoint: c314255.
+- Public website changes remain local and uncommitted
+  at the time of this record.
+- No backend source or database migration changes
+  were introduced by this public website enhancement.
+- No remote publication or branch merge was performed.
+- This is an intermediate development checkpoint,
+  not final website, security or commercial acceptance.
+
+
+
+### 16 December 2026 — Final staged source review
+
+The owner approved preparation and creation of the
+intermediate local public website Git checkpoint.
+
+The staged React and CSS source review was completed.
+The package is acceptable for an intermediate checkpoint,
+subject to the outstanding implementation and acceptance
+requirements recorded below.
+
+Additional review findings:
+
+HIGH PRIORITY
+
+- Make the pre-launch and simulated-service disclosure
+  more prominent throughout the public website.
+- Complete application-specific authentication routing
+  through coordination with the Codex workstream.
+- Review the removal of the public navigation menu.
+  Confirm that search and alternative navigation provide
+  adequate access to all important website sections.
+
+MEDIUM PRIORITY
+
+- Refine carousel focus and resume behaviour.
+- Distinguish horizontal carousel swipes from vertical
+  scrolling on touchscreen devices.
+- Remove potentially redundant dialogue close callbacks.
+- Distinguish shared identity registration from Banking
+  account opening in promotional calls to action.
+- Restore accessible currency precision information
+  where appropriate.
+- Remove unused React icon imports.
+- Consolidate repeated CSS declarations and remove
+  obsolete application card styles.
+- Improve mobile currency card readability.
+- Reduce excessive mobile carousel whitespace.
+- Verify dialogue keyboard access, focus restoration,
+  dismissal behaviour and colour contrast.
+
+LOW PRIORITY
+
+- Match image alternative text to the final artwork.
+- Prevent inappropriate cropping of promotional images.
+
+All earlier recommendations remain outstanding until
+implemented and independently verified.
+
+Checkpoint approval does not constitute final website,
+accessibility, financial, security, regulatory or
+commercial acceptance.
+
+No GitHub publication or branch merge is authorised.

@@ -221,18 +221,59 @@ export function PersonalRegistration({ api, onReturn, brand }) {
         </section>;
     }
 
+    function requestSignIn() {
+        if (busy) return;
+
+        const fields = form.current
+            ? Array.from(new FormData(form.current))
+            : [];
+
+        const edited =
+            Object.keys(values).length > Object.keys(initial).length ||
+            fields.some(([key, value]) =>
+                key !== 'account_type' && Boolean(value)
+            );
+
+        if (step < 5 && edited) {
+            setConfirmLeave(true);
+        } else {
+            onReturn('');
+        }
+    }
+
     return <section className="panel auth-panel" aria-labelledby="registration-heading">
         <div className="panel-head"><h2 id="registration-heading" ref={heading} tabIndex={-1}>Create account</h2>
-            <button className="text-action" disabled={busy} onClick={() => {
-                const edited = Object.keys(values).length > Object.keys(initial).length ||
-                    Array.from(new FormData(form.current)).some(([key,value]) => key!=='account_type' && Boolean(value));
-                if (step<5 && edited) setConfirmLeave(true);
-                else onReturn('');
-            }}>Return to sign in</button></div>
-        {confirmLeave && <div className="notice" role="status">
-            <p>The details entered before verification are kept in this screen. Leaving clears them.</p>
-            <button className="text-action" type="button" onClick={() => setConfirmLeave(false)}>Keep filling the form</button>
-            <button className="text-action" type="button" onClick={() => onReturn('')}>Leave registration</button>
+            <button type="button"
+                className="text-action"
+                disabled={busy}
+                aria-expanded={confirmLeave}
+                onClick={requestSignIn}>
+                Return to sign in
+            </button>
+        </div>
+        {confirmLeave && <div className="notice registration-leave-confirmation"
+            role="group"
+            aria-labelledby="leave-registration-heading">
+
+            <h3 id="leave-registration-heading">Return to sign in?</h3>
+
+            <p role="status">
+                Leaving registration will clear the details entered
+                before verification.
+            </p>
+
+            <div className="registration-leave-actions">
+                <button type="button" className="primary-button"
+                    disabled={busy}
+                    onClick={() => onReturn('')}>
+                    Leave registration and sign in
+                </button>
+
+                <button type="button" className="text-action"
+                    onClick={() => setConfirmLeave(false)}>
+                    Continue registration
+                </button>
+            </div>
         </div>}
         {brand}
         <p>Step {step+1} of {stages.length} · {stages[step]}</p>
@@ -240,7 +281,13 @@ export function PersonalRegistration({ api, onReturn, brand }) {
         <form ref={form} key={step} className="entry-form" onSubmit={submit} aria-busy={busy}>
             <fieldset className="auth-fields" disabled={busy}><legend>{stages[step]}</legend>
             {step===0 && <>
-                <p>Already registered? Sign in to use your existing account.</p>
+                <p className="registration-signin-link">
+                    Already registered?{' '}
+                    <button type="button" className="text-action"
+                        onClick={requestSignIn}>
+                        Sign in
+                    </button>
+                </p>
                 <label>Account type<select name="account_type" defaultValue={values.account_type}>
                     <option value="personal">Personal</option><option value="business" disabled>Business · onboarding pending</option>
                 </select></label>

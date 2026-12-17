@@ -1810,3 +1810,25 @@ button:disabled { cursor: wait; opacity: .62; }
         padding: 12px;
     }
 }
+
+
+/* Registration sign-in navigation */
+.registration-leave-confirmation {
+    display: grid;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.registration-leave-confirmation h3,
+.registration-leave-confirmation p {
+    margin: 0;
+}
+
+.registration-leave-actions {
+    display: grid;
+    gap: 12px;
+}
+
+.registration-signin-link .text-action {
+    text-decoration: underline;
+}

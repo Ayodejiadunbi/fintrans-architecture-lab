@@ -1410,3 +1410,30 @@ Keep the unexpected empty untracked file out of the commit.
 - Exclude accidental empty issue_registration_challenge file.
 - No new database migration files or security-control relaxation.
 - Changes remain uncommitted.
+
+
+### 17 December 2026 — Currency selection and registration navigation
+
+#### Completed improvements
+- Integrated existing supported currency catalogue into account opening.
+- Added searchable currency names and ISO currency codes.
+- Added explicit currency selection and regulatory eligibility guidance.
+- Added six currency-search regression tests.
+- Improved registration return-to-sign-in confirmation.
+- Added clickable existing-customer sign-in navigation.
+- Preserved unfinished registration protection.
+
+#### Verification
+- Currency selector and corrected navigation reported working
+  during manual browser testing.
+- Frontend: 29 passed, 2 skipped, 0 failed.
+- Production build passed in 1.80 seconds.
+- Git diff check passed.
+- No backend or database changes.
+
+#### Planned follow-up
+- Complete remaining customer frontend acceptance.
+- Review administration portal integration.
+- Retain complaints, feedback, disputes, fraud reporting and
+  FinTrans AI human escalation on the deferred development backlog.
+- Complete Day 11 before starting Day 12 microservices.

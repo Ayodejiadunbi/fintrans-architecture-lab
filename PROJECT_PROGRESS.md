@@ -1209,3 +1209,11 @@ during the documentation exercise. No merge or publication
 was performed.
 
 [Independent Mac acceptance evidence](documentation/audit/FINTRANS_DAY11_PHASE2_ACCEPTANCE.md)
+
+## Day 11 administration security review
+
+Completed the [static architecture review and remediation plan](documentation/audit/FINTRANS_DAY11_SECURITY_REMEDIATION.md)
+against `ae8da4e` on `review/day11-phase2-c87c09a`. The review covers
+054–057. Migrations 058–060 remain unrecovered and 061–062 remain paused.
+The plan separates proposed academic tests from commercial readiness.
+No remediation was implemented or runtime acceptance repeated.

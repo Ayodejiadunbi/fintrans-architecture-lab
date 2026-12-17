@@ -1380,3 +1380,13 @@ acceptance of the named isolated test exercise.
 It does not establish full Day 11 acceptance, production
 security readiness, complete funded financial reconciliation
 or authorisation to process real customer funds.
+
+## Day 11 security checkpoint handover
+
+Resume documentation review on `review/day11-security-remediation`.
+The approved recovery reference is `review/day11-phase2-c87c09a` at
+`ae8da4e`. Read the [requirements and proposed tests](documentation/audit/FINTRANS_DAY11_SECURITY_REMEDIATION.md)
+alongside the earlier Mac evidence. Keep 061 and 062 paused. Establish
+provenance for unrecovered 058–060 and obtain owner direction on migration
+history before scheduling database work. Seek approval for the prototype
+test scope separately from any commercial deployment decision.

@@ -326,13 +326,85 @@ button:disabled { cursor: wait; opacity: .62; }
 .registration-progress::-webkit-progress-bar { background: #e9d8f8; }
 .registration-progress::-webkit-progress-value { background: #7622bf; }
 .registration-progress::-moz-progress-bar { background: #7622bf; }
-.registration-phone { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: .5rem; }
-.registration-phone-row { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:.65rem; align-items:start; }
-.registration-phone-row input, .registration-phone-row select { width:100%; min-width:0; }
-.registration-field-error { color:#8a1534; display:block; margin-block-start:.25rem; }
-.auth-fields, .registration-phone { grid-template-columns:minmax(0,1fr); }
-.auth-fields label, .registration-phone-row label { min-width:0; }
-.auth-fields input:not([type=checkbox]), .auth-fields select { width:100%; min-width:0; }
+.registration-phone {
+    border: 0;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+}
+
+.registration-phone legend {
+    color: #57049c;
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 10px;
+}
+
+.registration-phone-row {
+    display: grid;
+    grid-template-columns: minmax(0, 35fr) minmax(0, 65fr);
+    gap: 12px;
+    align-items: start;
+}
+
+.registration-phone-row label {
+    min-width: 0;
+    gap: 6px;
+}
+
+.registration-phone input,
+.registration-phone select {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    box-sizing: border-box;
+    font-size: 14px;
+}
+
+.registration-phone select:disabled {
+    background: #f5effa;
+    color: #51435e;
+    opacity: 1;
+}
+
+.registration-contact-note {
+    margin: 0;
+    color: #62566e;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.registration-field-error {
+    color: #8a1534;
+    display: block;
+    margin-block-start: .25rem;
+}
+
+.auth-fields {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.auth-fields label {
+    min-width: 0;
+}
+
+.auth-fields input:not([type=checkbox]),
+.auth-fields select {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    box-sizing: border-box;
+}
+
+@media (max-width: 380px) {
+    .registration-phone-row {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+    }
+}
 
 /* Public website and authenticated mobile header */
 .public-site { background: #faf6ff; }
@@ -431,4 +503,1332 @@ button:disabled { cursor: wait; opacity: .62; }
     .public-header-actions { margin-left: 0; }
     .public-search-box { left: 0; right: auto; }
     .public-menu nav { left: -65px; right: auto; }
+}
+
+
+/* FinTrans public navigation refinement */
+.public-site .public-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: nowrap;
+    gap: 12px;
+}
+
+.public-site .public-header .brand {
+    min-width: 0;
+}
+
+.public-site .public-header-actions {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    margin-left: auto;
+    gap: 12px;
+}
+
+.public-site .public-header-actions .public-primary {
+    white-space: nowrap;
+    min-height: 44px;
+}
+
+@media (max-width: 600px) {
+    .public-site .public-header {
+        gap: 8px;
+    }
+
+    .public-site .public-header-actions {
+        gap: 8px;
+    }
+
+    .public-site .public-header-actions .public-primary {
+        padding: 10px 14px;
+        font-size: 13px;
+    }
+
+    .public-site .public-search-box {
+        left: auto;
+        right: -65px;
+        width: min(280px, calc(100vw - 32px));
+    }
+}
+
+
+/* FinTrans public application cards */
+.public-site .public-applications {
+    background: #ffffff;
+    text-align: center;
+}
+
+.public-applications h2 {
+    color: #410b68;
+}
+
+.public-applications .public-applications-intro {
+    margin: 10px auto 20px;
+    color: #725c80;
+}
+
+.public-applications .public-products {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    list-style: none;
+    padding: 0;
+    align-items: start;
+}
+
+.public-applications .public-products li {
+    min-width: 0;
+    padding: 14px 8px;
+    background: #ffffff;
+    border: 1px solid #e5d6f1;
+    border-radius: 16px;
+    transition: background 0.2s, border-color 0.2s;
+}
+
+.public-applications .public-products li:hover {
+    background: #faf5ff;
+    border-color: #b77cdd;
+}
+
+.public-product-card summary {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 10px;
+    cursor: pointer;
+    list-style: none;
+}
+
+.public-product-card summary::-webkit-details-marker {
+    display: none;
+}
+
+.public-product-card summary:focus-visible {
+    outline: 2px solid #7415ad;
+    outline-offset: 4px;
+    border-radius: 8px;
+}
+
+.public-product-icon {
+    display: grid;
+    place-items: center;
+    width: 58px;
+    height: 58px;
+    border-radius: 16px;
+    background: #f0e1fc;
+    color: #7415ad;
+}
+
+.public-product-card h3 {
+    color: #410b68;
+    font-size: 15px;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.public-product-card p {
+    font-size: 13px;
+    margin: 12px 0 6px;
+}
+
+.public-product-card small {
+    display: block;
+    font-size: 12px;
+    line-height: 1.5;
+    color: #725c80;
+}
+
+.public-help-card {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 18px;
+    padding: 16px;
+    border: 1px solid #e5d6f1;
+    border-radius: 14px;
+    background: #f8f0ff;
+    color: #7415ad;
+    text-align: left;
+}
+
+.public-help-card span {
+    flex: 1;
+}
+
+.public-help-card strong,
+.public-help-card small {
+    display: block;
+}
+
+.public-help-card small {
+    margin-top: 4px;
+    color: #725c80;
+}
+
+@media (max-width: 600px) {
+    .public-applications .public-products {
+        gap: 6px;
+    }
+
+    .public-applications .public-products li {
+        padding: 10px 4px;
+        border-radius: 12px;
+    }
+
+    .public-product-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+    }
+
+    .public-product-icon svg {
+        width: 23px;
+        height: 23px;
+    }
+
+    .public-product-card h3 {
+        font-size: 11px;
+    }
+}
+
+@media (max-width: 359px) {
+    .public-applications .public-products {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+
+/* FinTrans public currency cards */
+.public-site .public-currency-section {
+    background: #ffffff;
+    text-align: center;
+}
+
+.public-currency-section h2 {
+    color: #410b68;
+}
+
+.public-currency-section .public-currency-intro {
+    margin: 10px auto 20px;
+    color: #725c80;
+}
+
+.public-currency-section .public-currencies {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    list-style: none;
+    padding: 0;
+}
+
+.public-currency-section .public-currencies li {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 0;
+    min-height: 120px;
+    padding: 14px 8px;
+    background: #faf6ff;
+    border: 1px solid #e5d6f1;
+    border-radius: 14px;
+}
+
+.public-currency-flag {
+    display: block;
+    font-size: 36px;
+    line-height: 1.2;
+    font-family: "Apple Color Emoji", "Segoe UI Emoji",
+        "Noto Color Emoji", sans-serif;
+}
+
+.public-currency-section .public-currencies strong {
+    color: #65109f;
+    font-size: 17px;
+    font-weight: 800;
+}
+
+.public-currency-name {
+    color: #725c80;
+    font-size: 13px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.public-currency-toggle {
+    margin: 20px auto 8px;
+    padding: 12px 20px;
+    min-height: 44px;
+    border-radius: 12px;
+    font-weight: 750;
+    cursor: pointer;
+}
+
+.public-currency-toggle:hover {
+    background: #e5ccf7;
+}
+
+.public-currency-toggle:focus-visible {
+    outline: 2px solid #7415ad;
+    outline-offset: 4px;
+}
+
+.public-currency-section .public-currency-disclaimer {
+    margin: 14px auto 0;
+    color: #725c80;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+@media (max-width: 600px) {
+    .public-currency-section .public-currencies {
+        gap: 6px;
+    }
+
+    .public-currency-section .public-currencies li {
+        min-height: 108px;
+        padding: 10px 4px;
+        border-radius: 10px;
+    }
+
+    .public-currency-flag {
+        font-size: 27px;
+    }
+
+    .public-currency-section .public-currencies strong {
+        font-size: 14px;
+    }
+
+    .public-currency-name {
+        font-size: 11px;
+    }
+}
+
+@media (max-width: 359px) {
+    .public-currency-section .public-currencies {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+
+/* FinTrans mobile download section */
+.public-site .public-mobile-download {
+    background: linear-gradient(135deg, #faf5ff, #ead6fa);
+    border: 1px solid #e5d6f1;
+    padding: clamp(20px, 4vw, 48px);
+    gap: 28px;
+}
+
+.public-mobile-download > img {
+    max-height: 340px;
+    object-fit: contain;
+}
+
+.public-download-content {
+    min-width: 0;
+}
+
+.public-download-content h2 {
+    color: #410b68;
+}
+
+.public-download-tagline {
+    color: #65109f;
+    font-weight: 700;
+    font-size: 17px;
+}
+
+.public-launch-label {
+    display: inline-block;
+    background: #e5ccf7;
+    color: #65109f;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 750;
+}
+
+.public-store-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 20px 0;
+}
+
+.public-store-badge {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    background: #111111;
+    color: #ffffff;
+    padding: 12px 18px;
+    border-radius: 10px;
+    min-height: 64px;
+}
+
+.public-store-badge small,
+.public-store-badge strong {
+    display: block;
+    color: #ffffff;
+}
+
+.public-store-badge small {
+    font-size: 11px;
+}
+
+.public-store-badge strong {
+    font-size: 20px;
+    line-height: 1.2;
+}
+
+.public-download-qr {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-top: 22px;
+    padding: 16px;
+    background: rgba(255, 255, 255, 0.65);
+    border: 1px solid #e5d6f1;
+    border-radius: 14px;
+}
+
+.public-qr-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    gap: 6px;
+    width: 100px;
+    height: 100px;
+    background: #ffffff;
+    border: 1px solid #e5d6f1;
+    border-radius: 12px;
+    color: #7415ad;
+}
+
+.public-qr-placeholder small {
+    font-size: 10px;
+}
+
+.public-download-qr strong {
+    color: #410b68;
+}
+
+.public-download-qr p {
+    font-size: 12px;
+    color: #725c80;
+    margin: 6px 0 0;
+}
+
+@media (max-width: 700px) {
+    .public-site .public-mobile-download {
+        grid-template-columns: minmax(0, 1fr);
+        text-align: center;
+        gap: 16px;
+    }
+
+    .public-mobile-download > img {
+        max-height: 240px;
+    }
+
+    .public-download-content > p {
+        margin-left: auto;
+        margin-right: auto;
+    }
+
+    .public-store-badges {
+        justify-content: center;
+        gap: 8px;
+    }
+
+    .public-store-badge {
+        padding: 10px 12px;
+        min-height: 56px;
+    }
+
+    .public-store-badge strong {
+        font-size: 16px;
+    }
+
+    .public-store-badge svg {
+        width: 24px;
+        height: 24px;
+    }
+
+    .public-download-qr {
+        flex-direction: column;
+        text-align: center;
+    }
+}
+
+
+/* FinTrans professional public footer */
+.public-site .public-footer {
+    background: #20102c;
+    color: #ffffff;
+    padding: clamp(24px, 5vw, 64px);
+}
+
+.public-footer-inner {
+    max-width: 1224px;
+    margin: 0 auto;
+}
+
+.public-footer-brand {
+    padding-bottom: 24px;
+    border-bottom: 1px solid #66477a;
+}
+
+.public-footer-brand .brand {
+    display: inline-flex;
+    color: #ffffff;
+}
+
+.public-footer-brand p {
+    margin-top: 12px;
+    color: #dfcce9;
+    font-size: 14px;
+}
+
+.public-site .public-footer-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 28px;
+    margin: 30px 0;
+}
+
+.public-footer-grid section {
+    min-width: 0;
+}
+
+.public-footer-grid h3 {
+    color: #ffffff;
+    font-size: 16px;
+    font-weight: 800;
+    margin-bottom: 16px;
+}
+
+.public-footer-grid ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.public-footer-grid li {
+    margin: 12px 0;
+    font-size: 14px;
+    line-height: 1.5;
+    color: #dfcce9;
+    overflow-wrap: anywhere;
+}
+
+.public-footer-grid a {
+    color: #dfcce9;
+}
+
+.public-footer-grid a:hover {
+    color: #ffffff;
+    text-decoration: underline;
+}
+
+.public-footer-grid a:focus-visible {
+    outline: 2px solid #e5b1ff;
+    outline-offset: 4px;
+}
+
+.public-footer-pending small {
+    display: block;
+    color: #c5acd3;
+    font-size: 10px;
+}
+
+.public-footer-social {
+    padding: 24px 0;
+    border-top: 1px solid #66477a;
+    border-bottom: 1px solid #66477a;
+}
+
+.public-footer-social h3 {
+    color: #ffffff;
+    font-size: 17px;
+    font-weight: 750;
+    margin-bottom: 18px;
+}
+
+.public-social-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    margin-bottom: 14px;
+}
+
+.public-social-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+    font-size: 11px;
+    color: #dfcce9;
+}
+
+.public-social-icon {
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    background: #442354;
+    border: 1px solid #66477a;
+    border-radius: 50%;
+    color: #ffffff;
+}
+
+.public-footer-social > small {
+    color: #c5acd3;
+    font-size: 12px;
+}
+
+.public-footer-bottom {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-top: 22px;
+    color: #dfcce9;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.public-footer-bottom p {
+    margin: 0;
+}
+
+@media (max-width: 700px) {
+    .public-site .public-footer-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 24px 16px;
+    }
+
+    .public-footer-grid h3 {
+        font-size: 14px;
+    }
+
+    .public-footer-grid li {
+        font-size: 12px;
+    }
+
+    .public-social-links {
+        gap: 16px;
+    }
+
+    .public-social-icon {
+        width: 42px;
+        height: 42px;
+    }
+
+    .public-footer-social h3 {
+        font-size: 15px;
+    }
+}
+
+
+/* FinTrans dynamic promotional carousel */
+
+.public-hero-carousel {
+    position: relative;
+    overflow: hidden;
+    border-radius: 27px;
+    background: linear-gradient(
+        120deg, #fffaff, #eedbff 60%, #c298ec
+    );
+    box-shadow: var(--shadow);
+}
+
+.public-hero-carousel .public-hero-slide {
+    min-height: 440px;
+    background: transparent;
+    box-shadow: none;
+    border-radius: 0;
+    animation: fintrans-banner-fade .65s ease-out both;
+}
+
+.public-hero-copy {
+    min-width: 0;
+}
+
+.public-hero-carousel .public-hero-image {
+    display: block;
+    width: 100%;
+    height: 320px;
+    object-fit: contain;
+}
+
+.public-hero-controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 0 16px 18px;
+}
+
+.public-hero-arrow {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid #d8bce9;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .9);
+    color: #64119c;
+    cursor: pointer;
+    transition: background .2s ease, color .2s ease;
+}
+
+.public-hero-arrow:hover {
+    background: #64119c;
+    color: #fff;
+}
+
+.public-hero-dots {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+}
+
+.public-hero-dot {
+    position: relative;
+    width: 28px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+}
+
+.public-hero-dot::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 9px;
+    height: 9px;
+    transform: translate(-50%, -50%);
+    border-radius: 20px;
+    background: #a47ac4;
+    transition: width .25s ease, background .25s ease;
+}
+
+.public-hero-dot.active::after {
+    width: 23px;
+    background: #64119c;
+}
+
+.public-hero-arrow:focus-visible,
+.public-hero-dot:focus-visible {
+    outline: 3px solid #64119c;
+    outline-offset: 3px;
+}
+
+@keyframes fintrans-banner-fade {
+    from {
+        opacity: 0;
+        transform: translateX(12px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@media (max-width: 760px) {
+    .public-hero-carousel {
+        border-radius: 20px;
+    }
+
+    .public-hero-carousel .public-hero-slide {
+        min-height: 480px;
+        padding: 22px 18px;
+        gap: 12px;
+        align-content: start;
+    }
+
+    .public-hero-carousel .public-hero-image {
+        height: 190px;
+        max-height: 190px;
+    }
+
+    .public-hero-controls {
+        gap: 6px;
+        padding-bottom: 14px;
+    }
+
+    .public-hero-arrow {
+        width: 44px;
+        height: 44px;
+    }
+
+    .public-hero-dot {
+        width: 25px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .public-hero-carousel .public-hero-slide {
+        animation: none;
+    }
+
+    .public-hero-arrow,
+    .public-hero-dot::after {
+        transition: none;
+    }
+}
+
+
+/* FinTrans minimal carousel controls */
+
+.public-hero-controls-compact {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    padding: 0;
+    opacity: 0;
+    transition: opacity .2s ease;
+}
+
+.public-hero-controls-compact .public-hero-dots,
+.public-hero-controls-compact .public-hero-arrow:not(:last-child) {
+    display: none;
+}
+
+.public-hero-carousel:hover .public-hero-controls-compact,
+.public-hero-carousel:focus-within .public-hero-controls-compact {
+    opacity: 1;
+}
+
+@media (hover: none) {
+    .public-hero-controls-compact {
+        opacity: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .public-hero-controls-compact {
+        position: static;
+        opacity: 1;
+        padding: 0 12px 14px;
+        transition: none;
+    }
+
+    .public-hero-controls-compact .public-hero-arrow {
+        display: inline-flex;
+    }
+}
+
+
+/* FinTrans premium promotional imagery */
+
+.public-hero-carousel .public-hero-slide {
+    padding: 24px;
+    gap: 24px;
+    grid-template-columns: minmax(0, .85fr)
+                           minmax(0, 1.15fr);
+}
+
+.public-hero-carousel .public-hero-image {
+    width: 100%;
+    height: 390px;
+    object-fit: cover;
+    object-position: center;
+    border-radius: 20px;
+    box-shadow: 0 12px 32px rgba(62, 12, 96, .18);
+}
+
+@media (max-width: 760px) {
+    .public-hero-carousel .public-hero-slide {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 20px 16px;
+        gap: 18px;
+    }
+
+    .public-hero-carousel .public-hero-image {
+        width: 100%;
+        height: auto;
+        max-height: none;
+        aspect-ratio: 16 / 9;
+        border-radius: 14px;
+        object-fit: cover;
+    }
+}
+
+
+/* FinTrans signature globe presentation */
+
+.public-hero-carousel .public-hero-signature {
+    object-fit: contain;
+    background: transparent;
+    box-shadow: none;
+    border-radius: 0;
+}
+
+@media (max-width: 760px) {
+    .public-hero-carousel .public-hero-signature {
+        height: 220px;
+        aspect-ratio: auto;
+        object-fit: contain;
+    }
+}
+
+
+/* FinTrans application authentication actions */
+
+.public-product-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid #e8d9f3;
+}
+
+.public-product-actions button {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 8px;
+    font-size: 13px;
+    font-weight: 750;
+    cursor: pointer;
+    transition: box-shadow .2s ease;
+}
+
+.public-product-actions button:hover {
+    box-shadow: 0 4px 12px rgba(106, 17, 167, .18);
+}
+
+.public-product-actions button:focus-visible {
+    outline: 3px solid #64119c;
+    outline-offset: 3px;
+}
+
+@media (max-width: 380px) {
+    .public-product-actions {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .public-product-actions button {
+        transition: none;
+    }
+}
+
+
+/* FinTrans premium application cards */
+
+.public-applications .public-products {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.public-applications .public-products li {
+    padding: 10px;
+    border-radius: 18px;
+    box-shadow: 0 5px 16px rgba(65, 11, 104, .08);
+    transition: box-shadow .25s ease,
+                border-color .25s ease;
+}
+
+.public-applications .public-products li:hover {
+    box-shadow: 0 10px 24px rgba(65, 11, 104, .15);
+}
+
+.public-product-card summary {
+    gap: 12px;
+}
+
+.public-product-image {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: 12px;
+    background: #f4e9fc;
+}
+
+.public-product-card h3 {
+    font-size: 15px;
+    min-height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.public-product-card summary::after {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-right: 2px solid #7415ad;
+    border-bottom: 2px solid #7415ad;
+    transform: rotate(45deg);
+    margin-bottom: 8px;
+}
+
+.public-product-card[open] summary::after {
+    transform: rotate(225deg);
+}
+
+.public-product-card[open] {
+    padding-bottom: 4px;
+}
+
+@media (max-width: 900px) {
+    .public-applications .public-products {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+}
+
+@media (max-width: 600px) {
+    .public-applications .public-products {
+        gap: 10px;
+    }
+
+    .public-applications .public-products li {
+        padding: 7px;
+        border-radius: 14px;
+    }
+
+    .public-product-image {
+        border-radius: 10px;
+    }
+
+    .public-product-card h3 {
+        font-size: 13px;
+        min-height: 36px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .public-applications .public-products li {
+        transition: none;
+    }
+}
+
+
+/* FinTrans application information dialog */
+
+.public-product-trigger {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    width: 100%;
+    padding: 4px;
+    border: 0;
+    background: transparent;
+    color: #7415ad;
+    cursor: pointer;
+    text-align: center;
+}
+
+.public-product-trigger:focus-visible {
+    outline: 3px solid #7415ad;
+    outline-offset: 3px;
+    border-radius: 12px;
+}
+
+.public-application-dialog {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    width: min(460px, calc(100% - 32px));
+    max-height: calc(100dvh - 40px);
+    padding: 0;
+    border: 1px solid #e5d6f1;
+    border-radius: 24px;
+    background: #ffffff;
+    color: #410b68;
+    box-shadow: 0 24px 80px rgba(41, 8, 65, .28);
+    overflow-y: auto;
+}
+
+.public-application-dialog::backdrop {
+    background: rgba(29, 9, 46, .58);
+    backdrop-filter: blur(5px);
+}
+
+.public-dialog-content {
+    position: relative;
+    padding: 28px;
+    text-align: left;
+}
+
+.public-dialog-close {
+    display: grid;
+    place-items: center;
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 44px;
+    height: 44px;
+    border: 1px solid #e5d6f1;
+    border-radius: 50%;
+    background: #ffffff;
+    color: #7415ad;
+    cursor: pointer;
+    z-index: 1;
+}
+
+.public-dialog-close:focus-visible {
+    outline: 3px solid #7415ad;
+    outline-offset: 3px;
+}
+
+.public-dialog-image {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: 16px;
+    margin-bottom: 20px;
+}
+
+.public-dialog-content h2 {
+    padding-right: 38px;
+    font-size: 25px;
+    line-height: 1.25;
+    margin-bottom: 14px;
+}
+
+.public-dialog-description {
+    font-size: 15px;
+    line-height: 1.7;
+    color: #503760;
+    margin-bottom: 16px;
+}
+
+.public-dialog-availability {
+    padding: 12px;
+    border-radius: 12px;
+    background: #f7efff;
+    color: #725c80;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+@media (max-width: 600px) {
+    .public-dialog-content {
+        padding: 22px;
+    }
+
+    .public-dialog-content h2 {
+        font-size: 21px;
+    }
+
+    .public-application-dialog {
+        border-radius: 18px;
+    }
+}
+
+/* FinTrans customer onboarding refinements */
+
+.registration-verification-status {
+    display: grid;
+    gap: 8px;
+    padding: 14px;
+    border: 1px solid #e4d3f4;
+    border-radius: 14px;
+    background: #faf6ff;
+}
+
+.registration-verification-status p {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    font-size: 14px;
+}
+
+.registration-verification-status strong {
+    color: #64119c;
+    font-weight: 700;
+}
+
+.auth-panel .primary-button {
+    min-height: 44px;
+}
+
+.auth-panel .primary-button:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+}
+
+.auth-fields > small,
+.mfa-setup-guide > small {
+    color: #604d70;
+    font-size: 13px;
+    line-height: 1.55;
+}
+
+.mfa-setup-guide {
+    display: grid;
+    gap: 12px;
+    min-width: 0;
+}
+
+.mfa-setup-guide h3 {
+    margin: 0;
+    color: #64119c;
+}
+
+.mfa-setup-guide p {
+    margin: 0;
+    line-height: 1.55;
+}
+
+.mfa-qr-container {
+    padding: 16px;
+    border: 1px solid #e4d3f4;
+    border-radius: 16px;
+    background: #fff;
+    text-align: center;
+}
+
+.mfa-qr-container canvas {
+    max-width: 100%;
+    height: auto;
+}
+
+.mfa-setup-guide details {
+    padding: 12px;
+    border: 1px solid #e4d3f4;
+    border-radius: 12px;
+    background: #faf6ff;
+    overflow-wrap: anywhere;
+}
+
+.mfa-setup-guide summary {
+    color: #64119c;
+    font-weight: 650;
+    cursor: pointer;
+}
+
+.mfa-setup-guide details[open] .auth-secret {
+    display: block;
+    margin-top: 12px;
+    overflow-wrap: anywhere;
+}
+
+.auth-panel[aria-labelledby="registration-success-heading"],
+.auth-panel[aria-labelledby="mfa-complete-heading"],
+.auth-panel[aria-labelledby="pin-complete-heading"] {
+    display: grid;
+    gap: 16px;
+}
+
+.auth-panel[aria-labelledby="registration-success-heading"] h2,
+.auth-panel[aria-labelledby="mfa-complete-heading"] h2,
+.auth-panel[aria-labelledby="pin-complete-heading"] h2 {
+    color: #64119c;
+    font-size: clamp(22px, 4vw, 28px);
+    line-height: 1.25;
+}
+
+.auth-panel[aria-labelledby="registration-success-heading"] .notice,
+.auth-panel[aria-labelledby="mfa-complete-heading"] .notice,
+.auth-panel[aria-labelledby="pin-complete-heading"] .notice {
+    padding: 16px;
+    border: 1px solid #b9dfca;
+    border-radius: 14px;
+    background: #f1faf4;
+    color: #214e35;
+}
+
+.auth-panel[aria-labelledby="pin-complete-heading"] ul {
+    padding-left: 22px;
+    margin: 0;
+    line-height: 1.8;
+}
+
+@media (max-width: 480px) {
+    .registration-verification-status,
+    .mfa-qr-container {
+        padding: 12px;
+    }
+
+    .mfa-setup-guide {
+        gap: 10px;
+    }
+}
+
+/* Separate contact verification cards */
+.registration-contact-sections {
+    display: grid;
+    gap: 16px;
+}
+
+.registration-contact-card {
+    display: grid;
+    gap: 12px;
+    padding: 16px;
+    border: 1px solid #e2d2f0;
+    border-radius: 14px;
+    background: #fcfaff;
+    min-width: 0;
+}
+
+.registration-contact-card h3 {
+    margin: 0;
+    color: #492477;
+    font-size: 16px;
+}
+
+.registration-contact-card p {
+    margin: 0;
+}
+
+.contact-verified {
+    color: #18794e;
+    font-weight: 600;
+}
+
+.registration-contact-card .primary-button {
+    width: 100%;
+}
+
+@media (max-width: 480px) {
+    .registration-contact-card {
+        padding: 12px;
+    }
+}
+
+
+/* Registration sign-in navigation */
+.registration-leave-confirmation {
+    display: grid;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.registration-leave-confirmation h3,
+.registration-leave-confirmation p {
+    margin: 0;
+}
+
+.registration-leave-actions {
+    display: grid;
+    gap: 12px;
+}
+
+.registration-signin-link .text-action {
+    text-decoration: underline;
 }

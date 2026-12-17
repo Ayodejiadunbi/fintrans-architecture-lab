@@ -1,3 +1,4 @@
+import { searchCurrencyCatalogue } from './currency-search.mjs';
 import { PasswordField, PasswordRequirements } from './PasswordFields.jsx';
 import { CustomerOnboarding } from './CustomerOnboarding.jsx';
 import { PublicHome } from './PublicHome.jsx';
@@ -482,6 +483,90 @@ function HelpCentre({ ready }) {
     </div>;
 }
 
+function AccountOpeningForm({ ready, tab, onDone }) {
+    const [attempt, setAttempt] = useState(0);
+    const [search, setSearch] = useState('');
+    const [selected, setSelected] = useState('');
+    const state = useData(ready, api.publicCurrencies, attempt);
+    const currencies = list(state.data, 'currencies');
+    const { query, matches, visible } =
+        searchCurrencyCatalogue(currencies, search, selected);
+
+    if (!ready) return <Panel title="Open an account">
+        <Status ready={false} />
+    </Panel>;
+
+    if (state.error) return <Panel title="Open an account">
+        <p role="alert">
+            {state.error.status === 429
+                ? 'Too many requests. Please wait before trying again.'
+                : 'The currency catalogue is temporarily unavailable.'}
+        </p>
+        {state.error.status !== 429 && <button
+            type="button"
+            className="text-action"
+            onClick={() => setAttempt(value => value + 1)}>
+            Retry currency catalogue
+        </button>}
+    </Panel>;
+
+    if (state.pending || !state.data) return <Panel title="Open an account">
+        <p role="status">Loading supported currencies…</p>
+    </Panel>;
+
+    if (!currencies.length) return <Panel title="Open an account">
+        <p role="status">No supported currencies are currently available.</p>
+    </Panel>;
+
+    return <TaskForm title="Open an account"
+        ready={ready}
+        perform={api.createAccount}
+        onDone={onDone}>
+
+        <label>Account type
+            <select name="account_type"
+                defaultValue={tab === 'Savings' ? 'savings' : 'current'}>
+                <option value="current">Current account</option>
+                <option value="savings">Savings account</option>
+            </select>
+        </label>
+
+        <label>Search supported currencies
+            <input type="search"
+                value={search}
+                autoComplete="off"
+                placeholder="Search name or currency code"
+                onChange={event => setSearch(event.target.value)}
+                onKeyDown={event => {
+                    if (event.key === 'Enter') event.preventDefault();
+                }}
+            />
+        </label>
+
+        {query && !matches.length &&
+            <small role="status">No matching currencies.</small>}
+
+        <label>Currency
+            <select name="currency"
+                value={selected}
+                required
+                onChange={event => setSelected(event.target.value)}>
+                <option value="">Select a currency</option>
+                {visible.map(row => <option key={row.code} value={row.code}>
+                    {row.code} — {row.name}
+                </option>)}
+            </select>
+        </label>
+
+        <p className="notice">
+            Account opening is subject to identity verification
+            and regulatory eligibility. Selecting a supported
+            currency does not guarantee account approval.
+        </p>
+
+    </TaskForm>;
+}
+
 function BankingView({ ready, data, accountForm, setAccountForm, refresh }) {
     const [tab, setTab] = useState('Overview');
     const accountState = tab === 'Savings' && data.accounts.data ? {
@@ -495,10 +580,12 @@ function BankingView({ ready, data, accountForm, setAccountForm, refresh }) {
         </nav>
         {tab === 'Overview' && <BalanceCard ready={ready} portfolio={data.portfolio} refresh={refresh} />}
         <Accounts ready={ready} state={accountState} onOpen={() => setAccountForm(!accountForm)} />
-        {accountForm && <TaskForm title="Open an account" ready={ready} perform={api.createAccount} onDone={() => { setAccountForm(false); refresh(); }}>
-            <label>Account type<select name="account_type" defaultValue={tab === 'Savings' ? 'savings' : 'current'}><option value="current">Current</option><option value="savings">Savings</option></select></label>
-            <label>Currency code<input name="currency" defaultValue="GBP" pattern="[A-Z]{3}" maxLength={3} required /></label>
-        </TaskForm>}
+        {accountForm && <AccountOpeningForm
+            key={tab}
+            ready={ready}
+            tab={tab}
+            onDone={() => { setAccountForm(false); refresh(); }}
+        />}
         {tab === 'Overview' && <Transactions ready={ready} state={data.transactions} accounts={data.accounts} compact />}
     </div>;
 }

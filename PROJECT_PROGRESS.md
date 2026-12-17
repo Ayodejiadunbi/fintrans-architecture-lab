@@ -1143,6 +1143,301 @@ The monolith exposes the 24 active database currencies through unauthenticated `
 
 Imported the Mac visual patch above the public currency API checkpoint. Separated public content and authenticated dashboard data fetching, connected the active currency catalogue and moved the five mobile dashboard destinations into the sticky header. Completed responsive browser, Mailpit, MFA and PIN evidence, financial regression with targeted fixture reruns and two-database reconciliation. [Acceptance and limitations](documentation/frontend/FINTRANS_DAY10_PUBLIC_SITE_ACCEPTANCE.md)
 
+
+
+## 16 December 2026 — Public website enhancement checkpoint
+
+### Development progress
+
+- Implemented a nine-slide public promotional carousel:
+  the FinTrans Global signature banner and all eight
+  approved applications.
+- Configured a three-second automatic slide interval,
+  manual navigation, pause controls, touch navigation
+  and reduced-motion handling.
+- Preserved the approved eight application names,
+  ordering and purple, lilac and white brand identity.
+- Added eight application card images and five
+  dedicated promotional hero images in WebP format.
+- Added reusable application selection dialogues with
+  product descriptions, availability information,
+  sign-in and registration actions.
+- Refined desktop and mobile public website layouts.
+- Preserved the existing public currency API and
+  authenticated dashboard architecture.
+- Kept shared authentication implementation separate
+  from the parallel Codex development stream.
+
+### Verification evidence
+
+- Restored the existing Mac Docker and PostgreSQL
+  development environment without recreating databases.
+- Verified customer backend API and database health.
+- Confirmed mandatory MFA and transaction PIN
+  configuration in the customer demo environment.
+- Completed initial desktop and mobile visual reviews
+  of the carousel, application cards and dialogues.
+- Verified navigation to existing sign-in and
+  registration interfaces.
+- Frontend automated tests: 17 total, 15 passed,
+  zero failed and two gateway-dependent tests skipped.
+- Production build: 1,607 modules compiled successfully
+  in 1.64 seconds.
+- JavaScript bundle: 372.68 KB, gzip 105.40 KB.
+- CSS bundle: 39.21 KB, gzip 8.93 KB.
+- New marketing directory: 13 WebP images, 908 KB.
+- Tracked changes: 1,488 insertions and 60 deletions
+  before documentation updates.
+- Git whitespace verification passed for tracked changes.
+
+### Retained design recommendations
+
+- Improve the signature globe promotional banner.
+- Create dedicated premium hero artwork for FinTrans
+  Express, FinTrans Cards and FinTrans Insights.
+- Preserve realistic human imagery and professional
+  financial environments in promotional artwork.
+- Optimise the approximately 1.14 MB legacy
+  connectivity PNG without compromising visual quality.
+- Reduce excessive mobile hero whitespace.
+- Improve the mobile FinTrans AI section layout.
+- Improve supported currency spacing and readability.
+- Correct sticky-header overlap during anchor navigation.
+- Improve dialogue text contrast and responsive spacing.
+- Verify carousel timing, touch gestures, keyboard
+  navigation, focus management and reduced-motion
+  behaviour through dedicated browser tests.
+
+### Retained product and integration requirements
+
+- Expand FinTrans Pay descriptions to cover all 19
+  owner-approved capabilities, including Pay Later,
+  physical card terminals, smartphone Tap to Pay,
+  and point-of-sale and inventory management.
+- Expand FinTrans Global Finance descriptions to cover
+  approved investment and treasury capabilities,
+  including stocks, government treasury instruments,
+  gold and cryptocurrency, while preserving FX.
+- Distinguish implemented, simulated and planned
+  functionality in all public marketing content.
+- Preserve one customer identity across all eight
+  applications.
+- Integrate the approved four-stage shared identity
+  registration and application-specific routing.
+- Preserve the seven-stage Banking account-opening
+  workflow.
+- Integrate the mandatory sign-out confirmation
+  dialogue across customer and administration surfaces.
+- Coordinate authentication changes with Codex to
+  prevent conflicting implementations.
+
+### Outstanding acceptance and security gates
+
+- Dedicated carousel and dialogue automated tests.
+- Full responsive and accessibility acceptance.
+- Gateway integration and architecture parity.
+- Administration environment restoration and remaining
+  administration browser acceptance.
+- Migration 060 security remediation acceptance and
+  complete financial reconciliation.
+- Preserve the pause on migrations 061 and 062 until
+  their prerequisite acceptance gates are satisfied.
+
+### Git and scope status
+
+- Worktree: FinTrans-Public-Site.
+- Branch: review/fintrans-public-site.
+- Starting checkpoint: c314255.
+- Public website changes remain local and uncommitted
+  at the time of this record.
+- No backend source or database migration changes
+  were introduced by this public website enhancement.
+- No remote publication or branch merge was performed.
+- This is an intermediate development checkpoint,
+  not final website, security or commercial acceptance.
+
+
+
+### 16 December 2026 — Final staged source review
+
+The owner approved preparation and creation of the
+intermediate local public website Git checkpoint.
+
+The staged React and CSS source review was completed.
+The package is acceptable for an intermediate checkpoint,
+subject to the outstanding implementation and acceptance
+requirements recorded below.
+
+Additional review findings:
+
+HIGH PRIORITY
+
+- Make the pre-launch and simulated-service disclosure
+  more prominent throughout the public website.
+- Complete application-specific authentication routing
+  through coordination with the Codex workstream.
+- Review the removal of the public navigation menu.
+  Confirm that search and alternative navigation provide
+  adequate access to all important website sections.
+
+MEDIUM PRIORITY
+
+- Refine carousel focus and resume behaviour.
+- Distinguish horizontal carousel swipes from vertical
+  scrolling on touchscreen devices.
+- Remove potentially redundant dialogue close callbacks.
+- Distinguish shared identity registration from Banking
+  account opening in promotional calls to action.
+- Restore accessible currency precision information
+  where appropriate.
+- Remove unused React icon imports.
+- Consolidate repeated CSS declarations and remove
+  obsolete application card styles.
+- Improve mobile currency card readability.
+- Reduce excessive mobile carousel whitespace.
+- Verify dialogue keyboard access, focus restoration,
+  dismissal behaviour and colour contrast.
+
+LOW PRIORITY
+
+- Match image alternative text to the final artwork.
+- Prevent inappropriate cropping of promotional images.
+
+All earlier recommendations remain outstanding until
+implemented and independently verified.
+
+Checkpoint approval does not constitute final website,
+accessibility, financial, security, regulatory or
+commercial acceptance.
+
+No GitHub publication or branch merge is authorised.
+
+
+## 16–17 December 2026 — Customer onboarding refinement
+
+### Implemented
+- International telephone selection and additional contact types.
+- Separate email and mobile verification sections.
+- Six-digit verification input validation and resend guidance.
+- Registration completion screen.
+- Local authenticator QR-code enrolment.
+- Six-digit transaction PIN and confirmation fields.
+- Account setup completion screen.
+- Responsive styling preserving approved FinTrans branding.
+- Non-sensitive registration rejection diagnostic logging.
+
+### Verified
+- Frontend: 15 tests passed, zero failures, two skipped.
+- Backend registration policy: eight tests passed.
+- Production frontend build passed.
+- Most recent dependency audit reported zero vulnerabilities.
+- Git diff and backend JavaScript syntax checks passed.
+- Mailpit SMTP reception and inbox display confirmed.
+- Separate verification sections visually confirmed.
+
+### Outstanding
+- Persistent HTTP 429 during registration challenge issuance.
+- Current onboarding journey requires isolated end-to-end acceptance.
+- QR scanning and completion screens require functional verification.
+- No authentication security restrictions have been relaxed.
+- No database migrations changed during this session.
+- Changes remain uncommitted.
+
+### Next action
+Perform isolated registration acceptance testing, review all modified
+files and dependency changes, and commit only after successful validation.
+Keep the unexpected empty untracked file out of the commit.
+
+
+### 17 December 2026 — Additional regression coverage
+
+- Restored 21 Linux platform metadata entries in the frontend lockfile.
+- Confirmed the lockfile contains only the intended QR dependency addition.
+- Reviewed registration, authenticator and transaction PIN source changes.
+- Added registration-ui.mjs with testable interface validation helpers.
+- Added registration-ui.test.mjs with eight passing regression tests.
+- Latest frontend result: 23 passed, zero failures, two skipped.
+- Earlier backend policy result: eight passed, zero failures.
+- Latest production build passed in 1.67 seconds.
+- Git diff check passed.
+- Full component interaction and isolated registration acceptance remain pending.
+- No authentication restrictions or database migrations changed.
+- Both new regression files must be included in the eventual reviewed commit.
+- The accidental empty untracked file must remain excluded.
+
+
+### 17 December 2026 — Isolated customer onboarding acceptance
+
+#### Environment
+- Branch: review/fintrans-public-site.
+- Dedicated PostgreSQL container: fintrans-registration-test.
+- Database port: 55435.
+- Backend port: 5003.
+- Frontend port: 5174.
+- Dedicated Mailpit SMTP port: 11026.
+- Mailpit web interface: 18026.
+- Database bootstrap completed through numbered migration 053.
+
+#### Successful manual acceptance
+- Customer registration completed.
+- Email and mobile verification completed.
+- Google Authenticator enrolment completed.
+- Authenticated sign-in completed.
+- Transaction PIN configured.
+- Customer dashboard and FinTrans Banking loaded.
+- All eight approved application cards visible.
+- Account opening rejected for an unapproved test customer.
+- Dashboard showed zero balance and no financial accounts.
+
+#### Additional frontend improvements
+- Removed redundant primary telephone type field.
+- Added country and dialling-code search.
+- Added customer-specific authenticator labels.
+- Preserved existing authentication and regulatory controls.
+
+#### Automated verification
+- Frontend: 23 passed, 2 skipped, 0 failed.
+- Backend registration policy: 8 passed, 0 failed.
+- Production build passed in 1.64 seconds.
+- Git diff check passed.
+
+#### Outstanding
+- Independently confirm account-opening denial reason and database state.
+- Verify the latest country-search interaction.
+- Investigate the precise cause of the earlier MFA rejection.
+- Review account-opening currency selector and eligibility guidance.
+- Complete final diff review and reviewed Git commit.
+- Exclude accidental empty issue_registration_challenge file.
+- No new database migration files or security-control relaxation.
+- Changes remain uncommitted.
+
+
+### 17 December 2026 — Currency selection and registration navigation
+
+#### Completed improvements
+- Integrated existing supported currency catalogue into account opening.
+- Added searchable currency names and ISO currency codes.
+- Added explicit currency selection and regulatory eligibility guidance.
+- Added six currency-search regression tests.
+- Improved registration return-to-sign-in confirmation.
+- Added clickable existing-customer sign-in navigation.
+- Preserved unfinished registration protection.
+
+#### Verification
+- Currency selector and corrected navigation reported working
+  during manual browser testing.
+- Frontend: 29 passed, 2 skipped, 0 failed.
+- Production build passed in 1.80 seconds.
+- Git diff check passed.
+- No backend or database changes.
+
+#### Planned follow-up
+- Complete remaining customer frontend acceptance.
+- Review administration portal integration.
+- Retain complaints, feedback, disputes, fraud reporting and
+  FinTrans AI human escalation on the deferred development backlog.
+- Complete Day 11 before starting Day 12 microservices.
+
 ## 13 December 2026 — Day 11 Administration Portal foundation
 
 Started the separate staff portal on `feature/day11-administration-portal` from Day 10 `c314255`. Verified separate staff identity and permissions, manual synthetic provisioning, revocable MFA sessions, staff suspension with independent approval and read-only operational projections. Migrations 054–055 replayed cleanly. Customer frontend files remain unchanged. [Day 11 evidence and scope](documentation/audit/FINTRANS_DAY11_ADMIN_ACCEPTANCE.md)
@@ -1217,3 +1512,25 @@ against `ae8da4e` on `review/day11-phase2-c87c09a`. The review covers
 054–057. Migrations 058–060 remain unrecovered and 061–062 remain paused.
 The plan separates proposed academic tests from commercial readiness.
 No remediation was implemented or runtime acceptance repeated.
+
+
+### 17 December 2026 — Day 11 integration checkpoint
+
+- Integration branch: review/day11-integrated.
+- Combined customer frontend and administration portal.
+- Preserved both development histories.
+- Resolved documentation-only merge conflicts.
+- Customer frontend checkpoint: fc9fa22.
+- Administration security documentation checkpoint: 0277adc.
+- Customer frontend tests: 29 passed, 2 skipped.
+- Administration frontend tests: 2 passed.
+- Backend registration policy tests: 8 passed.
+- Total: 39 passed, 0 failed, 2 skipped.
+- Both frontend production builds passed.
+- All three dependency audits reported zero vulnerabilities.
+- No new database migrations introduced.
+- Combined runtime and database acceptance remain pending.
+- Migrations 058-060 remain unrecovered.
+- Migrations 061-062 remain paused.
+- Full Day 11 security acceptance remains outstanding.
+- Next: review, commit and publish the integration checkpoint.

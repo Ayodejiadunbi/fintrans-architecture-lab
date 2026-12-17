@@ -1,11 +1,25 @@
 import React, { useEffect, useState } from 'react';
-import { Search } from 'lucide-react';
+import {
+    Search, Landmark, Send, Globe, SlidersHorizontal,
+    Wallet, CreditCard, BarChart3, Sparkles,
+    Headset, ChevronRight, Apple, Play, Smartphone
+} from 'lucide-react';
 import { BrandIdentity } from './Brand.jsx';
 import { applications } from './navigation.mjs';
-import globe from './assets/fintrans-globe-transparent.webp';
+import { PublicHero } from './PublicHero.jsx';
+import { PublicApplicationDialog } from './PublicApplicationDialog.jsx';
 import connectivity from './assets/fintrans-global-connectivity.png';
 import assistant from './assets/assistant.png';
 import promoPhone from './assets/promo-phone.png';
+
+import appBanking from './assets/marketing/app-banking.webp';
+import appConnect from './assets/marketing/app-connect.webp';
+import appExpress from './assets/marketing/app-express.webp';
+import appGlobalFinance from './assets/marketing/app-global-finance.webp';
+import appPay from './assets/marketing/app-pay.webp';
+import appCards from './assets/marketing/app-cards.webp';
+import appInsights from './assets/marketing/app-insights.webp';
+import appAi from './assets/marketing/app-ai.webp';
 
 const navigation = [
     ['personal', 'Personal'], ['business', 'Business'], ['services', 'Products & Services'],
@@ -14,9 +28,20 @@ const navigation = [
 const searchable = [
     ...navigation, ['currencies', 'Supported currencies'], ['help', 'Help Centre'],
     ['security-info', 'Security and customer protection'], ['mobile-app', 'Mobile app'],
-    ['faq', 'Frequently asked questions'], ['legal', 'Prototype and service availability'],
+    ['faq', 'Frequently asked questions'], ['legal', 'Regulatory information and service availability'],
     ...applications.map(({ id, name, description }) => ['product-' + id, name, description])
 ];
+
+const productImages = {
+    'banking': appBanking,
+    'connect': appConnect,
+    'express': appExpress,
+    'global-finance': appGlobalFinance,
+    'pay': appPay,
+    'cards': appCards,
+    'insights': appInsights,
+    'ai': appAi
+};
 
 const productAvailability = {
     banking: 'Simulated accounts and everyday banking. Interest-bearing savings is planned.',
@@ -49,9 +74,42 @@ function PublicSearch() {
     </details>;
 }
 
+const featuredCurrencyCodes = [
+    'GBP', 'USD', 'EUR', 'NGN',
+    'GHS', 'KES', 'ZAR', 'CAD'
+];
+
+const currencyFlags = {
+    AOA: '🇦🇴',
+    AUD: '🇦🇺',
+    BWP: '🇧🇼',
+    CAD: '🇨🇦',
+    CHF: '🇨🇭',
+    EGP: '🇪🇬',
+    ETB: '🇪🇹',
+    EUR: '🇪🇺',
+    GBP: '🇬🇧',
+    GHS: '🇬🇭',
+    GMD: '🇬🇲',
+    JPY: '🇯🇵',
+    KES: '🇰🇪',
+    MAD: '🇲🇦',
+    NGN: '🇳🇬',
+    RWF: '🇷🇼',
+    SLE: '🇸🇱',
+    TZS: '🇹🇿',
+    UGX: '🇺🇬',
+    USD: '🇺🇸',
+    XAF: '🌍',
+    XOF: '🌍',
+    ZAR: '🇿🇦',
+    ZMW: '🇿🇲'
+};
+
 function PublicCurrencies({ api }) {
     const [state, setState] = useState({ loading: true });
     const [attempt, setAttempt] = useState(0);
+    const [expanded, setExpanded] = useState(false);
     useEffect(() => {
         const controller = new AbortController();
         api.publicCurrencies(controller.signal).then(result => {
@@ -63,85 +121,271 @@ function PublicCurrencies({ api }) {
         return () => controller.abort();
     }, [api, attempt]);
 
-    return <section id="currencies" className="public-section">
-        <h2>Supported currencies</h2>
-        <p>Currency support is separate from account and transfer eligibility. Regional currencies are listed once by their ISO code.</p>
+    const currencies = state.currencies ?? [];
+
+    const orderedCurrencies = [
+        ...featuredCurrencyCodes
+            .map(code => currencies.find(currency => currency.code === code))
+            .filter(Boolean),
+        ...currencies.filter(currency =>
+            !featuredCurrencyCodes.includes(currency.code))
+    ];
+
+    const visibleCurrencies = expanded
+        ? orderedCurrencies
+        : orderedCurrencies.slice(0, 8);
+
+    return <section id="currencies" className="public-section public-currency-section">
+        <h2>Bank in multiple currencies</h2>
+        <p className="public-currency-intro">
+            Manage your money across borders.
+        </p>
+
         {state.loading && <p role="status">Loading currencies…</p>}
-        {state.error && <div role="status"><p>{state.error}</p><button className="public-secondary" onClick={() => {
-            setState({ loading: true });
-            setAttempt(value => value + 1);
-        }}>Retry currency catalogue</button></div>}
-        {state.currencies?.length === 0 && <p>No active currencies are listed.</p>}
-        {state.currencies?.length > 0 && <ul className="public-currencies">
-            {state.currencies.map(({code, name, decimal_places}) => <li key={code}>
-                <strong>{code}</strong><span>{name}</span><small>{decimal_places} decimal places</small>
-            </li>)}
-        </ul>}
+
+        {state.error && <div role="status">
+            <p>{state.error}</p>
+            <button className="public-secondary" onClick={() => {
+                setState({ loading: true });
+                setAttempt(value => value + 1);
+            }}>Retry currency catalogue</button>
+        </div>}
+
+        {state.currencies?.length === 0 &&
+            <p>No active currencies are listed.</p>}
+
+        {currencies.length > 0 && <>
+            <ul id="public-currency-list" className="public-currencies">
+                {visibleCurrencies.map(({ code, name }) => <li key={code}>
+                    <span className="public-currency-flag" aria-hidden="true">
+                        {currencyFlags[code] ?? '🌐'}
+                    </span>
+                    <strong>{code}</strong>
+                    <span className="public-currency-name">{name}</span>
+                </li>)}
+            </ul>
+
+            {currencies.length > 8 &&
+                <button
+                    type="button"
+                    className="public-secondary public-currency-toggle"
+                    aria-expanded={expanded}
+                    aria-controls="public-currency-list"
+                    onClick={() => setExpanded(value => !value)}
+                >
+                    {expanded
+                        ? 'Show less'
+                        : `See all ${currencies.length} supported currencies`}
+                </button>
+            }
+        </>}
+
+        <p className="public-currency-disclaimer">
+            Currency support is separate from account and transfer
+            eligibility. Regional currencies are listed once by their ISO code.
+        </p>
     </section>;
 }
 
+
 const footerGroups = [
-    ['Products and services', [['services', 'Our applications'], ['personal', 'Personal'], ['business', 'Business'], ['currencies', 'Supported currencies']]],
-    ['Help and security', [['help', 'Help Centre'], ['security-info', 'Customer protection'], ['faq', 'FAQs']]],
-    ['Legal', [['legal', 'Prototype and service availability']]],
-    ['About us', [['about', 'Our mission'], ['contact', 'Contact Us'], ['mobile-app', 'Mobile app']]]
+    ['Products and services', [
+        ['personal', 'Personal banking'],
+        ['business', 'Business banking'],
+        ['product-express', 'International transfers'],
+        ['product-global-finance', 'Currency exchange'],
+        ['product-banking', 'Savings'],
+        ['product-pay', 'Payments']
+    ]],
+    ['Help and security', [
+        ['help', 'Help Centre'],
+        ['security-info', 'Fraud and security'],
+        [null, 'Service status'],
+        ['contact', 'Contact us'],
+        [null, 'Accessibility'],
+        ['ai-info', 'Virtual assistant']
+    ]],
+    ['Legal', [
+        [null, 'Terms and conditions'],
+        [null, 'Privacy policy'],
+        [null, 'Cookie policy'],
+        ['legal', 'Regulatory information'],
+        [null, 'Complaints']
+    ]],
+    ['About us', [
+        ['about', 'About FinTrans'],
+        ['about', 'Our mission'],
+        ['about', 'Financial inclusion'],
+        [null, 'Careers'],
+        [null, 'News and insights']
+    ]]
 ];
+
+function SocialIcon({ name }) {
+    const paths = {
+        X: 'M18.9 2H22l-6.8 7.8L23.2 22h-6.3l-4.9-7.4L5.5 22H2.3l8.2-9.4L.8 2h6.5l4.5 6.8L18.9 2ZM17.8 20h1.7L6.3 4H4.5Z',
+        Facebook: 'M14 22v-9h3l.5-4H14V7c0-1 .3-2 2-2h2V2.4C17 2.1 16 2 15 2c-3.3 0-5 2-5 5v2H7v4h3v9z',
+        TikTok: 'M14 2h4c0 3 2 5 5 5v4c-2 0-4-.7-5-2v8a7 7 0 1 1-7-7v4a3 3 0 1 0 3 3Z'
+    };
+
+    if (name === 'Instagram') {
+        return <svg viewBox="0 0 24 24" width="24" height="24"
+            fill="none" stroke="currentColor" strokeWidth="2"
+            aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="5" />
+            <circle cx="12" cy="12" r="4" />
+            <circle cx="17.5" cy="6.5" r="1"
+                fill="currentColor" stroke="none" />
+        </svg>;
+    }
+
+    return <svg viewBox="0 0 24 24" width="24" height="24"
+        fill="currentColor" aria-hidden="true">
+        <path d={paths[name]} />
+    </svg>;
+}
 
 function Footer() {
     return <footer className="public-footer">
-        <a className="brand" href="#public-top"><BrandIdentity /></a>
-        <div className="public-footer-grid">{footerGroups.map(([label, links]) => <details key={label} open>
-            <summary>{label}</summary>
-            <ul>{links.map(([id, text]) => <li key={id}><a href={'#' + id}>{text}</a></li>)}</ul>
-        </details>)}</div>
-        <p id="legal">FinTrans Global is an academic prototype. Financial services are simulated and no real funds are processed.</p>
+        <div className="public-footer-inner">
+            <div className="public-footer-brand">
+                <a className="brand" href="#public-top">
+                    <BrandIdentity />
+                </a>
+                <p>Connecting Africa to the World.</p>
+            </div>
+
+            <nav className="public-footer-grid" aria-label="Footer navigation">
+                {footerGroups.map(([label, links]) =>
+                    <section key={label}>
+                        <h3>{label}</h3>
+                        <ul>
+                            {links.map(([id, text]) =>
+                                <li key={text}>
+                                    {id
+                                        ? <a href={'#' + id}>{text}</a>
+                                        : <span className="public-footer-pending">
+                                            {text}
+                                            <small>Coming soon</small>
+                                        </span>
+                                    }
+                                </li>
+                            )}
+                        </ul>
+                    </section>
+                )}
+            </nav>
+
+            <div className="public-footer-social">
+                <h3>Connect with us on social media</h3>
+
+                <div className="public-social-links">
+                    {['X', 'Facebook', 'TikTok', 'Instagram'].map(name =>
+                        <span key={name} className="public-social-item">
+                            <span className="public-social-icon">
+                                <SocialIcon name={name} />
+                            </span>
+                            <span>{name}</span>
+                        </span>
+                    )}
+                </div>
+
+                <small>Official social channels coming soon.</small>
+            </div>
+
+            <div className="public-footer-bottom">
+                <p id="legal">
+                    FinTrans Global is currently in pre-launch development.
+                    Financial services are simulated and no real funds
+                    are processed.
+                </p>
+
+                <p>
+                    © {new Date().getFullYear()} FinTrans Global.
+                    All rights reserved.
+                </p>
+            </div>
+        </div>
     </footer>;
 }
 
 export function PublicHome({ api, onSignIn, onRegister, message }) {
+    const [selectedApplication, setSelectedApplication] = useState(null);
+
     return <div className="public-site" id="public-top">
         <a href="#public-main" className="skip">Skip to main content</a>
         <header className="public-header">
             <a className="brand" href="#public-top"><BrandIdentity /></a>
-            <nav className="public-desktop-nav" aria-label="Public navigation">{navigation.map(([id, label]) =>
-                <a key={id} href={'#' + id}>{label}</a>)}</nav>
             <div className="public-header-actions">
                 <PublicSearch />
-                <details className="public-menu">
-                    <summary>Menu</summary>
-                    <nav aria-label="Public menu">{navigation.map(([id, label]) =>
-                        <a key={id} href={'#' + id} onClick={event => {
-                            event.currentTarget.closest('details').open = false;
-                        }}>{label}</a>)}
-                        <button onClick={onRegister}>Open an Account</button>
-                    </nav>
-                </details>
-                <button className="public-secondary" onClick={onSignIn}>Sign In</button>
-                <button className="public-primary header-register" onClick={onRegister}>Open an Account</button>
+                <button className="public-primary" onClick={onSignIn}>
+                    Sign In
+                </button>
             </div>
         </header>
         <main id="public-main" tabIndex={-1} className="public-main">
             {message && <p className="notice" role="status">{message}</p>}
-            <section className="public-hero" aria-labelledby="public-hero-heading">
-                <div>
-                    <h1 id="public-hero-heading">Connecting the World <span>Through Finance</span></h1>
-                    <p>Secure, inclusive and intelligent banking for individuals and businesses worldwide.</p>
-                    <strong>Connecting Africa to the World</strong>
-                    <div className="public-cta">
-                        <button className="public-primary" onClick={onRegister}>Open an Account</button>
-                        <a className="public-secondary" href="#services">Explore Our Services</a>
-                    </div>
-                </div>
-                <img src={globe} alt="World map with connections linking continents" fetchPriority="high" width="1774" height="887" />
-            </section>
+            <PublicHero onRegister={onRegister} />
             <div className="public-strip">
                 <a href="#help">Help Centre</a><a href="#security-info">Customer protection</a><a href="#currencies">Supported currencies</a>
             </div>
-            <section id="services" className="public-section">
-                <h2>Products &amp; Services</h2>
-                <ol className="public-products">{applications.map(app => <li key={app.id} id={'product-' + app.id}>
-                    <h3>{app.name}</h3><p>{productAvailability[app.id]}</p>
-                </li>)}</ol>
+            <section id="services" className="public-section public-applications">
+                <h2>One platform. Endless possibilities.</h2>
+                <p className="public-applications-intro">
+                    Explore our eight integrated financial applications.
+                </p>
+
+                <ul className="public-products">
+                    {applications.map(app => {
+                        const productImage = productImages[app.id];
+
+                        return (
+                            <li key={app.id} id={'product-' + app.id}>
+                                <button
+                                    type="button"
+                                    className="public-product-card public-product-trigger"
+                                    aria-haspopup="dialog"
+                                    onClick={() => setSelectedApplication(app)}
+                                >
+                                    <img
+                                        className="public-product-image"
+                                        src={productImage}
+                                        alt=""
+                                        loading="lazy"
+                                    />
+                                    <h3>{app.name}</h3>
+                                    <ChevronRight size={18} aria-hidden="true" />
+                                </button>
+                            </li>
+                        );
+                    })}
+                </ul>
+
+                <PublicApplicationDialog
+                    application={selectedApplication}
+                    image={
+                        selectedApplication
+                            ? productImages[selectedApplication.id]
+                            : undefined
+                    }
+                    availability={
+                        selectedApplication
+                            ? productAvailability[selectedApplication.id]
+                            : ''
+                    }
+                    onClose={() => setSelectedApplication(null)}
+                    onSignIn={onSignIn}
+                    onRegister={onRegister}
+                />
+
+                <a href="#help" className="public-help-card">
+                    <Headset size={28} aria-hidden="true" />
+                    <span>
+                        <strong>Help Centre</strong>
+                        <small>We're here to help you.</small>
+                    </span>
+                    <ChevronRight size={20} aria-hidden="true" />
+                </a>
             </section>
             <div className="public-split">
                 <section id="personal" className="public-section"><h2>Personal banking</h2>
@@ -164,10 +408,62 @@ export function PublicHome({ api, onSignIn, onRegister, message }) {
                     <p>FinTrans AI cannot authorise payments or change your accounts.</p>
                     <button className="public-secondary" onClick={onSignIn}>Sign in to use FinTrans AI</button></div>
             </section>
-            <section id="mobile-app" className="public-section public-feature">
-                <img src={promoPhone} alt="FinTrans Global mobile app preview" loading="lazy" />
-                <div><h2>Take FinTrans With You</h2><strong>Coming Soon</strong>
-                    <p>Planned for the App Store and Google Play. You can use the responsive web interface today.</p></div>
+            <section id="mobile-app" className="public-section public-feature public-mobile-download">
+                <img
+                    src={promoPhone}
+                    alt="FinTrans Global mobile app preview"
+                    loading="lazy"
+                />
+
+                <div className="public-download-content">
+                    <h2>Take FinTrans With You</h2>
+
+                    <p className="public-download-tagline">
+                        Your money. Your world. Wherever you go.
+                    </p>
+
+                    <span className="public-launch-label">
+                        Coming Soon
+                    </span>
+
+                    <p>
+                        Experience FinTrans Global on your mobile device
+                        when our dedicated applications launch.
+                    </p>
+
+                    <div className="public-store-badges">
+                        <div className="public-store-badge">
+                            <Apple size={32} aria-hidden="true" />
+                            <span>
+                                <small>Coming to the</small>
+                                <strong>App Store</strong>
+                            </span>
+                        </div>
+
+                        <div className="public-store-badge">
+                            <Play size={32} aria-hidden="true" />
+                            <span>
+                                <small>Coming to</small>
+                                <strong>Google Play</strong>
+                            </span>
+                        </div>
+                    </div>
+
+                    <div className="public-download-qr">
+                        <div className="public-qr-placeholder">
+                            <Smartphone size={36} aria-hidden="true" />
+                            <small>Coming soon</small>
+                        </div>
+
+                        <div>
+                            <strong>Scan to download at launch</strong>
+                            <p>
+                                The official download QR code will
+                                be available when the mobile app launches.
+                            </p>
+                        </div>
+                    </div>
+                </div>
             </section>
             <section id="about" className="public-section public-feature">
                 <img src={connectivity} alt="Connected people across the world" loading="lazy" />

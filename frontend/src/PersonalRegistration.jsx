@@ -1,3 +1,4 @@
+import { isSixDigitCode, resendGuidance } from './registration-ui.mjs';
 import { RegistrationPhone } from './RegistrationPhone.jsx';
 import React, { useEffect, useRef, useState } from 'react';
 import { PasswordField, PasswordRequirements } from './PasswordFields.jsx';
@@ -27,9 +28,14 @@ export function PersonalRegistration({ api, onReturn, brand }) {
     const [record,setRecord] = useState({ id:null });
     const [countryList,setCountryList] = useState([]);
     const [busy,setBusy] = useState(false);
+    const [verificationCode,setVerificationCode] = useState('');
+    const [resendAvailableAt,setResendAvailableAt] = useState(0);
+    const [resendTimingUnknown,setResendTimingUnknown] = useState(false);
+    const [clock,setClock] = useState(() => Date.now());
     const [message,setMessage] = useState('');
     const [error,setError] = useState('');
     const [password,setPassword] = useState('');
+    const [registrationComplete,setRegistrationComplete] = useState(false);
     const [fieldError,setFieldError] = useState('');
     const [additional,setAdditional] = useState(false);
     const [addresses,setAddresses] = useState([]);
@@ -41,8 +47,11 @@ export function PersonalRegistration({ api, onReturn, brand }) {
 
     function move(next) {
         setStep(next); setError(''); setMessage(''); setFieldError(''); setAddresses([]);
+        setVerificationCode('');
     }
-    useEffect(() => { heading.current?.focus(); },[step]);
+    useEffect(() => {
+        heading.current?.focus();
+    },[step, registrationComplete]);
     useEffect(() => {
         if (!busy && fieldError) form.current?.elements.namedItem(fieldError)?.focus();
     },[step, fieldError, busy]);
@@ -82,12 +91,41 @@ export function PersonalRegistration({ api, onReturn, brand }) {
     const country = (name,label) => select(name,label,countryList.map(row => [row.code,row.name]));
     const channel = record.email_verified ? 'mobile' : 'email';
 
+    const resendSeconds = Math.max(
+        0, Math.ceil((resendAvailableAt - clock) / 1000)
+    );
+
+    useEffect(() => {
+        if (step !== 5 || resendSeconds === 0) return;
+
+        const timer = setTimeout(() => setClock(Date.now()), 1000);
+
+        return () => clearTimeout(timer);
+    }, [step, resendSeconds, clock]);
+
+    function pauseResend(retryAfter, rateLimited = false) {
+        const now = Date.now();
+        const { delay, timingUnknown } =
+            resendGuidance(retryAfter, now, rateLimited);
+
+        setResendTimingUnknown(timingUnknown);
+
+        setClock(now);
+        setResendAvailableAt(previous =>
+            Math.max(previous, now + delay)
+        );
+    }
+
     async function perform(task) {
         if (inFlight.current) return;
         inFlight.current=true; setBusy(true); setError(''); setMessage('');
         try { await task(); }
         catch (failure) {
-            setError(failure.status===429 ? 'Too many requests. Wait before trying again. Your details are still here.' :
+            if (step === 5 && failure.status === 429) {
+                pauseResend(failure.retryAfter, true);
+            }
+
+            setError(failure.status===429 ? 'Verification requests are temporarily restricted. Your details are still here. The server may require a longer waiting period.' :
                 failure.status===503 ? 'Verification delivery is temporarily unavailable.' :
                 failure.field==='password' ? 'Choose a compliant password that excludes your name and email and is not commonly used.' :
                 failure.field ? 'Review the highlighted detail before continuing.' :
@@ -126,6 +164,7 @@ export function PersonalRegistration({ api, onReturn, brand }) {
             await perform(async () => {
                 await api.verifyRegistrationCode(record.id,channel,fields.code);
                 form.current?.reset();
+                setVerificationCode('');
                 setRecord(previous => ({...previous,[channel+'_verified']:true}));
                 if (channel==='mobile') move(6);
                 else setMessage('Email verified. Request the simulated mobile code to continue.');
@@ -138,23 +177,103 @@ export function PersonalRegistration({ api, onReturn, brand }) {
             await perform(async () => {
                 await api.register({challenge:record.id,...fields});
                 sessionStorage.removeItem(resumeKey);
-                onReturn('Registration request completed. Sign in with your password or use supervised recovery for an existing account.');
+                setPassword('');
+                setRegistrationComplete(true);
             });
+        }
+    }
+
+    if (registrationComplete) {
+        return <section className="panel auth-panel"
+            aria-labelledby="registration-success-heading">
+
+            {brand}
+
+            <h2 id="registration-success-heading"
+                ref={heading} tabIndex={-1}>
+                Registration request completed
+            </h2>
+
+            <p role="status">
+                Thank you for completing the registration process.
+            </p>
+
+            <div className="notice">
+                <strong>Contact verification completed</strong>
+                <p>Identity verification and financial eligibility
+                    are assessed separately.</p>
+            </div>
+
+            <h3>What's next?</h3>
+
+            <p>Sign in with your password to continue setting up
+                your account security, including your authenticator
+                and transaction PIN.</p>
+
+            <button type="button" className="primary-button"
+                onClick={() => onReturn('Registration request completed. Sign in with your password or use supervised recovery for an existing account.')}>
+                Continue to sign in
+            </button>
+
+            <p>If you already have an account, use the supervised
+                recovery process when necessary.</p>
+
+        </section>;
+    }
+
+    function requestSignIn() {
+        if (busy) return;
+
+        const fields = form.current
+            ? Array.from(new FormData(form.current))
+            : [];
+
+        const edited =
+            Object.keys(values).length > Object.keys(initial).length ||
+            fields.some(([key, value]) =>
+                key !== 'account_type' && Boolean(value)
+            );
+
+        if (step < 5 && edited) {
+            setConfirmLeave(true);
+        } else {
+            onReturn('');
         }
     }
 
     return <section className="panel auth-panel" aria-labelledby="registration-heading">
         <div className="panel-head"><h2 id="registration-heading" ref={heading} tabIndex={-1}>Create account</h2>
-            <button className="text-action" disabled={busy} onClick={() => {
-                const edited = Object.keys(values).length > Object.keys(initial).length ||
-                    Array.from(new FormData(form.current)).some(([key,value]) => key!=='account_type' && Boolean(value));
-                if (step<5 && edited) setConfirmLeave(true);
-                else onReturn('');
-            }}>Return to sign in</button></div>
-        {confirmLeave && <div className="notice" role="status">
-            <p>The details entered before verification are kept in this screen. Leaving clears them.</p>
-            <button className="text-action" type="button" onClick={() => setConfirmLeave(false)}>Keep filling the form</button>
-            <button className="text-action" type="button" onClick={() => onReturn('')}>Leave registration</button>
+            <button type="button"
+                className="text-action"
+                disabled={busy}
+                aria-expanded={confirmLeave}
+                onClick={requestSignIn}>
+                Return to sign in
+            </button>
+        </div>
+        {confirmLeave && <div className="notice registration-leave-confirmation"
+            role="group"
+            aria-labelledby="leave-registration-heading">
+
+            <h3 id="leave-registration-heading">Return to sign in?</h3>
+
+            <p role="status">
+                Leaving registration will clear the details entered
+                before verification.
+            </p>
+
+            <div className="registration-leave-actions">
+                <button type="button" className="primary-button"
+                    disabled={busy}
+                    onClick={() => onReturn('')}>
+                    Leave registration and sign in
+                </button>
+
+                <button type="button" className="text-action"
+                    onClick={() => setConfirmLeave(false)}>
+                    Continue registration
+                </button>
+            </div>
         </div>}
         {brand}
         <p>Step {step+1} of {stages.length} · {stages[step]}</p>
@@ -162,7 +281,13 @@ export function PersonalRegistration({ api, onReturn, brand }) {
         <form ref={form} key={step} className="entry-form" onSubmit={submit} aria-busy={busy}>
             <fieldset className="auth-fields" disabled={busy}><legend>{stages[step]}</legend>
             {step===0 && <>
-                <p>Already registered? Sign in to use your existing account.</p>
+                <p className="registration-signin-link">
+                    Already registered?{' '}
+                    <button type="button" className="text-action"
+                        onClick={requestSignIn}>
+                        Sign in
+                    </button>
+                </p>
                 <label>Account type<select name="account_type" defaultValue={values.account_type}>
                     <option value="personal">Personal</option><option value="business" disabled>Business · onboarding pending</option>
                 </select></label>
@@ -172,26 +297,82 @@ export function PersonalRegistration({ api, onReturn, brand }) {
                 {input('birth_date','Date of birth',{type:'date',autoComplete:'bday'})}
                 <p>Personal registration in this simulator is for adults aged 18 or over.</p>
             </>}
+
             {step===1 && <>
-                {input('email','Email address',{type:'email',autoComplete:'email'})}
-                <RegistrationPhone countries={countryList} initialCountry={values.phone_country} countryName="phone_country"
-                    title="Primary mobile · verification required"
-                    number={input('mobile','Mobile number',{type:'tel',autoComplete:'tel-national'})} />
-                <label className="welcome-check"><input type="checkbox" checked={additional} onChange={event => {
-                    const enabled=event.target.checked;
-                    setAdditional(enabled);
-                    if (!enabled) setValues(previous => ({...previous,additional_type:'',additional_country:'',additional_phone:''}));
-                }} /> Add another telephone number</label>
+                {input('email','Email address',{
+                    type:'email',
+                    autoComplete:'email'
+                })}
+
+                <RegistrationPhone
+                    countries={countryList}
+                    initialCountry={values.phone_country}
+                    countryName="phone_country"
+                    title="Primary mobile number"
+                    number={input('mobile','Mobile number',{
+                        type:'tel',
+                        autoComplete:'tel-national'
+                    })}
+                />
+
+                <p className="registration-contact-note">
+                    Your primary mobile number requires verification.
+                </p>
+
+                <label className="welcome-check">
+                    <input
+                        type="checkbox"
+                        checked={additional}
+                        onChange={event => {
+                            const enabled = event.target.checked;
+                            setAdditional(enabled);
+
+                            if (!enabled) {
+                                setValues(previous => ({
+                                    ...previous,
+                                    additional_type:'',
+                                    additional_country:'',
+                                    additional_phone:''
+                                }));
+                            }
+                        }}
+                    />
+                    Add another telephone number
+                </label>
+
                 {additional && <>
-                    {select('additional_type','Additional contact type',[['mobile','Mobile'],['home','Home'],['work','Work'],['other','Other']])}
-                    <RegistrationPhone countries={countryList} initialCountry={values.additional_country} countryName="additional_country"
-                        title="Additional telephone · unverified"
-                        number={input('additional_phone','Additional telephone number',{type:'tel'})} />
-                    <p>This number cannot be used for authentication or recovery.</p>
+                    <RegistrationPhone
+                        countries={countryList}
+                        initialCountry={values.additional_country}
+                        countryName="additional_country"
+                        title="Additional telephone"
+                        contactType={select(
+                            'additional_type',
+                            'Telephone type',
+                            [
+                                ['mobile','Mobile'],
+                                ['home','Home'],
+                                ['work','Work'],
+                                ['other','Other']
+                            ]
+                        )}
+                        number={input(
+                            'additional_phone',
+                            'Telephone number',
+                            {type:'tel'}
+                        )}
+                    />
+
+                    <p className="registration-contact-note">
+                        This number cannot be used for authentication
+                        or recovery.
+                    </p>
                 </>}
+
                 {country('residence','Country of residence')}
                 {country('nationality','Nationality')}
             </>}
+
             {step===2 && <div className="auth-fields" key={addressRevision}>
                 <p>Country of residence: {countryList.find(row => row.code===values.residence)?.name ?? values.residence}</p>
                 {input('postal',values.residence==='US' ? 'ZIP code' : 'Postal code',{autoComplete:'postal-code',required:['GB','US','CA'].includes(values.residence)})}
@@ -241,13 +422,85 @@ export function PersonalRegistration({ api, onReturn, brand }) {
                 </label>
             </>}
             {step===5 && <>
-                <p>{channel==='email' ? 'Request the email verification code.' :
-                    'Request the simulated mobile verification code. Use the isolated simulator inbox for testing.'}</p>
-                <button type="button" className="text-action" onClick={() => perform(async () => {
-                    await api.sendRegistrationCode(record.id,channel);
-                    setMessage('Verification requested. Allow at least 60 seconds before resending.');
-                })}>Send {channel} code</button>
-                {input('code','Six-digit verification code',{inputMode:'numeric',autoComplete:'one-time-code',pattern:'[0-9]{6}',maxLength:6})}
+                <div className="registration-verification-status">
+                    <p>Email address: <strong>{record.email_verified ? 'Verified' : 'Pending'}</strong></p>
+                    <p>Mobile number: <strong>{record.mobile_verified ? 'Verified' : 'Pending'}</strong></p>
+                </div>
+
+                <div className="registration-contact-sections">
+
+                    {record.email_verified && <div className="registration-contact-card">
+                        <h3>Email address verification</h3>
+                        <p className="contact-verified">Email verified successfully.</p>
+                    </div>}
+
+                    <div className="registration-contact-card">
+                <h3>{channel==='email' ? 'Verify your email address' : 'Verify your mobile number'}</h3>
+
+                <p>{channel==='email'
+                    ? 'Request a six-digit code to verify your email address.'
+                    : 'Request a simulated six-digit mobile code from the isolated simulator inbox.'}</p>
+                <button type="button" className="primary-button"
+                    disabled={busy || resendSeconds > 0}
+                    onClick={() => perform(async () => {
+                        await api.sendRegistrationCode(record.id,channel);
+                        setVerificationCode('');
+                        pauseResend();
+                        setMessage('Verification requested. Enter the latest six-digit code from your verification inbox.');
+                    })}>
+                    {resendSeconds > 0
+                        ? `Wait at least ${resendSeconds}s`
+                        : `Send ${channel} code`}
+                </button>
+
+                {resendSeconds > 0 && <small>
+                    Please wait before requesting another code.
+                    The server may require a longer waiting period.
+                </small>}
+                {resendTimingUnknown && <p role="status" className="notice">
+                    The server has temporarily restricted verification requests.
+                    The exact waiting period is unavailable.
+                    Completion of this countdown does not guarantee availability.
+                    If the restriction persists, contact customer support.
+                </p>}
+
+                {input('code',`Six-digit ${channel} verification code`,{
+                    inputMode:'numeric',
+                    autoComplete:'one-time-code',
+                    pattern:'[0-9]{6}',
+                    maxLength:6,
+                    defaultValue:undefined,
+                    value:verificationCode,
+                    onChange:event => setVerificationCode(event.target.value)
+                })}
+
+                <small>Enter exactly six digits from the verification message.</small>
+
+                        <button type="submit" className="primary-button"
+                            disabled={busy || !isSixDigitCode(verificationCode)}>
+                            {busy ? 'Verifying…' : channel==='email'
+                                ? 'Verify email address' : 'Verify mobile number'}
+                        </button>
+                    </div>
+
+                    {!record.email_verified && <div className="registration-contact-card">
+                        <h3>Mobile number verification</h3>
+                        <p>Complete email verification first.</p>
+
+                        <button type="button" className="primary-button" disabled>
+                            Send mobile code
+                        </button>
+
+                        <label>Six-digit mobile verification code
+                            <input type="text" placeholder="Enter six digits" disabled />
+                        </label>
+
+                        <button type="button" className="primary-button" disabled>
+                            Verify mobile number
+                        </button>
+                    </div>}
+
+                </div>
             </>}
             {step===6 && <>
                 <PasswordField fresh onChange={event => setPassword(event.target.value)} />
@@ -255,8 +508,10 @@ export function PersonalRegistration({ api, onReturn, brand }) {
                 <p>Use a password that excludes your name and email and is not commonly used.</p>
                 <PasswordField fresh name="confirm_password" label="Confirm password" />
             </>}
-            <button className="primary-button">{busy ? 'Please wait…' : step===4 ? 'Confirm details' : step===5 ? 'Verify code' :
-                step===6 ? 'Complete registration' : 'Continue'}</button>
+            {step!==5 && <button type="submit" className="primary-button"
+                disabled={busy}>
+                {busy ? 'Please wait…' : step===4 ? 'Confirm details' :
+                step===6 ? 'Complete registration' : 'Continue'}</button>}
             {step>0 && step<5 && <button type="button" className="text-action" onClick={() => {
                 setValues(previous => ({...previous,...Object.fromEntries(new FormData(form.current))})); move(step-1);
             }}>Back</button>}

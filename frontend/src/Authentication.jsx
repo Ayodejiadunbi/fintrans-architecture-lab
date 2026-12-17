@@ -1,6 +1,7 @@
 import { PasswordField, PasswordRequirements } from './PasswordFields.jsx';
 import { PersonalRegistration } from './PersonalRegistration.jsx';
 import React, { useRef, useState } from 'react';
+import { QRCodeCanvas } from 'qrcode.react';
 
 const titles = {
     login: 'Sign in', register: 'Create account', password: 'Forgot password',
@@ -13,7 +14,9 @@ const passwordPolicy = value => value.length >= 12 && new TextEncoder().encode(v
 
 export function Authentication({ api, onSignIn, onClose, onboarding: Onboarding, brand, initialMode = 'login' }) {
     const [mode, setMode] = useState(initialMode);
-    const [secret, setSecret] = useState('');
+    const [enrollment, setEnrollment] = useState(null);
+    const [enrollmentAccount, setEnrollmentAccount] = useState('');
+    const secret = enrollment?.secret ?? '';
     const [replacement,setReplacement] = useState('');
     const [formStatus, setFormStatus] = useState({});
     const [pending, setPending] = useState(false);
@@ -25,7 +28,10 @@ export function Authentication({ api, onSignIn, onClose, onboarding: Onboarding,
         setMode(next);
         setReplacement('');
         setFormStatus({ message });
-        if (next !== 'confirm') setSecret('');
+        if (next !== 'confirm') setEnrollment(null);
+        if (!['enrol', 'confirm'].includes(next)) {
+            setEnrollmentAccount('');
+        }
         heading.current?.focus();
     }
 
@@ -44,7 +50,10 @@ export function Authentication({ api, onSignIn, onClose, onboarding: Onboarding,
         try {
             if (mode === 'login') {
                 const result = await api.login({ email: fields.email, password: fields.password, ...(fields.otp && { otp: fields.otp }) });
-                if (result.mfaEnrollmentRequired) navigate('enrol');
+                if (result.mfaEnrollmentRequired) {
+                    setEnrollmentAccount(String(fields.email ?? '').trim());
+                    navigate('enrol');
+                }
                 else if (Onboarding && result.user.role === 'customer') setIdentity(result.user);
                 else onSignIn(result.user);
             } else if (mode === 'password' || mode === 'authenticator') {
@@ -55,14 +64,20 @@ export function Authentication({ api, onSignIn, onClose, onboarding: Onboarding,
                 navigate('login', 'Password updated. Sign in with your new password.');
             } else if (mode === 'recover') {
                 await api.recoverAuthenticator(fields.email, fields.password, fields.code);
+                setEnrollmentAccount(String(fields.email ?? '').trim());
                 navigate('enrol');
             } else if (mode === 'enrol') {
                 const result = await api.beginMfaEnrollment(fields.password);
-                setSecret(result.secret);
+                setEnrollment({
+                    secret: result.secret,
+                    algorithm: result.algorithm,
+                    digits: result.digits,
+                    period: result.period
+                });
                 navigate('confirm');
             } else {
                 await api.confirmMfaEnrollment(fields.otp);
-                navigate('login', 'Authenticator enrolled. Sign in with a fresh code.');
+                navigate('enrolled');
             }
         } catch (error) {
             setFormStatus({ error: error.status === 429 ? 'Too many attempts. Wait and try again.' :
@@ -80,6 +95,42 @@ export function Authentication({ api, onSignIn, onClose, onboarding: Onboarding,
         onComplete={() => onSignIn(identity)} onClose={onClose} brand={brand} />;
 
     if (mode==='register') return <PersonalRegistration api={api} brand={brand} onReturn={message => navigate('login',message)} />;
+    if (mode === 'enrolled') {
+        return <section className="panel auth-panel"
+            aria-labelledby="mfa-complete-heading">
+
+            {brand}
+
+            <h2 id="mfa-complete-heading">
+                Authenticator setup completed
+            </h2>
+
+            <div className="notice" role="status">
+                Your authenticator has been successfully enrolled.
+            </div>
+
+            <p>Your previous session has ended for your protection.</p>
+
+            <p>Sign in using your email, password and a fresh
+                six-digit authenticator code.</p>
+
+            <button type="button" className="primary-button"
+                onClick={() => navigate('login')}>
+                Continue to sign in
+            </button>
+
+        </section>;
+    }
+
+    const qrValue = mode === 'confirm'
+        && typeof secret === 'string'
+        && /^[A-Z2-7]+$/.test(secret)
+        && enrollment?.algorithm === 'SHA1'
+        && enrollment?.digits === 6
+        && enrollment?.period === 30
+        ? `otpauth://totp/FinTrans%20Global:${encodeURIComponent(enrollmentAccount ? 'Customer (' + enrollmentAccount + ')' : 'Customer')}?secret=${encodeURIComponent(secret)}&issuer=FinTrans%20Global&algorithm=SHA1&digits=6&period=30`
+        : '';
+
     const newPassword = mode === 'reset';
     const emailRequired = !['enrol', 'confirm'].includes(mode);
     return <section className="panel auth-panel" aria-labelledby="auth-heading">
@@ -95,12 +146,70 @@ export function Authentication({ api, onSignIn, onClose, onboarding: Onboarding,
                     <PasswordField name="confirm_password" label="Confirm password" fresh /></>}
                 {approvedCode(mode) && <label>Approved recovery code<input name="code" type="password" autoComplete="off"
                     pattern="[0-9a-f]{64}" maxLength={64} required /></label>}
-                {mode === 'confirm' && <p>Enter this key in your authenticator app: <code className="auth-secret">{secret}</code></p>}
+                {mode === 'enrol' && <p>
+                    Confirm your password to authorise this
+                    security change.
+                </p>}
+
+                {mode === 'confirm' && <div className="mfa-setup-guide">
+                    <h3>Connect your authenticator</h3>
+
+                    <p>Open Google Authenticator or another compatible
+                        authenticator app on your phone.</p>
+
+                    <small>Keep this QR code private. Do not share it
+                        or include it in screenshots.</small>
+
+                    {qrValue && <div className="mfa-qr-container">
+                        <QRCodeCanvas
+                            value={qrValue}
+                            size={216}
+                            marginSize={4}
+                            level="M"
+                            bgColor="#ffffff"
+                            fgColor="#171717"
+                            aria-label="FinTrans customer authenticator setup QR code"
+                            style={{
+                                display: 'block',
+                                maxWidth: '100%',
+                                height: 'auto',
+                                margin: '12px auto'
+                            }}
+                        />
+                        <p>Select Add account, then Scan a QR code.</p>
+                    </div>}
+
+                    {!qrValue && <p>
+                        QR-code setup is unavailable.
+                        Use the manual setup option below.
+                    </p>}
+
+                    <p>For manual enrolment, select Enter a setup key
+                        and choose Time based. Keep customer and
+                        administrator entries separate.</p>
+
+                    <p>Enter the current six-digit code generated
+                        by your customer authenticator.</p>
+
+                    <details>
+                        <summary>Show manual setup key</summary>
+                        <code className="auth-secret">{secret}</code>
+                    </details>
+
+                    <small>
+                        Keep your setup key private. Do not share it
+                        or include it in screenshots.
+                    </small>
+                </div>}
                 {(mode === 'login' || mode === 'confirm') && <label>Authenticator code{mode === 'login' && ' (if enrolled)'}
-                    <input name="otp" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" required={mode === 'confirm'} />
+                    <input name="otp" inputMode="numeric" autoComplete="one-time-code"
+                        pattern="[0-9]{6}" maxLength={6}
+                        required={mode === 'confirm'} />
                 </label>}
                 <button className="primary-button">{pending ? 'Please wait…' :
-                    ['password', 'authenticator'].includes(mode) ? 'Request supervised recovery' : 'Continue'}</button>
+                    ['password', 'authenticator'].includes(mode) ? 'Request supervised recovery' :
+                    mode === 'enrol' ? 'Set up authenticator' :
+                    mode === 'confirm' ? 'Verify and secure account' : 'Continue'}</button>
             </fieldset>
             {formStatus.error && <p className="notice" role="alert">{formStatus.error}</p>}
             {formStatus.message && <p className="notice" role="status">{formStatus.message}</p>}

@@ -1311,3 +1311,102 @@ accessibility, financial, security, regulatory or
 commercial acceptance.
 
 No GitHub publication or branch merge is authorised.
+
+
+## 16–17 December 2026 — Customer onboarding refinement
+
+### Implemented
+- International telephone selection and additional contact types.
+- Separate email and mobile verification sections.
+- Six-digit verification input validation and resend guidance.
+- Registration completion screen.
+- Local authenticator QR-code enrolment.
+- Six-digit transaction PIN and confirmation fields.
+- Account setup completion screen.
+- Responsive styling preserving approved FinTrans branding.
+- Non-sensitive registration rejection diagnostic logging.
+
+### Verified
+- Frontend: 15 tests passed, zero failures, two skipped.
+- Backend registration policy: eight tests passed.
+- Production frontend build passed.
+- Most recent dependency audit reported zero vulnerabilities.
+- Git diff and backend JavaScript syntax checks passed.
+- Mailpit SMTP reception and inbox display confirmed.
+- Separate verification sections visually confirmed.
+
+### Outstanding
+- Persistent HTTP 429 during registration challenge issuance.
+- Current onboarding journey requires isolated end-to-end acceptance.
+- QR scanning and completion screens require functional verification.
+- No authentication security restrictions have been relaxed.
+- No database migrations changed during this session.
+- Changes remain uncommitted.
+
+### Next action
+Perform isolated registration acceptance testing, review all modified
+files and dependency changes, and commit only after successful validation.
+Keep the unexpected empty untracked file out of the commit.
+
+
+### 17 December 2026 — Additional regression coverage
+
+- Restored 21 Linux platform metadata entries in the frontend lockfile.
+- Confirmed the lockfile contains only the intended QR dependency addition.
+- Reviewed registration, authenticator and transaction PIN source changes.
+- Added registration-ui.mjs with testable interface validation helpers.
+- Added registration-ui.test.mjs with eight passing regression tests.
+- Latest frontend result: 23 passed, zero failures, two skipped.
+- Earlier backend policy result: eight passed, zero failures.
+- Latest production build passed in 1.67 seconds.
+- Git diff check passed.
+- Full component interaction and isolated registration acceptance remain pending.
+- No authentication restrictions or database migrations changed.
+- Both new regression files must be included in the eventual reviewed commit.
+- The accidental empty untracked file must remain excluded.
+
+
+### 17 December 2026 — Isolated customer onboarding acceptance
+
+#### Environment
+- Branch: review/fintrans-public-site.
+- Dedicated PostgreSQL container: fintrans-registration-test.
+- Database port: 55435.
+- Backend port: 5003.
+- Frontend port: 5174.
+- Dedicated Mailpit SMTP port: 11026.
+- Mailpit web interface: 18026.
+- Database bootstrap completed through numbered migration 053.
+
+#### Successful manual acceptance
+- Customer registration completed.
+- Email and mobile verification completed.
+- Google Authenticator enrolment completed.
+- Authenticated sign-in completed.
+- Transaction PIN configured.
+- Customer dashboard and FinTrans Banking loaded.
+- All eight approved application cards visible.
+- Account opening rejected for an unapproved test customer.
+- Dashboard showed zero balance and no financial accounts.
+
+#### Additional frontend improvements
+- Removed redundant primary telephone type field.
+- Added country and dialling-code search.
+- Added customer-specific authenticator labels.
+- Preserved existing authentication and regulatory controls.
+
+#### Automated verification
+- Frontend: 23 passed, 2 skipped, 0 failed.
+- Backend registration policy: 8 passed, 0 failed.
+- Production build passed in 1.64 seconds.
+- Git diff check passed.
+
+#### Outstanding
+- Independently confirm account-opening denial reason and database state.
+- Verify the latest country-search interaction.
+- Investigate the precise cause of the earlier MFA rejection.
+- Review account-opening currency selector and eligibility guidance.
+- Complete final diff review and reviewed Git commit.
+- Exclude accidental empty issue_registration_challenge file.
+- No new database migration files or security-control relaxation.
+- Changes remain uncommitted.

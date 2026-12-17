@@ -75,7 +75,15 @@ router.post('/drafts/:id/:channel/send', rateLimit, async (req,res) => {
     const code = generateCode();
     const { rows:[result] } = await pool.query('SELECT public.issue_registration_challenge($1,$2,$3) AS issued',
         [id,channel,codeDigest(id,channel,code)]);
-    if (!result.issued) return res.status(429).set('Retry-After','60').json({ message:'Verification send is temporarily unavailable' });
+    if (!result.issued) {
+        console.warn('Registration challenge issuance declined', {
+            channel,
+            status: 429
+        });
+        return res.status(429).set('Retry-After','60').json({
+            message:'Verification send is temporarily unavailable'
+        });
+    }
     try {
         await deliverRegistrationCode(channel,openProfile(id,draft.envelope),code);
     } catch (error) {

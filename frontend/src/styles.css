@@ -326,13 +326,85 @@ button:disabled { cursor: wait; opacity: .62; }
 .registration-progress::-webkit-progress-bar { background: #e9d8f8; }
 .registration-progress::-webkit-progress-value { background: #7622bf; }
 .registration-progress::-moz-progress-bar { background: #7622bf; }
-.registration-phone { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: .5rem; }
-.registration-phone-row { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:.65rem; align-items:start; }
-.registration-phone-row input, .registration-phone-row select { width:100%; min-width:0; }
-.registration-field-error { color:#8a1534; display:block; margin-block-start:.25rem; }
-.auth-fields, .registration-phone { grid-template-columns:minmax(0,1fr); }
-.auth-fields label, .registration-phone-row label { min-width:0; }
-.auth-fields input:not([type=checkbox]), .auth-fields select { width:100%; min-width:0; }
+.registration-phone {
+    border: 0;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+}
+
+.registration-phone legend {
+    color: #57049c;
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 10px;
+}
+
+.registration-phone-row {
+    display: grid;
+    grid-template-columns: minmax(0, 35fr) minmax(0, 65fr);
+    gap: 12px;
+    align-items: start;
+}
+
+.registration-phone-row label {
+    min-width: 0;
+    gap: 6px;
+}
+
+.registration-phone input,
+.registration-phone select {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    box-sizing: border-box;
+    font-size: 14px;
+}
+
+.registration-phone select:disabled {
+    background: #f5effa;
+    color: #51435e;
+    opacity: 1;
+}
+
+.registration-contact-note {
+    margin: 0;
+    color: #62566e;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.registration-field-error {
+    color: #8a1534;
+    display: block;
+    margin-block-start: .25rem;
+}
+
+.auth-fields {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.auth-fields label {
+    min-width: 0;
+}
+
+.auth-fields input:not([type=checkbox]),
+.auth-fields select {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    box-sizing: border-box;
+}
+
+@media (max-width: 380px) {
+    .registration-phone-row {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+    }
+}
 
 /* Public website and authenticated mobile header */
 .public-site { background: #faf6ff; }
@@ -1562,5 +1634,179 @@ button:disabled { cursor: wait; opacity: .62; }
 
     .public-application-dialog {
         border-radius: 18px;
+    }
+}
+
+/* FinTrans customer onboarding refinements */
+
+.registration-verification-status {
+    display: grid;
+    gap: 8px;
+    padding: 14px;
+    border: 1px solid #e4d3f4;
+    border-radius: 14px;
+    background: #faf6ff;
+}
+
+.registration-verification-status p {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    font-size: 14px;
+}
+
+.registration-verification-status strong {
+    color: #64119c;
+    font-weight: 700;
+}
+
+.auth-panel .primary-button {
+    min-height: 44px;
+}
+
+.auth-panel .primary-button:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+}
+
+.auth-fields > small,
+.mfa-setup-guide > small {
+    color: #604d70;
+    font-size: 13px;
+    line-height: 1.55;
+}
+
+.mfa-setup-guide {
+    display: grid;
+    gap: 12px;
+    min-width: 0;
+}
+
+.mfa-setup-guide h3 {
+    margin: 0;
+    color: #64119c;
+}
+
+.mfa-setup-guide p {
+    margin: 0;
+    line-height: 1.55;
+}
+
+.mfa-qr-container {
+    padding: 16px;
+    border: 1px solid #e4d3f4;
+    border-radius: 16px;
+    background: #fff;
+    text-align: center;
+}
+
+.mfa-qr-container canvas {
+    max-width: 100%;
+    height: auto;
+}
+
+.mfa-setup-guide details {
+    padding: 12px;
+    border: 1px solid #e4d3f4;
+    border-radius: 12px;
+    background: #faf6ff;
+    overflow-wrap: anywhere;
+}
+
+.mfa-setup-guide summary {
+    color: #64119c;
+    font-weight: 650;
+    cursor: pointer;
+}
+
+.mfa-setup-guide details[open] .auth-secret {
+    display: block;
+    margin-top: 12px;
+    overflow-wrap: anywhere;
+}
+
+.auth-panel[aria-labelledby="registration-success-heading"],
+.auth-panel[aria-labelledby="mfa-complete-heading"],
+.auth-panel[aria-labelledby="pin-complete-heading"] {
+    display: grid;
+    gap: 16px;
+}
+
+.auth-panel[aria-labelledby="registration-success-heading"] h2,
+.auth-panel[aria-labelledby="mfa-complete-heading"] h2,
+.auth-panel[aria-labelledby="pin-complete-heading"] h2 {
+    color: #64119c;
+    font-size: clamp(22px, 4vw, 28px);
+    line-height: 1.25;
+}
+
+.auth-panel[aria-labelledby="registration-success-heading"] .notice,
+.auth-panel[aria-labelledby="mfa-complete-heading"] .notice,
+.auth-panel[aria-labelledby="pin-complete-heading"] .notice {
+    padding: 16px;
+    border: 1px solid #b9dfca;
+    border-radius: 14px;
+    background: #f1faf4;
+    color: #214e35;
+}
+
+.auth-panel[aria-labelledby="pin-complete-heading"] ul {
+    padding-left: 22px;
+    margin: 0;
+    line-height: 1.8;
+}
+
+@media (max-width: 480px) {
+    .registration-verification-status,
+    .mfa-qr-container {
+        padding: 12px;
+    }
+
+    .mfa-setup-guide {
+        gap: 10px;
+    }
+}
+
+/* Separate contact verification cards */
+.registration-contact-sections {
+    display: grid;
+    gap: 16px;
+}
+
+.registration-contact-card {
+    display: grid;
+    gap: 12px;
+    padding: 16px;
+    border: 1px solid #e2d2f0;
+    border-radius: 14px;
+    background: #fcfaff;
+    min-width: 0;
+}
+
+.registration-contact-card h3 {
+    margin: 0;
+    color: #492477;
+    font-size: 16px;
+}
+
+.registration-contact-card p {
+    margin: 0;
+}
+
+.contact-verified {
+    color: #18794e;
+    font-weight: 600;
+}
+
+.registration-contact-card .primary-button {
+    width: 100%;
+}
+
+@media (max-width: 480px) {
+    .registration-contact-card {
+        padding: 12px;
     }
 }

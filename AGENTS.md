@@ -451,3 +451,35 @@ Use verified financial APIs and exact server-side calculations for dashboard val
 ## Professional registration controls
 
 Keep contact verification, profile submission, identity review, MFA, transaction PIN and financial eligibility separate. Use only the loopback Mailpit and mobile simulation adapters in isolated development. A customer must not self-approve compliance or bypass the authoritative account-opening or ledger controls. Keep passwords, recovery grants, verification codes, bearer draft IDs and synthetic message contents out of logs and screenshots. Obtain approval for commercial notices, business/KYB, real contact delivery and device-credential deployment. [Registration ADR](documentation/architecture/decisions/ADR-007-verified-personal-registration.md)
+
+
+## 17 December 2026 — Mandatory KYC and integrated acceptance
+
+### Mandatory enhanced identity verification — P0
+
+- KYC-001: Government-issued identity document.
+- KYC-002: Document authenticity and expiry verification.
+- KYC-003: Live selfie capture.
+- KYC-004: Liveness detection.
+- KYC-005: Facial comparison against the identity document.
+- KYC-006: Address verification where applicable.
+- KYC-007: Duplicate identity detection.
+- KYC-008: Human review of uncertain or unsuccessful results.
+- KYC-009: Applicable AML and regulatory eligibility checks.
+- KYC-010: Secure handling, encryption and retention of identity evidence.
+
+These requirements are mandatory, not optional enhancements.
+
+Registration, contact verification, MFA and transaction PIN
+configuration do not independently establish financial eligibility.
+
+Unverified customers must not receive financial accounts.
+One verified customer identity may support multiple eligible
+financial accounts without duplicate personal customer profiles.
+
+Complete the enhanced KYC prototype after Day 11 security
+acceptance and before Day 12 microservices implementation.
+
+Use synthetic identity evidence and simulated verification for
+academic testing. Real identity and biometric processing requires
+separate privacy, regulatory and integration acceptance.
